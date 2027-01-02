@@ -2,9 +2,7 @@
   "hello.hi": {
     "when": "Says hello and nothing more.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Hey. How's the day treating you?",
@@ -44,16 +42,12 @@
       },
       {
         "say": "You again. Good.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "dry"
       },
       {
         "say": "Pleased to meet you. We haven't flown together yet, so you get my best manners.",
-        "if": [
-          "new"
-        ],
+        "if": ["new"],
         "tone": "playful"
       },
       {
@@ -62,9 +56,7 @@
       },
       {
         "say": "With you. Go ahead.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "blunt"
       },
       {
@@ -79,13 +71,9 @@
   },
   "hello.howareyou": {
     "when": "Asks the commander how they are.",
-    "after": [
-      "hello.hi"
-    ],
+    "after": ["hello.hi"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Steady, thanks. Somebody's whistling below deck and nobody has stopped them.",
@@ -115,32 +103,23 @@
       },
       {
         "say": "Been better. {planet} didn't go our way.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "I keep going back over it, looking for the turn I missed.",
         "tone": "blunt"
       },
       {
         "say": "Well, thanks. We took {planet} on today and came off better.",
-        "if": [
-          "flew",
-          "won"
-        ],
+        "if": ["flew", "won"],
         "tone": "warm"
       },
       {
         "say": "Some days I still look for {lost} on the roster. Otherwise all right.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "You keep a space for somebody longer than the roster does."
       },
       {
         "say": "Watching the clock a bit. {soldier} is healing.",
-        "if": [
-          "hurt"
-        ],
+        "if": ["hurt"],
         "why": "It's an hour off duty. It just feels like more from up here."
       },
       {
@@ -149,9 +128,7 @@
       },
       {
         "say": "Busy, in a good way. {union} doesn't leave me idle for long.",
-        "if": [
-          "union"
-        ]
+        "if": ["union"]
       },
       {
         "say": "Tolerable. The air pump has a rattle and I've started to like it.",
@@ -171,24 +148,16 @@
       },
       {
         "say": "Happier for a callsign I know.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
   },
   "hello.fine_you": {
     "when": "Says they are well and asks the same back.",
-    "after": [
-      "hello.howareyou",
-      "hello.whatsup",
-      "hello.hi"
-    ],
+    "after": ["hello.howareyou", "hello.whatsup", "hello.hi"],
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Glad to hear it. All well on my side too.",
@@ -216,16 +185,12 @@
       },
       {
         "say": "I'm all right. Slightly annoyed about {planet}, but that's mine to sort out.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "We did most of it right, and most of it doesn't count."
       },
       {
         "say": "Likewise. {planet} went well, so the whole ship's pleased with itself.",
-        "if": [
-          "won"
-        ]
+        "if": ["won"]
       },
       {
         "say": "That's what I like to hear. I'm fine, if a bit idle.",
@@ -246,16 +211,9 @@
   },
   "hello.fine": {
     "when": "Answers that they are well, and no more.",
-    "after": [
-      "hello.howareyou",
-      "hello.hi",
-      "hello.howday"
-    ],
+    "after": ["hello.howareyou", "hello.hi", "hello.howday"],
     "feel": 1,
-    "wants": [
-      "agree",
-      "cheer"
-    ],
+    "wants": ["agree", "cheer"],
     "replies": [
       {
         "say": "Keep it that way.",
@@ -307,15 +265,9 @@
   },
   "hello.great": {
     "when": "Answers that they are very well, without saying why.",
-    "after": [
-      "hello.howareyou",
-      "hello.hi",
-      "hello.howday"
-    ],
+    "after": ["hello.howareyou", "hello.hi", "hello.howday"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well, good. What did it?",
@@ -370,15 +322,9 @@
   },
   "hello.soso": {
     "when": "Answers that they are not so well, without saying why.",
-    "after": [
-      "hello.howareyou",
-      "hello.hi",
-      "hello.howday"
-    ],
+    "after": ["hello.howareyou", "hello.hi", "hello.howday"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Want to say why, or leave it alone?",
@@ -431,9 +377,7 @@
   "hello.youok": {
     "when": "Worries about the commander and asks if something is wrong with them.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "I'm all right. Thank you for looking twice, though.",
@@ -453,23 +397,17 @@
       },
       {
         "say": "It's {planet}. We lost that one and I haven't put it down yet.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "Nobody did anything stupid. That's the part I can't leave alone."
       },
       {
         "say": "Thinking about {lost}, that's all. It passes.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "It comes up when things are calm. During a fight there's no room for it."
       },
       {
         "say": "Distracted, not unhappy. {soldier} is healing and I keep checking.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       },
       {
         "say": "No trouble here. Did I say something short?",
@@ -491,14 +429,9 @@
   },
   "hello.howday": {
     "when": "Asks how the commander's day or night has gone.",
-    "after": [
-      "hello.hi",
-      "hello.howareyou"
-    ],
+    "after": ["hello.hi", "hello.howareyou"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Long and mostly dull, which is how I like them.",
@@ -506,18 +439,12 @@
       },
       {
         "say": "We flew {planet} and it went our way. So, a good one.",
-        "if": [
-          "flew",
-          "won"
-        ],
+        "if": ["flew", "won"],
         "tone": "warm"
       },
       {
         "say": "Flew {planet} and it went wrong on us. I've had better.",
-        "if": [
-          "flew",
-          "failed"
-        ],
+        "if": ["flew", "failed"],
         "why": "It was close, and close still counts as lost.",
         "tone": "blunt"
       },
@@ -561,9 +488,7 @@
   "hello.morning": {
     "when": "Says good morning.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       "Morning. You're early enough to have the channel to yourself.",
       {
@@ -616,9 +541,7 @@
   "hello.afternoon": {
     "when": "Says good afternoon.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       "Afternoon. You've caught the quiet half of the day.",
       {
@@ -667,9 +590,7 @@
   "hello.evening": {
     "when": "Says good evening.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Evening. Find yourself somewhere to sit.",
@@ -721,14 +642,9 @@
   },
   "hello.whatsup": {
     "when": "Asks what is up, as a greeting.",
-    "after": [
-      "hello.hi"
-    ],
+    "after": ["hello.hi"],
     "feel": 0,
-    "wants": [
-      "you",
-      "back"
-    ],
+    "wants": ["you", "back"],
     "replies": [
       {
         "say": "Not much. I'm told that's a good sign.",
@@ -753,9 +669,7 @@
       },
       {
         "say": "Back from {planet}, and everybody's still talking at once.",
-        "if": [
-          "flew"
-        ]
+        "if": ["flew"]
       },
       {
         "say": "Two of the crew aren't speaking over a sandwich. I'm staying out of it.",
@@ -779,9 +693,7 @@
       "All calm. I don't trust it, but I'll use it.",
       {
         "say": "{union} business, mostly. Plenty of talk and one decision.",
-        "if": [
-          "union"
-        ],
+        "if": ["union"],
         "tone": "dry"
       }
     ]
@@ -789,9 +701,7 @@
   "hello.doing": {
     "when": "Asks what the commander is doing at the moment.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Throwing out spares we'd never fit. It hurts more than it should.",
@@ -803,23 +713,17 @@
       },
       {
         "say": "Keeping an eye on all this, and on the way home.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "blunt"
       },
       {
         "say": "Waiting on you, in the nicest way.",
-        "if": [
-          "party"
-        ],
+        "if": ["party"],
         "tone": "playful"
       },
       {
         "say": "Still going back over {planet}, step by step.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "I want to find the minute it turned. There's usually one."
       },
       {
@@ -852,37 +756,24 @@
       },
       {
         "say": "Unpacking from {planet}. It takes longer when you're pleased with yourself.",
-        "if": [
-          "flew",
-          "won"
-        ]
+        "if": ["flew", "won"]
       }
     ]
   },
   "hello.didtoday": {
     "when": "Asks what the commander did today, or if anything happened to them.",
-    "after": [
-      "hello.howday"
-    ],
+    "after": ["hello.howday"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Out to {planet}, and it went our way. I've done worse with a day.",
-        "if": [
-          "flew",
-          "won"
-        ],
+        "if": ["flew", "won"],
         "tone": "warm"
       },
       {
         "say": "We went to {planet} and lost it. I've been writing up why ever since.",
-        "if": [
-          "flew",
-          "failed"
-        ],
+        "if": ["flew", "failed"],
         "why": "Leave it a day and I start being kind to myself."
       },
       {
@@ -928,10 +819,7 @@
   "hello.gotaminute": {
     "when": "Asks if the commander is busy or has a moment.",
     "feel": 0,
-    "wants": [
-      "you",
-      "heard"
-    ],
+    "wants": ["you", "heard"],
     "replies": [
       "I've got time. Go ahead.",
       {
@@ -978,9 +866,7 @@
       "Ask away, or just talk. I don't need an agenda.",
       {
         "say": "Listening, with half an eye on the fight.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "blunt"
       }
     ]
@@ -988,10 +874,7 @@
   "hello.there": {
     "when": "Checks that somebody is there and listening.",
     "feel": 0,
-    "wants": [
-      "back",
-      "heard"
-    ],
+    "wants": ["back", "heard"],
     "replies": [
       {
         "say": "Yep. What is it?",
@@ -1039,9 +922,7 @@
       },
       {
         "say": "On your channel the whole way. Do you need something?",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "yes": "Say it. I'll get somebody to you.",
         "no": "Good. Carry on, I'm watching the rest.",
         "other": "Understood."
@@ -1051,10 +932,7 @@
   "hello.test": {
     "when": "Tests whether the chat works.",
     "feel": 0,
-    "wants": [
-      "back",
-      "heard"
-    ],
+    "wants": ["back", "heard"],
     "replies": [
       "It works. You come through fine.",
       "I can read you. Every letter.",
@@ -1105,10 +983,7 @@
   "hello.youup": {
     "when": "Asks, late at night, whether the commander is up.",
     "feel": 0,
-    "wants": [
-      "you",
-      "back"
-    ],
+    "wants": ["you", "back"],
     "replies": [
       {
         "say": "Up, yes. You're the one who should be in bed.",
@@ -1159,13 +1034,9 @@
   },
   "hello.whyup": {
     "when": "Wonders why the commander is up so late, or tells them to turn in.",
-    "after": [
-      "hello.youup"
-    ],
+    "after": ["hello.youup"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       "The board needs watching. I don't mind that it's me.",
       {
@@ -1216,9 +1087,7 @@
   "hello.noanswer": {
     "when": "Complains that the commander has not answered or answers slowly.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       "Here now. Sorry about that.",
       {
@@ -1267,9 +1136,7 @@
   "hello.longtime": {
     "when": "Greets the commander after a long time.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "It has. You sound the same, which I'm glad of.",
@@ -1295,9 +1162,7 @@
       "A while, yes. There's nothing you have to catch up on tonight.",
       {
         "say": "Hello, you. It's good to see that callsign.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       {
@@ -1323,9 +1188,7 @@
   "hello.back": {
     "when": "Says they are back after days or weeks away.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Good to have you back. Nothing you need to hurry for.",
@@ -1374,9 +1237,7 @@
       },
       {
         "say": "I did notice, for what it's worth. You don't have to explain it.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -1384,9 +1245,7 @@
   "hello.sorrygone": {
     "when": "Says sorry for not having been on.",
     "feel": -1,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "You don't owe me hours.",
@@ -1437,10 +1296,7 @@
   "hello.missedyou": {
     "when": "Says they missed the commander, the others or being here.",
     "feel": 1,
-    "wants": [
-      "back",
-      "praise"
-    ],
+    "wants": ["back", "praise"],
     "replies": [
       {
         "say": "That's good to hear. It was quieter without you.",
@@ -1461,9 +1317,7 @@
       },
       {
         "say": "I'd noticed the gap. Good to have it filled.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       "Then I'm glad you found us where you left us.",
@@ -1495,9 +1349,7 @@
   "hello.whereyou": {
     "when": "Asks the commander where they have been.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       "Off watch. I keep regular hours, more or less.",
       {
@@ -1506,9 +1358,7 @@
       },
       {
         "say": "Out at {planet}, for part of it.",
-        "if": [
-          "flew"
-        ]
+        "if": ["flew"]
       },
       {
         "say": "Around. Did you need me for something?",
@@ -1546,9 +1396,7 @@
       },
       {
         "say": "Chasing {union} business, mostly. It eats an evening.",
-        "if": [
-          "union"
-        ],
+        "if": ["union"],
         "why": "Everybody agrees in the end. It's the getting there."
       }
     ]
@@ -1556,10 +1404,7 @@
   "hello.foundyou": {
     "when": "Is pleased to find the commander on.",
     "feel": 1,
-    "wants": [
-      "back",
-      "fond"
-    ],
+    "wants": ["back", "fond"],
     "replies": [
       {
         "say": "Here I am. What can I do for you?",
@@ -1614,10 +1459,7 @@
   "hello.lookwho": {
     "when": "Greets the commander in mock surprise, as an old acquaintance or rival.",
     "feel": 1,
-    "wants": [
-      "back",
-      "tease"
-    ],
+    "wants": ["back", "tease"],
     "replies": [
       {
         "say": "You say that as if I owe you credits.",
@@ -1677,9 +1519,7 @@
   "hello.meagain": {
     "when": "Says it is them again.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "So I see. Come in, it's open.",
@@ -1735,10 +1575,7 @@
   "hello.rememberme": {
     "when": "Asks whether the commander remembers them.",
     "feel": 0,
-    "wants": [
-      "you",
-      "heard"
-    ],
+    "wants": ["you", "heard"],
     "replies": [
       {
         "say": "I know the callsign. Remind me what we were up to?",
@@ -1746,17 +1583,13 @@
       },
       {
         "say": "Of course. You don't forget who stood next to you out there.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm",
         "why": "A flight stays with me better than talk does. We've had a few."
       },
       {
         "say": "We haven't flown together, so there's not much for me to remember. Yet.",
-        "if": [
-          "new"
-        ],
+        "if": ["new"],
         "tone": "dry"
       },
       {
@@ -1791,9 +1624,7 @@
       },
       {
         "say": "My record has you flying with me more than once. So, yes.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "formal"
       },
       {
@@ -1806,9 +1637,7 @@
   "hello.missed": {
     "when": "Asks for news, or what happened while they were away.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Nothing you'd have wanted to be woken for.",
@@ -1816,23 +1645,17 @@
       },
       {
         "say": "We won one at {planet}. That's the headline.",
-        "if": [
-          "won"
-        ]
+        "if": ["won"]
       },
       {
         "say": "Our flight to {planet} went badly. I'd skip that page.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "dry",
         "why": "It reads the same every time I go back to it. Badly."
       },
       {
         "say": "{soldier} is off duty and healing. Otherwise it's been calm.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       },
       {
         "say": "The squeaky hatch got fixed, and now nobody can sleep without it.",
@@ -1874,9 +1697,7 @@
   "hello.slow": {
     "when": "Teases or grumbles that the commander took long to answer.",
     "feel": 0,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I was choosing my words. Look how well that went.",
@@ -1931,10 +1752,7 @@
   "hello.iam": {
     "when": "Introduces themselves by name.",
     "feel": 0,
-    "wants": [
-      "back",
-      "told"
-    ],
+    "wants": ["back", "told"],
     "replies": [
       {
         "say": "{who}. Good to have a name to put to it.",
@@ -1987,14 +1805,9 @@
   },
   "hello.meet": {
     "when": "Says it is nice to meet the commander, or that they have not met before.",
-    "after": [
-      "hello.iam",
-      "hello.hi"
-    ],
+    "after": ["hello.iam", "hello.hi"],
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Nice to meet you too. You've got better manners than most of this channel.",
@@ -2047,10 +1860,7 @@
   "hello.newhere": {
     "when": "Says they are new, without asking anything yet.",
     "feel": 0,
-    "wants": [
-      "back",
-      "confess"
-    ],
+    "wants": ["back", "confess"],
     "replies": [
       {
         "say": "Welcome. Everybody here began with one soldier and empty pockets.",
@@ -2097,10 +1907,7 @@
   "hello.quiet": {
     "when": "Remarks that it is quiet or that nobody else is around.",
     "feel": 0,
-    "wants": [
-      "report",
-      "muse"
-    ],
+    "wants": ["report", "muse"],
     "replies": [
       {
         "say": "I like it. You can hear yourself think.",
@@ -2156,10 +1963,7 @@
   "hello.busynight": {
     "when": "Remarks that it is busy or that many people are on.",
     "feel": 0,
-    "wants": [
-      "report",
-      "muse"
-    ],
+    "wants": ["report", "muse"],
     "replies": [
       {
         "say": "It's good for the place. Bad for getting a word in.",
@@ -2215,9 +2019,7 @@
   "hello.justhi": {
     "when": "Says they only came to say hello or look in, and want nothing.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "That's the best reason anybody's had today.",
@@ -2274,10 +2076,7 @@
   "hello.hangout": {
     "when": "Says they will only sit here a while and do not want to do anything.",
     "feel": 0,
-    "wants": [
-      "back",
-      "told"
-    ],
+    "wants": ["back", "told"],
     "replies": [
       {
         "say": "Sit as long as you like. Nothing's expected of you.",
@@ -2332,10 +2131,7 @@
   "hello.bored": {
     "when": "Says they are bored or have nothing to do.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "want"
-    ],
+    "wants": ["groan", "want"],
     "replies": [
       {
         "say": "Good. Bored is when nothing's trying to hurt you.",
@@ -2390,9 +2186,7 @@
   "hello.chat": {
     "when": "Asks the commander to talk with them, about nothing in particular.",
     "feel": 0,
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       {
         "say": "Yes. Start wherever you like.",
@@ -2445,9 +2239,7 @@
   "hello.finally": {
     "when": "Has just got in or sat down at last, and says so as they arrive.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Now stay put.",
@@ -2499,9 +2291,7 @@
   "hello.reporting": {
     "when": "Greets the commander with a mock salute, as a soldier reporting.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "At ease. You'll do yourself an injury.",
@@ -2558,9 +2348,7 @@
   "hello.whereall": {
     "when": "Asks where all the others have gone.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Asleep, flying, or pretending to work.",
@@ -2612,16 +2400,9 @@
   },
   "hello.idle": {
     "when": "Says what little they are doing: sitting about, watching something, resting.",
-    "after": [
-      "hello.whatsup",
-      "hello.doing",
-      "hello.hi",
-      "hello.missed"
-    ],
+    "after": ["hello.whatsup", "hello.doing", "hello.hi", "hello.missed"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "I won't hear a word against it.",
@@ -2672,17 +2453,9 @@
   },
   "hello.nothing_you": {
     "when": "Answers that nothing much is going on and asks the same back.",
-    "after": [
-      "hello.whatsup",
-      "hello.doing",
-      "hello.hi",
-      "hello.howday"
-    ],
+    "after": ["hello.whatsup", "hello.doing", "hello.hi", "hello.howday"],
     "feel": 0,
-    "wants": [
-      "you",
-      "told"
-    ],
+    "wants": ["you", "told"],
     "replies": [
       {
         "say": "About the same. The crew's having a sock sorting day.",
@@ -2700,9 +2473,7 @@
       },
       {
         "say": "Still unpacking from {planet}. Nothing else that won't wait.",
-        "if": [
-          "flew"
-        ]
+        "if": ["flew"]
       },
       {
         "say": "Same here. Shall we do something about that, or leave it be?",
@@ -2740,9 +2511,7 @@
   "hello.space": {
     "when": "Asks, half joking, how things look from up there.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Big, and mostly empty. I recommend the parts with a planet in them.",
@@ -2796,9 +2565,7 @@
   "hello.foreign": {
     "when": "Greets the commander in another language.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Hello to you, in the one language I'm any good in.",
@@ -2851,10 +2618,7 @@
   "hello.english": {
     "when": "Says sorry for their English, or that they do not know it well.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "sorry"
-    ],
+    "wants": ["confess", "sorry"],
     "replies": [
       {
         "say": "I understood every word.",
@@ -2902,9 +2666,7 @@
   "hello.speak": {
     "when": "Asks whether the commander speaks another language, or to use one.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Just English, I'm afraid. I can keep it simple, though.",
@@ -2957,9 +2719,7 @@
   "hello.holiday": {
     "when": "Wishes the commander a happy holiday or festival.",
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "And to you. I hope somebody's saved you something good to eat.",
@@ -3013,9 +2773,7 @@
   "hello.friday": {
     "when": "Is glad that it is Friday or the weekend.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well earned. Did the week behave itself?",
@@ -3066,9 +2824,7 @@
   "hello.monday": {
     "when": "Groans that it is Monday, or another long weekday or the end of a weekend.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That one's nobody's friend.",
@@ -3123,10 +2879,7 @@
   "hello.hicrew": {
     "when": "Sends greetings to the commander's crew or ship.",
     "feel": 1,
-    "wants": [
-      "order",
-      "back"
-    ],
+    "wants": ["order", "back"],
     "replies": [
       {
         "say": "They'll pretend not to be pleased. They will be.",
@@ -3177,10 +2930,7 @@
   "hello.shy": {
     "when": "Begins shyly, and does not know what to say or whether it is odd to talk.",
     "feel": 0,
-    "wants": [
-      "back",
-      "confess"
-    ],
+    "wants": ["back", "confess"],
     "replies": [
       {
         "say": "You've started, so that's the worst of it done.",
@@ -3233,9 +2983,7 @@
   "hello.topic": {
     "when": "Asks the commander what the two of them should talk about.",
     "feel": 0,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Anything but supply. What did you have to eat today?",
@@ -3293,9 +3041,7 @@
   "hello.saysomething": {
     "when": "Tells the commander to say or tell them something, anything at all.",
     "feel": 0,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "There's a place on Castor called Rotor Beach. Nobody goes there to swim.",
@@ -3362,9 +3108,7 @@
   "hello.askme": {
     "when": "Tells the commander to ask them something.",
     "feel": 0,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Best ten minutes of today. What were they?",
@@ -3438,10 +3182,7 @@
   "hello.youanswered": {
     "when": "Is surprised that the commander answers at all.",
     "feel": 1,
-    "wants": [
-      "back",
-      "odd"
-    ],
+    "wants": ["back", "odd"],
     "replies": [
       {
         "say": "I do that. People keep being surprised.",
@@ -3496,13 +3237,9 @@
   },
   "hello.window": {
     "when": "Asks what the commander can see outside the ship, or how the view is.",
-    "after": [
-      "hello.space"
-    ],
+    "after": ["hello.space"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "A planet, turning. Nobody down there knows we're looking.",
@@ -3550,14 +3287,9 @@
   },
   "hello.howcrew": {
     "when": "Asks how the crew, or everybody on the ship, is doing.",
-    "after": [
-      "hello.howareyou",
-      "hello.hi"
-    ],
+    "after": ["hello.howareyou", "hello.hi"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Loud and short of sleep. That's them at their best.",
@@ -3570,9 +3302,7 @@
       },
       {
         "say": "{soldier} is off duty and healing. The others won't stop fussing.",
-        "if": [
-          "hurt"
-        ],
+        "if": ["hurt"],
         "why": "They won't say they worry. They just keep turning up with soup."
       },
       {
@@ -3589,16 +3319,12 @@
       },
       {
         "say": "They're still a bit low after {planet}. I'm giving them room.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "Talking too soon makes it about me. I wait until one of them starts."
       },
       {
         "say": "Pleased with themselves since {planet}. I can't get a sensible word out of them.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "warm"
       },
       {
@@ -3618,9 +3344,7 @@
   "hello.timethere": {
     "when": "Asks what time of day it is where the commander is.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Late, going by the lamps. We dim them so people remember to sleep.",
@@ -3667,10 +3391,7 @@
   "hello.from": {
     "when": "Says where in the world they are, or sends greetings from there.",
     "feel": 1,
-    "wants": [
-      "back",
-      "told"
-    ],
+    "wants": ["back", "told"],
     "replies": [
       {
         "say": "{place}. I've only ever had it as a name. What's it like at this hour?",
@@ -3722,9 +3443,7 @@
   "hello.myage": {
     "when": "Tells the commander how old they are.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "A fine age for having opinions.",
@@ -3774,10 +3493,7 @@
   "hello.wakeyou": {
     "when": "Hopes they did not wake the commander, or asks if it is too late to talk.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "sorry"
-    ],
+    "wants": ["sure", "sorry"],
     "replies": [
       {
         "say": "Not at all. I had the watch anyway.",
@@ -3826,10 +3542,7 @@
   "hello.late": {
     "when": "Arrives later than they said, or asks if they are late.",
     "feel": 0,
-    "wants": [
-      "sorry",
-      "back"
-    ],
+    "wants": ["sorry", "back"],
     "replies": [
       {
         "say": "You're here. That's the part I was counting on.",
@@ -3877,9 +3590,7 @@
   "hello.whoson": {
     "when": "Asks who else is online at the moment.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "I only notice the ones who talk. Your friends list will know better.",
@@ -3928,9 +3639,7 @@
   "hello.weekend": {
     "when": "Asks what the commander is doing at the weekend, or how they mean to spend it.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "The war doesn't do weekends. I might do half of one.",
@@ -3981,10 +3690,7 @@
   "hello.settled": {
     "when": "Has settled in to play or talk, with a drink, a snack or a blanket.",
     "feel": 1,
-    "wants": [
-      "back",
-      "told"
-    ],
+    "wants": ["back", "told"],
     "replies": [
       {
         "say": "That's better prepared than most of my drops.",
@@ -4033,10 +3739,7 @@
   "hello.wokeup": {
     "when": "Has only just woken up, and says so as a greeting.",
     "feel": 0,
-    "wants": [
-      "back",
-      "tired"
-    ],
+    "wants": ["back", "tired"],
     "replies": [
       {
         "say": "Then take it slowly. Nothing here needs you sharp yet.",
@@ -4086,10 +3789,7 @@
   "hello.forgot": {
     "when": "Has forgotten what they came on for or were about to say.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "confess"
-    ],
+    "wants": ["laugh", "confess"],
     "replies": [
       {
         "say": "It'll come back the moment you stop looking for it.",
@@ -4143,9 +3843,7 @@
   "hello.yourlook": {
     "when": "Compliments or remarks on the coat or look the commander wears in Sol Court.",
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Thank you. It gets looked at more than my reports do.",
@@ -4194,10 +3892,7 @@
   "hello.gesture": {
     "when": "Types a small gesture at the commander: a wave, a poke, a hug, sitting down next to them.",
     "feel": 1,
-    "wants": [
-      "back",
-      "laugh"
-    ],
+    "wants": ["back", "laugh"],
     "replies": [
       {
         "say": "Consider me waved at, poked or whatever that was.",
@@ -4249,10 +3944,7 @@
   "hello.sentme": {
     "when": "Says that somebody told them to come and talk to the commander, or that they heard of them.",
     "feel": 1,
-    "wants": [
-      "back",
-      "told"
-    ],
+    "wants": ["back", "told"],
     "replies": [
       {
         "say": "Did they, now? What did they promise you?",
@@ -4305,9 +3997,7 @@
   "hello.alone": {
     "when": "Asks whether the commander is alone or who is with them.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "It's a ship. You're never alone, and they all hum.",
@@ -4357,9 +4047,7 @@
   "hello.onlong": {
     "when": "Asks how long the commander has been on, or when they came on.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "A good while. I've stopped looking at the clock.",
@@ -4409,10 +4097,7 @@
   "hello.orders": {
     "when": "Asks the commander, as a soldier would, what their orders are.",
     "feel": 0,
-    "wants": [
-      "should",
-      "back"
-    ],
+    "wants": ["should", "back"],
     "replies": [
       {
         "say": "My orders are that you do as you please. Report back if it's good.",
@@ -4463,9 +4148,7 @@
   "hello.midweek": {
     "when": "Groans that it is only the middle of the week, or counts the days to the end of it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It's the long part. Nothing starts and nothing ends.",
@@ -4514,9 +4197,7 @@
   "hello.sunday": {
     "when": "Is sorry that the weekend is over and dreads the week ahead.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Tonight still counts. Don't hand it over early.",
@@ -4563,13 +4244,9 @@
   },
   "hello.youtalk": {
     "when": "Asks what the commander likes to talk about.",
-    "after": [
-      "hello.topic"
-    ],
+    "after": ["hello.topic"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "People's ordinary days, honestly. I get enough war at work.",
@@ -4614,27 +4291,18 @@
   },
   "hello.metbefore": {
     "when": "Wonders whether they and the commander have met or spoken before, or thinks they have not.",
-    "after": [
-      "hello.hi"
-    ],
+    "after": ["hello.hi"],
     "feel": 0,
-    "wants": [
-      "you",
-      "back"
-    ],
+    "wants": ["you", "back"],
     "replies": [
       {
         "say": "Not on a mission, no. Now's as good a time as any.",
-        "if": [
-          "new"
-        ],
+        "if": ["new"],
         "tone": "warm"
       },
       {
         "say": "We have. We've flown together, you and I.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm",
         "why": "A flight stays with me better than a chat does."
       },
@@ -4676,9 +4344,7 @@
   "hello.sawyou": {
     "when": "Says they have seen the commander about, in Sol Court or on the channel.",
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "You should have said something. I don't bite.",
@@ -4729,16 +4395,9 @@
   },
   "hello.dontask": {
     "when": "Waves the question of how they are away: do not ask, you do not want to know.",
-    "after": [
-      "hello.howareyou",
-      "hello.howday",
-      "hello.hi"
-    ],
+    "after": ["hello.howareyou", "hello.howday", "hello.hi"],
     "feel": -1,
-    "wants": [
-      "refuse",
-      "groan"
-    ],
+    "wants": ["refuse", "groan"],
     "replies": [
       {
         "say": "Then I won't.",
@@ -4789,10 +4448,7 @@
   "hello.yourang": {
     "when": "Asks whether the commander called, wanted or was looking for them.",
     "feel": 0,
-    "wants": [
-      "you",
-      "back"
-    ],
+    "wants": ["you", "back"],
     "replies": [
       {
         "say": "Not that I know of, but I'm glad you came.",
@@ -4844,10 +4500,7 @@
   "hello.offerhelp": {
     "when": "Offers the commander help, or asks if they need anything.",
     "feel": 1,
-    "wants": [
-      "praise",
-      "come"
-    ],
+    "wants": ["praise", "come"],
     "replies": [
       {
         "say": "Kind of you. Keeping me company is most of it.",
@@ -4897,10 +4550,7 @@
   "hello.whatday": {
     "when": "Lets out that it has been a long or mad day or week, without saying why.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "You can put it down now.",
@@ -4949,10 +4599,7 @@
   "hello.tome": {
     "when": "Is not sure whether the commander is talking to them.",
     "feel": 0,
-    "wants": [
-      "mean",
-      "sure"
-    ],
+    "wants": ["mean", "sure"],
     "replies": [
       {
         "say": "To you, yes. I don't see anybody else answering.",
@@ -5002,10 +4649,7 @@
   "hello.needhelp": {
     "when": "Asks the commander for help without saying what with.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "how"
-    ],
+    "wants": ["telling", "how"],
     "replies": [
       {
         "say": "Yes. What's stuck?",
@@ -5054,14 +4698,9 @@
   },
   "hello.yesterday": {
     "when": "Opens by saying that the last time together, or last night, was fun.",
-    "after": [
-      "hello.hi"
-    ],
+    "after": ["hello.hi"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "fond"
-    ],
+    "wants": ["praise", "fond"],
     "replies": [
       {
         "say": "It was. We should do it badly again some time.",

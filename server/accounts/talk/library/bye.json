@@ -2,9 +2,7 @@
   "bye.night": {
     "when": "Says good night because they are going to bed now.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Night. Sleep like somebody else has the watch.",
@@ -50,9 +48,7 @@
       },
       {
         "say": "You've earned it. Flying's easier with you around.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -60,9 +56,7 @@
   "bye.plain": {
     "when": "Says goodbye or that they have to go, with no reason given.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       "See you around.",
       "Later. Mind how you go.",
@@ -106,9 +100,7 @@
       "Keep your head down out there.",
       {
         "say": "It's always a better watch with you on it. Take care.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -116,9 +108,7 @@
   "bye.brb": {
     "when": "Leaves the keyboard for a moment and will be right back, with no reason given.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Take your time. Nothing here is on fire.",
@@ -146,16 +136,12 @@
       "See you in a bit, then.",
       {
         "say": "Go. I'll watch over your soldier while you're out.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "blunt"
       },
       {
         "say": "Nobody lifts off without you.",
-        "if": [
-          "party"
-        ],
+        "if": ["party"],
         "why": "We'd only have to come back for you."
       },
       {
@@ -168,9 +154,7 @@
   "bye.wait": {
     "when": "Asks for a moment's patience while they read, think, look or type, without leaving.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       "Holding.",
       "Take as long as you need.",
@@ -254,13 +238,9 @@
   },
   "bye.back": {
     "when": "Says they are back after stepping away.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "There you are. You missed nothing.",
@@ -311,14 +291,9 @@
   },
   "bye.back_long": {
     "when": "Is back and says sorry, or complains, that it took much longer than they meant.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "back",
-      "sorry"
-    ],
+    "wants": ["back", "sorry"],
     "replies": [
       {
         "say": "Nobody's two minutes are ever two minutes.",
@@ -371,14 +346,9 @@
   },
   "bye.vanished": {
     "when": "Says sorry for having disappeared from an earlier talk or mission without a goodbye.",
-    "after": [
-      "hello"
-    ],
+    "after": ["hello"],
     "feel": 0,
-    "wants": [
-      "sorry",
-      "back"
-    ],
+    "wants": ["sorry", "back"],
     "replies": [
       {
         "say": "No apology needed. I figured something had come up.",
@@ -432,9 +402,7 @@
   "bye.eat": {
     "when": "Leaves to eat a meal.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Good. Eat first, war second.",
@@ -489,13 +457,9 @@
   },
   "bye.cook": {
     "when": "Has to go because something is in the oven or on the stove, or burning.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Go. Food first, talk after.",
@@ -544,9 +508,7 @@
   "bye.drink": {
     "when": "Leaves for a moment to get a drink or a snack.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       "Good thinking. Don't rush back.",
       {
@@ -589,9 +551,7 @@
   "bye.shower": {
     "when": "Leaves to have a shower or a bath, or to get washed.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "That's the best part of some days.",
@@ -636,9 +596,7 @@
   "bye.toilet": {
     "when": "Leaves for a moment for the toilet.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Go. There's no medal for waiting.",
@@ -690,9 +648,7 @@
   "bye.door": {
     "when": "Somebody is at the door, or a delivery has come, and they have to go.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       "Yes, see to that. I'll wait.",
       {
@@ -732,9 +688,7 @@
   "bye.phone": {
     "when": "Their phone rings or they have to take or make a call, and they go.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       "Talk away. I'll be quiet.",
       {
@@ -774,9 +728,7 @@
   "bye.work": {
     "when": "Has to go because work, a shift or a meeting is about to start.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Get it over with, then it's yours to forget.",
@@ -825,10 +777,7 @@
   "bye.tired": {
     "when": "Goes to bed because they are too tired to stay, or are falling asleep where they sit.",
     "feel": -1,
-    "wants": [
-      "bye",
-      "tired"
-    ],
+    "wants": ["bye", "tired"],
     "replies": [
       {
         "say": "Then you're done. Go and lie down.",
@@ -883,9 +832,7 @@
   "bye.early": {
     "when": "Goes to bed because they must be up early or have a big day tomorrow.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Then why are you still talking to me? Bed.",
@@ -939,9 +886,7 @@
   "bye.late": {
     "when": "Notices how very late it is and goes to bed at once.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Go, go. Don't even say goodbye properly.",
@@ -987,9 +932,7 @@
   "bye.tomorrow": {
     "when": "Says goodbye until tomorrow or some named day soon.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Good. No hurry if life gets in the way, though.",
@@ -1043,10 +986,7 @@
   "bye.later_today": {
     "when": "Leaves now and says they will be back later the same day.",
     "feel": 0,
-    "wants": [
-      "away",
-      "bye"
-    ],
+    "wants": ["away", "bye"],
     "replies": [
       {
         "say": "See you later, or not. Both are fine.",
@@ -1098,9 +1038,7 @@
   "bye.away": {
     "when": "Will be gone for days or weeks because they are busy or cannot get online, and not for a holiday.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Thanks for telling me. I'd have wondered.",
@@ -1150,13 +1088,9 @@
   },
   "bye.dont_wait": {
     "when": "Says not to wait for them, as they may not be back or may be long.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       "Understood. Nobody will stand about watching the door.",
       {
@@ -1201,13 +1135,9 @@
   },
   "bye.kid": {
     "when": "Has to go because a baby or child needs them.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "You're needed somewhere that matters. Go.",
@@ -1257,9 +1187,7 @@
   "bye.holiday": {
     "when": "Says they are off on a holiday or a trip for some days.",
     "feel": 1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Be gone properly. Leave the codex in a drawer.",
@@ -1310,13 +1238,9 @@
   },
   "bye.pet": {
     "when": "Has to go because an animal needs them: a walk, food, in or out, trouble.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "I know who runs that house. It isn't you.",
@@ -1368,15 +1292,9 @@
   },
   "bye.cat_keys": {
     "when": "Explains that a pet, a child or an elbow typed the last message, not them.",
-    "after": [
-      "bye.gibberish",
-      "bye"
-    ],
+    "after": ["bye.gibberish", "bye"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "sorry"
-    ],
+    "wants": ["laugh", "sorry"],
     "replies": [
       {
         "say": "Ah. I was about to answer it seriously.",
@@ -1431,9 +1349,7 @@
   "bye.gibberish": {
     "when": "Sends a run of random letters or keys that mean nothing.",
     "feel": 0,
-    "wants": [
-      "odd"
-    ],
+    "wants": ["odd"],
     "replies": [
       {
         "say": "Everything all right over there, or is that the cat?",
@@ -1490,9 +1406,7 @@
   "bye.wrong_chat": {
     "when": "Sent something here that was meant for somebody else or another window.",
     "feel": 0,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Never saw it.",
@@ -1543,13 +1457,9 @@
   },
   "bye.told_off": {
     "when": "Somebody at home tells them to get off, come to bed or come along, and they go.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Then go. I know a superior order when I hear one.",
@@ -1601,10 +1511,7 @@
   "bye.battery": {
     "when": "Their phone or laptop is about to die, so they may cut out.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "away"
-    ],
+    "wants": ["bye", "away"],
     "replies": [
       {
         "say": "Say what matters first, then.",
@@ -1656,9 +1563,7 @@
   "bye.signal": {
     "when": "Warns that they may drop out because their connection, signal or power is bad.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Understood. If you drop, I won't take it personally.",
@@ -1702,9 +1607,7 @@
   "bye.reboot": {
     "when": "Has to restart or switch off a computer, game or router because it is misbehaving.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Turn it off, count to ten, and be stern with it.",
@@ -1756,14 +1659,9 @@
   },
   "bye.dropped": {
     "when": "Is back after being cut off: disconnected, kicked, crashed.",
-    "after": [
-      "bye",
-      "hello"
-    ],
+    "after": ["bye", "hello"],
     "feel": 0,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "There you are. You'd turned into static.",
@@ -1811,9 +1709,7 @@
   "bye.break_over": {
     "when": "Has to go back to work or class because a break is over or somebody needs them there.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Breaks are always shorter on the inside.",
@@ -1862,9 +1758,7 @@
   "bye.travel": {
     "when": "Has to leave because their bus, train, lift or stop is here, or they must set off.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Go. It's no fun missing it.",
@@ -1913,9 +1807,7 @@
   "bye.friends": {
     "when": "Leaves to go out or spend time with people: friends, a date, a party, visitors, family.",
     "feel": 1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "People first. Always.",
@@ -1966,9 +1858,7 @@
   "bye.show": {
     "when": "Leaves to watch, read, listen to or play something else.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Enjoy it. No talking over the good bits.",
@@ -2023,9 +1913,7 @@
   "bye.exercise": {
     "when": "Leaves to train, play a sport, run or go for a walk.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Get out before you talk yourself out of it.",
@@ -2081,10 +1969,7 @@
   "bye.chores": {
     "when": "Leaves to get something done: homework, housework, shopping, an errand.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "away"
-    ],
+    "wants": ["bye", "away"],
     "replies": [
       {
         "say": "Do it now and it'll stop following you about.",
@@ -2140,9 +2025,7 @@
   "bye.school": {
     "when": "Has to go to school, college or a lesson now.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Listen hard, and look out of a window now and then.",
@@ -2197,10 +2080,7 @@
   "bye.should_go": {
     "when": "Says they ought to go to bed or get off, but lingers and has not gone.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "tired"
-    ],
+    "wants": ["bye", "tired"],
     "replies": [
       {
         "say": "Off you go, then. You knew I'd say it.",
@@ -2261,14 +2141,9 @@
   },
   "bye.still_here": {
     "when": "Said they were leaving, or meant to be gone, and is still here or back at once.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "back",
-      "laugh"
-    ],
+    "wants": ["back", "laugh"],
     "replies": [
       {
         "say": "I noticed. I wasn't going to say anything.",
@@ -2323,10 +2198,7 @@
   "bye.nice_talk": {
     "when": "Says it was good to talk, on leaving.",
     "feel": 1,
-    "wants": [
-      "bye",
-      "praise"
-    ],
+    "wants": ["bye", "praise"],
     "replies": [
       {
         "say": "Same here. It made the watch go faster.",
@@ -2379,10 +2251,7 @@
   "bye.thanks": {
     "when": "Says thanks for the flying, the help or the games together, on leaving.",
     "feel": 1,
-    "wants": [
-      "bye",
-      "praise"
-    ],
+    "wants": ["bye", "praise"],
     "replies": [
       {
         "say": "Good flying with you.",
@@ -2436,9 +2305,7 @@
       "Cheers. Same again some other night, if you fancy it.",
       {
         "say": "Still one of my favorites to fly beside. Good night.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -2446,10 +2313,7 @@
   "bye.sorry_leave": {
     "when": "Feels bad about leaving, or asks if it is all right to go.",
     "feel": 0,
-    "wants": [
-      "sorry",
-      "bye"
-    ],
+    "wants": ["sorry", "bye"],
     "replies": [
       {
         "say": "Nothing to be sorry for. Go.",
@@ -2505,10 +2369,7 @@
   "bye.emergency": {
     "when": "Has to go at once because something has gone wrong: an accident, a leak, somebody hurt.",
     "feel": -1,
-    "wants": [
-      "away",
-      "worry"
-    ],
+    "wants": ["away", "worry"],
     "replies": [
       {
         "say": "Go.",
@@ -2561,9 +2422,7 @@
   "bye.slow": {
     "when": "Warns that they will answer slowly or be quiet because they are doing something else.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "No hurry on this end. Answer when you have a hand free.",
@@ -2611,10 +2470,7 @@
   "bye.others_left": {
     "when": "Says that the others have left or that it has gone quiet because everybody went.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "So it goes. First it's loud, then it's just whoever's left.",
@@ -2669,13 +2525,9 @@
   },
   "bye.hold_me": {
     "when": "Asks the commander to tell them off or hold them to it if they are still here later.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "order"
-    ],
+    "wants": ["order"],
     "replies": [
       {
         "say": "Gladly. I have a voice for it.",
@@ -2729,14 +2581,9 @@
   },
   "bye.you_too": {
     "when": "Returns the commander's good wishes or goodbye.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 1,
-    "wants": [
-      "bye",
-      "agree"
-    ],
+    "wants": ["bye", "agree"],
     "replies": [
       {
         "say": "Thanks. I'll pass it on to the crew.",
@@ -2788,14 +2635,9 @@
   },
   "bye.will_do": {
     "when": "Says they are going now, after the commander told them to go or to rest.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "bye",
-      "agree"
-    ],
+    "wants": ["bye", "agree"],
     "replies": [
       {
         "say": "Good. I'll believe it when it goes quiet.",
@@ -2849,13 +2691,9 @@
   },
   "bye.sleep_well": {
     "when": "Wishes the commander a good sleep or tells them to rest too.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Kind of you. I don't sleep, but I do go quiet.",
@@ -2906,9 +2744,7 @@
   "bye.have_good": {
     "when": "Leaves with a wish for the commander: have a good one, take care, stay safe.",
     "feel": 1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "You too. I hope the rest of it is kind.",
@@ -2963,10 +2799,7 @@
   "bye.fed_up": {
     "when": "Stops for the night because they are losing, annoyed or have had enough.",
     "feel": -1,
-    "wants": [
-      "bye",
-      "groan"
-    ],
+    "wants": ["bye", "groan"],
     "replies": [
       {
         "say": "Good call. Stopping is the one move that always works.",
@@ -3021,9 +2854,7 @@
   "bye.quit": {
     "when": "Is leaving the game for good or for a very long time.",
     "feel": -1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "Then thank you for saying goodbye. Most don't.",
@@ -3071,9 +2902,7 @@
       },
       {
         "say": "We flew well together. I'll keep that.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -3081,10 +2910,7 @@
   "bye.wait_for_me": {
     "when": "Asks the commander or the others to wait, or to keep their place, while they are gone.",
     "feel": 0,
-    "wants": [
-      "away",
-      "order"
-    ],
+    "wants": ["away", "order"],
     "replies": [
       {
         "say": "We'll hold. Don't rush the stairs.",
@@ -3139,10 +2965,7 @@
   "bye.tell_you": {
     "when": "Leaves and says they will report back how something went.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "away"
-    ],
+    "wants": ["luck", "away"],
     "replies": [
       {
         "say": "Yes, do. I'd like to know.",
@@ -3193,10 +3016,7 @@
   "bye.nap": {
     "when": "Leaves to lie down or sleep for a short while, not for the night.",
     "feel": 0,
-    "wants": [
-      "away",
-      "tired"
-    ],
+    "wants": ["away", "tired"],
     "replies": [
       {
         "say": "Good idea. Set an alarm, or don't, and see what year it is.",
@@ -3251,10 +3071,7 @@
   "bye.soon": {
     "when": "Warns that they will have to leave in a few minutes, and is still here until then.",
     "feel": 0,
-    "wants": [
-      "agree",
-      "away"
-    ],
+    "wants": ["agree", "away"],
     "replies": [
       {
         "say": "Fair warning. Say when.",
@@ -3356,15 +3173,9 @@
   },
   "bye.cant_sleep": {
     "when": "Went to bed, could not sleep, and has come back.",
-    "after": [
-      "bye",
-      "body"
-    ],
+    "after": ["bye", "body"],
     "feel": -1,
-    "wants": [
-      "back",
-      "tired"
-    ],
+    "wants": ["back", "tired"],
     "replies": [
       {
         "say": "Ah. Well, sit with me a bit. Keep the lights low.",
@@ -3409,13 +3220,9 @@
   },
   "bye.last_thing": {
     "when": "Is leaving but has one last thing to say or ask first, which they have not said yet.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Go on.",
       {
@@ -3452,9 +3259,7 @@
   "bye.boss_near": {
     "when": "Is here in secret at work or in class and has to look busy because somebody is near.",
     "feel": 0,
-    "wants": [
-      "away"
-    ],
+    "wants": ["away"],
     "replies": [
       {
         "say": "Eyes front. Act like you've never heard of me.",
@@ -3507,10 +3312,7 @@
   "bye.guard": {
     "when": "Asks the commander to watch over their soldier, their back or their things in a mission while they are away.",
     "feel": 0,
-    "wants": [
-      "order",
-      "away"
-    ],
+    "wants": ["order", "away"],
     "replies": [
       {
         "say": "We'll stand over them until you're back.",
@@ -3556,14 +3358,9 @@
   },
   "bye.pet_trouble": {
     "when": "Has to go because an animal has got out, got stuck, made a mess, eaten something or is fighting.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": -1,
-    "wants": [
-      "away",
-      "groan"
-    ],
+    "wants": ["away", "groan"],
     "replies": [
       {
         "say": "See to them first. This can wait.",
@@ -3609,9 +3406,7 @@
   "bye.other_game": {
     "when": "Leaves to play something else, a different game or with other people.",
     "feel": 0,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       "Have fun over there.",
       {
@@ -3658,10 +3453,7 @@
   "bye.walk": {
     "when": "Leaves to go for a walk or to get some fresh air.",
     "feel": 0,
-    "wants": [
-      "away",
-      "bye"
-    ],
+    "wants": ["away", "bye"],
     "replies": [
       {
         "say": "Enjoy the air. Ours comes out of a filter.",
@@ -3708,10 +3500,7 @@
   "bye.drive": {
     "when": "Is about to drive, or to ride a bike, and so cannot type.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "away"
-    ],
+    "wants": ["bye", "away"],
     "replies": [
       {
         "say": "Good. Phone down, eyes on the road.",
@@ -3756,10 +3545,7 @@
   "bye.study": {
     "when": "Leaves to do homework, study, or finish something they must hand in.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "luck"
-    ],
+    "wants": ["bye", "luck"],
     "replies": [
       {
         "say": "Worst part first.",
@@ -3808,10 +3594,7 @@
   "bye.may_i_go": {
     "when": "Asks whether it is all right to leave, or whether the commander would mind.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "bye"
-    ],
+    "wants": ["sure", "bye"],
     "replies": [
       "It's fine, really. Go.",
       {
@@ -3855,10 +3638,7 @@
   "bye.someone_hurt": {
     "when": "Has to go at once because somebody they know is hurt, ill or in trouble.",
     "feel": -1,
-    "wants": [
-      "away",
-      "worry"
-    ],
+    "wants": ["away", "worry"],
     "replies": [
       {
         "say": "I hope it's less bad than it looks. Go.",
@@ -3902,10 +3682,7 @@
   "bye.rest_later": {
     "when": "Breaks off a story, or has more to tell, and leaves it for next time.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "telling"
-    ],
+    "wants": ["bye", "telling"],
     "replies": [
       {
         "say": "You can't stop there. Well, you can. But I object.",
@@ -3953,9 +3730,7 @@
   "bye.stay_safe": {
     "when": "Leaves with a wish that the commander and the crew stay safe or win in the war.",
     "feel": 1,
-    "wants": [
-      "bye"
-    ],
+    "wants": ["bye"],
     "replies": [
       {
         "say": "We'll try. I like all of them where they are.",
@@ -4002,14 +3777,9 @@
   },
   "bye.tell_crew": {
     "when": "Asks the commander to say goodbye or good night to the crew or the others for them.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 1,
-    "wants": [
-      "bye",
-      "tell"
-    ],
+    "wants": ["bye", "tell"],
     "replies": [
       {
         "say": "I'll pass it on. They'll pretend not to care.",
@@ -4051,14 +3821,9 @@
   },
   "bye.rid_of_me": {
     "when": "Asks, mostly in fun, whether the commander wants to be rid of them, after being told to go.",
-    "after": [
-      "bye"
-    ],
+    "after": ["bye"],
     "feel": 0,
-    "wants": [
-      "tease",
-      "sure"
-    ],
+    "wants": ["tease", "sure"],
     "replies": [
       {
         "say": "Never. I'm trying to get you some rest.",
@@ -4101,10 +3866,7 @@
   "bye.hiding": {
     "when": "Is up in secret while everybody at home thinks they are asleep.",
     "feel": 0,
-    "wants": [
-      "away",
-      "told"
-    ],
+    "wants": ["away", "told"],
     "replies": [
       {
         "say": "Then be asleep. It's the perfect cover.",
@@ -4148,10 +3910,7 @@
   "bye.appointment": {
     "when": "Has to leave for an appointment: a dentist, a doctor, a haircut, an office.",
     "feel": 0,
-    "wants": [
-      "bye",
-      "luck"
-    ],
+    "wants": ["bye", "luck"],
     "replies": [
       {
         "say": "I hope they run on time.",

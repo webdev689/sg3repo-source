@@ -1,14 +1,9 @@
 {
   "after.won": {
     "when": "Tells that the mission was won, without saying it was close, easy or a first.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. I could do with hearing a win today.",
@@ -39,23 +34,17 @@
       },
       {
         "say": "Better than my last one, so I'm a bit jealous.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "We lost it. I've gone over it more times than it deserves."
       },
       {
         "say": "My last one went right too. Let's not say anything and scare it off.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "playful"
       },
       {
         "say": "You're getting to be a safe bet, you know.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       "Check on your people, then brag all you like.",
@@ -73,14 +62,9 @@
   },
   "after.won_close": {
     "when": "Tells that the mission was won, but only just.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Close ones pay the same as easy ones. I've checked.",
@@ -120,16 +104,12 @@
       },
       {
         "say": "I've had one go the other way by about that much. Take it and be glad.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "We lost {lost} on one of ours. So I like your version better."
       },
       {
         "say": "And you wonder why I like flying with you.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       {
         "say": "Go over it once while it's fresh. Then let yourself be pleased.",
@@ -140,15 +120,9 @@
   },
   "after.won_easy": {
     "when": "Tells that the mission was won without trouble, or was easier than expected.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": 1,
-    "wants": [
-      "brag",
-      "cheer"
-    ],
+    "wants": ["brag", "cheer"],
     "replies": [
       {
         "say": "Good. Dull is what a plan looks like when it works.",
@@ -178,16 +152,12 @@
       },
       {
         "say": "I'd like one of those. Mine wasn't.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "The last one didn't go our way. I'd have taken boring and said thank you."
       },
       {
         "say": "Mine went quietly too. I don't trust it, but I'll have it.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "warm"
       },
       {
@@ -197,9 +167,7 @@
       "No holes in anybody, no stories either. I'd take that trade most nights.",
       {
         "say": "Save some of that for when we fly together.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       {
         "say": "Somebody must have known what they were about. Was it you?",
@@ -211,15 +179,9 @@
   },
   "after.won_finally": {
     "when": "Tells that they won something at last after failing it before.",
-    "after": [
-      "after.lost",
-      "after.lost_streak",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_streak", "job"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "There it is. I'm really pleased for you.",
@@ -251,9 +213,7 @@
       "Go and tell somebody who heard you complain about it. They've earned it too.",
       {
         "say": "I've one like that waiting for me. You give me hope.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "We lost it last time out. I'd like another go and a better idea."
       },
       {
@@ -274,14 +234,9 @@
   },
   "after.won_first": {
     "when": "Tells of their first mission done, first win ever, or the first time they did a kind or a difficulty.",
-    "after": [
-      "job",
-      "start"
-    ],
+    "after": ["job", "start"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "You only get one first. Glad it was a good one.",
@@ -325,9 +280,7 @@
       "Not everyone wins that one, you know.",
       {
         "say": "I'd say I knew you could, but I like that you're surprised.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Tell somebody at home. They'll pretend to follow, and that's half the fun.",
       "Ha. You'll be impossible for a day now, and you should be."
@@ -335,15 +288,9 @@
   },
   "after.all_home": {
     "when": "Tells that everybody got out alive, with nobody left behind or dead.",
-    "after": [
-      "job",
-      "after.won",
-      "after.lost"
-    ],
+    "after": ["job", "after.won", "after.lost"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's the number I'd have asked for first.",
@@ -370,9 +317,7 @@
       },
       {
         "say": "I'd swap a few wins for that one.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "We've come back one short. {lost} should have been on that pad."
       },
       "Yes! That's worth a better dinner than usual.",
@@ -392,9 +337,7 @@
       },
       {
         "say": "I've got one healing right now, so I know what that's worth.",
-        "if": [
-          "hurt"
-        ],
+        "if": ["hurt"],
         "why": "{soldier}. An hour off duty is long when it's one of yours."
       },
       "Sleep well on that one. You're allowed to.",
@@ -403,16 +346,9 @@
   },
   "after.gg": {
     "when": "Says good game or well played to everybody, or praises the whole squad.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "job"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "fond"
-    ],
+    "wants": ["praise", "fond"],
     "replies": [
       "Good run. Everybody did their bit.",
       {
@@ -446,9 +382,7 @@
       },
       {
         "say": "We've got a habit of this now.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       {
@@ -464,14 +398,9 @@
   },
   "after.lost": {
     "when": "Tells that the mission was lost or failed, without more about how.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Sorry. They can't all go our way, and I still wish that one had.",
@@ -493,9 +422,7 @@
       },
       {
         "say": "You're in good company. We lost our last one too.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "why": "Ours failed as well. No lessons from me, then. Only company."
       },
       "Go and eat something. It'll look smaller after.",
@@ -520,9 +447,7 @@
       },
       {
         "say": "I had a good one last time. You can have it, and I'll take yours.",
-        "if": [
-          "won"
-        ]
+        "if": ["won"]
       },
       {
         "say": "I'll tell everyone it was the weather. You can rely on me.",
@@ -533,14 +458,9 @@
   },
   "after.lost_close": {
     "when": "Tells that the mission was lost when it was almost won.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "That's the worst way to lose. Getting flattened is kinder.",
@@ -569,9 +489,7 @@
       },
       {
         "say": "I know that one. My last flight's still bothering me too.",
-        "if": [
-          "failed"
-        ]
+        "if": ["failed"]
       },
       {
         "say": "Near enough that I'd lodge a complaint. I don't know who with.",
@@ -594,15 +512,9 @@
   },
   "after.lost_bad": {
     "when": "Tells that the mission was lost badly or went wrong from the start.",
-    "after": [
-      "job",
-      "fight"
-    ],
+    "after": ["job", "fight"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       "Right. So that's out of the way.",
       {
@@ -627,9 +539,7 @@
       "I've seen tidy squads come apart in a minute. It's no mark against you.",
       {
         "say": "Mine went badly too. Shall we agree never to speak of them?",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "yes": "Done. What mission?",
         "no": "Fine. You first, and I'll try to look surprised.",
         "other": "We'll decide when it stings less."
@@ -654,16 +564,9 @@
   },
   "after.lost_streak": {
     "when": "Tells of several losses one after another, or that nothing is going right today.",
-    "after": [
-      "after.lost",
-      "job",
-      "fight"
-    ],
+    "after": ["after.lost", "job", "fight"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Stop for today. It won't turn round while you're this fed up.",
@@ -691,9 +594,7 @@
       },
       {
         "say": "We lost ours too. I'd start a club, but we'd lose the paperwork.",
-        "if": [
-          "failed"
-        ]
+        "if": ["failed"]
       },
       {
         "say": "Change one thing. A different planet, even, or somebody else in front.",
@@ -717,15 +618,9 @@
   },
   "after.first_bad": {
     "when": "Tells that their very first mission, or first try at something, went badly.",
-    "after": [
-      "job",
-      "start"
-    ],
+    "after": ["job", "start"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "confess"
-    ],
+    "wants": ["loss", "confess"],
     "replies": [
       {
         "say": "Everybody's first is a mess. They just stop telling people.",
@@ -765,9 +660,7 @@
       },
       {
         "say": "Fly one with me some time and I'll show you where I stand.",
-        "if": [
-          "new"
-        ]
+        "if": ["new"]
       },
       "I've never once asked a veteran how their first one went. They look away.",
       {
@@ -778,15 +671,9 @@
   },
   "after.mixed": {
     "when": "Tells of a result that is half good and half bad: the job done but people lost or nobody out, or won at a price.",
-    "after": [
-      "job",
-      "after.won"
-    ],
+    "after": ["job", "after.won"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "report"
-    ],
+    "wants": ["loss", "report"],
     "replies": [
       {
         "say": "Then it's allowed to feel like both.",
@@ -808,9 +695,7 @@
       },
       {
         "say": "We had one of those. I remember {lost} and I have to look up the rest.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "The result's in the log. The name I don't need the log for."
       },
       {
@@ -837,14 +722,9 @@
   },
   "after.tally": {
     "when": "Reports several missions at once, some won and some lost, or gives a count of how they went.",
-    "after": [
-      "job",
-      "hello"
-    ],
+    "after": ["job", "hello"],
     "feel": 0,
-    "wants": [
-      "report"
-    ],
+    "wants": ["report"],
     "replies": [
       {
         "say": "Which one are you still thinking about?",
@@ -874,9 +754,7 @@
       },
       {
         "say": "We were out today too. I'll match my day against yours.",
-        "if": [
-          "flew"
-        ],
+        "if": ["flew"],
         "why": "I like comparing notes more than scores. Scores don't say what happened."
       },
       "You're doing all right. I'd keep the score somewhere you can't see it.",
@@ -897,17 +775,9 @@
   },
   "after.my_fault": {
     "when": "Says that a mission going wrong was their own fault, or is sorry for a mistake they made in it.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "sorry"
-    ],
+    "wants": ["confess", "sorry"],
     "replies": [
       {
         "say": "Thanks for saying it. Most people go quiet or point at somebody.",
@@ -937,9 +807,7 @@
       "You're all right. Do it better tomorrow and we'll call it even.",
       {
         "say": "I still go over the flight we lost {lost} on. Yours can be put right by next week.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "The report never said what went wrong there. Yours, you already know."
       },
       {
@@ -962,25 +830,15 @@
       },
       {
         "say": "I'd still pick you for the next one. I didn't even have to think.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "after.weight": {
     "when": "Says they were useless, a burden, kept going down or did nothing while others did the work.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.gg", "job"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "sorry"
-    ],
+    "wants": ["confess", "sorry"],
     "replies": [
       {
         "say": "You came along. An empty place helps nobody.",
@@ -1025,26 +883,16 @@
       },
       {
         "say": "I keep flying with you. Nobody's making me.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "If they minded, you'd know. People aren't subtle about it."
     ]
   },
   "after.your_fault": {
     "when": "Blames the commander for something that went wrong in a mission.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "after.won",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.won", "job"],
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "Fair. Tell me where, and I'll do it differently.",
@@ -1096,16 +944,9 @@
   },
   "after.their_fault": {
     "when": "Blames somebody else in the squad for how a mission went, or complains about a teammate's play.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Did you tell them?",
@@ -1149,28 +990,16 @@
       },
       {
         "say": "I've got one of those. We don't fly together, and we're both happier.",
-        "if": [
-          "rival"
-        ],
+        "if": ["rival"],
         "why": "No single thing did it. It added up, and then it was easier to fly apart."
       }
     ]
   },
   "after.whose_fault": {
     "when": "Asks who was to blame for a mission going wrong, without asking if it was them.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "after.their_fault",
-      "after.my_fault",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.their_fault", "after.my_fault", "job"],
     "feel": 0,
-    "wants": [
-      "think",
-      "fact"
-    ],
+    "wants": ["think", "fact"],
     "replies": [
       {
         "say": "Nobody's. It's four people and a bad minute, nearly every time.",
@@ -1221,18 +1050,9 @@
   },
   "after.why_lost": {
     "when": "Asks why they lost or what went wrong in a mission.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "after.lost_streak",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.lost_streak", "job"],
     "feel": 0,
-    "wants": [
-      "loss",
-      "think"
-    ],
+    "wants": ["loss", "think"],
     "replies": [
       {
         "say": "Look at what fell first. Everything after that is only the rest of it falling.",
@@ -1285,17 +1105,9 @@
   },
   "after.do_different": {
     "when": "Asks what to do differently next time, or how they can do better.",
-    "after": [
-      "after.lost",
-      "after.why_lost",
-      "after.my_fault",
-      "after.lost_close",
-      "job"
-    ],
+    "after": ["after.lost", "after.why_lost", "after.my_fault", "after.lost_close", "job"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Say out loud who does what before anyone lands. It fixes more than any gun.",
@@ -1345,16 +1157,9 @@
   },
   "after.take_back": {
     "when": "Takes back blame or a harsh word said about a mission, or is sorry for having been angry about it.",
-    "after": [
-      "after.your_fault",
-      "after.their_fault",
-      "after.my_fault",
-      "after.whose_fault"
-    ],
+    "after": ["after.your_fault", "after.their_fault", "after.my_fault", "after.whose_fault"],
     "feel": 0,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Thank you. It takes more to say that than to say the other thing.",
@@ -1399,26 +1204,15 @@
       "No, I'd already put it down to the evening you were having.",
       {
         "say": "We're past keeping count of those, you and me.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "after.should_have": {
     "when": "Goes over a choice made in the mission and wonders if another would have been better.",
-    "after": [
-      "after.lost",
-      "after.mixed",
-      "after.died",
-      "after.my_fault",
-      "job"
-    ],
+    "after": ["after.lost", "after.mixed", "after.died", "after.my_fault", "job"],
     "feel": -1,
-    "wants": [
-      "think",
-      "muse"
-    ],
+    "wants": ["think", "muse"],
     "replies": [
       {
         "say": "You chose with what you knew then. You know more now, that's all.",
@@ -1456,9 +1250,7 @@
       },
       {
         "say": "There's one like that in my log. I stopped looking for the right answer and it got quieter.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "{lost}, on the flight that didn't come back whole. The report never gave me an answer either."
       },
       {
@@ -1474,16 +1266,9 @@
   },
   "after.not_yours": {
     "when": "Tells the commander it was not their fault, that they did fine, or not to worry about a mission.",
-    "after": [
-      "after.lost",
-      "after.my_fault",
-      "after.your_fault",
-      "after.whose_fault"
-    ],
+    "after": ["after.lost", "after.my_fault", "after.your_fault", "after.whose_fault"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "That's kind. I'll let it go, then.",
@@ -1506,9 +1291,7 @@
       "You're easier on me than I am.",
       {
         "say": "I needed that one tonight. It wasn't a good run.",
-        "if": [
-          "failed"
-        ]
+        "if": ["failed"]
       },
       {
         "say": "Is that what you tell yourself when it's you?",
@@ -1530,23 +1313,15 @@
       },
       {
         "say": "This is why I like flying with you. You don't keep a list.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "after.you_good": {
     "when": "Praises the commander's or their soldier's play in a mission, or says the commander carried them.",
-    "after": [
-      "after.won",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Thank you. I'll pass it down to the crew, they'll be unbearable.",
@@ -1581,26 +1356,16 @@
       "That's going in the log. I don't get to write many nice things in it.",
       {
         "say": "We've flown enough that I know where you'll be. It makes me look good.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Anyone looks good with their back covered. Mine was."
     ]
   },
   "after.how_did_i": {
     "when": "Asks how they themselves did in the mission, or whether they were any good.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.gg", "job"],
     "feel": 0,
-    "wants": [
-      "think",
-      "sure"
-    ],
+    "wants": ["think", "sure"],
     "replies": [
       {
         "say": "You did fine. I'd tell you if you hadn't.",
@@ -1643,9 +1408,7 @@
       },
       {
         "say": "We keep ending up on the same pad. Draw your own conclusions.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "I don't keep scores on people. I'd fly with you, and that's the whole test.",
       {
@@ -1656,17 +1419,9 @@
   },
   "after.advice_to_you": {
     "when": "Asks the commander to do something differently in missions, or gives them feedback on how they play.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.gg", "job"],
     "feel": 0,
-    "wants": [
-      "order",
-      "blame"
-    ],
+    "wants": ["order", "blame"],
     "replies": [
       {
         "say": "Will do. Tell me again if I forget.",
@@ -1713,17 +1468,9 @@
   },
   "after.where_were_you": {
     "when": "Asks where the commander was or what they were doing when they were needed in a mission.",
-    "after": [
-      "after.lost",
-      "after.won",
-      "after.died",
-      "job"
-    ],
+    "after": ["after.lost", "after.won", "after.died", "job"],
     "feel": -1,
-    "wants": [
-      "blame",
-      "you"
-    ],
+    "wants": ["blame", "you"],
     "replies": [
       {
         "say": "Not where you needed me. That's the honest answer.",
@@ -1771,15 +1518,9 @@
   },
   "after.you_left_me": {
     "when": "Says the commander left them behind or got out without them.",
-    "after": [
-      "after.lost",
-      "after.won",
-      "job"
-    ],
+    "after": ["after.lost", "after.won", "job"],
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "Then I let you down. I'm sorry.",
@@ -1816,9 +1557,7 @@
       },
       {
         "say": "All the flying we've done, and I did that. I'm sorry.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Be angry. It's earned.",
       "Whatever I thought was more urgent, it wasn't."
@@ -1826,17 +1565,9 @@
   },
   "after.left_me": {
     "when": "Tells that a friend or a squadmate left them behind or let them down on purpose in a mission.",
-    "after": [
-      "after.lost",
-      "after.won",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.lost", "after.won", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       "That's rotten. I'd be angry too.",
       {
@@ -1877,9 +1608,7 @@
       "Ten seconds and a strong back was all it would've taken.",
       {
         "say": "I've fallen out with people over less.",
-        "if": [
-          "rival"
-        ],
+        "if": ["rival"],
         "why": "{rival} and I don't fly together. It mends slowly, and only if both want it."
       },
       "You don't owe them a place on the next one."
@@ -1887,15 +1616,9 @@
   },
   "after.died": {
     "when": "Tells that one of their soldiers or a named squadmate died in a mission.",
-    "after": [
-      "after.lost",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.lost", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I'm sorry. That's an empty bunk, whatever else the mission did.",
@@ -1915,9 +1638,7 @@
       },
       {
         "say": "We lost {lost}. I still leave a gap when I read out the roster.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "Nobody asked me to. It just seems wrong to close it up."
       },
       "There isn't a good thing to say. I won't pretend to have found one.",
@@ -1939,9 +1660,7 @@
       "Nobody tells you how loud a ship is until one voice stops.",
       {
         "say": "Flying got slower for me for days after {lost}.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "warm",
         "why": "I checked on people who were fine. It wore off, and I didn't mind when it did."
       },
@@ -1950,14 +1669,9 @@
   },
   "after.died_old": {
     "when": "Says how long they had a soldier who died, or what that soldier had been through with them.",
-    "after": [
-      "after.died",
-      "after.mixed"
-    ],
+    "after": ["after.died", "after.mixed"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "That's a long time to have somebody next to you. I'm sorry.",
@@ -1982,9 +1696,7 @@
       },
       {
         "say": "{lost} was one I'd got used to. I still start orders for four.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "The habit stays longer than you'd want. I've decided not to fight it."
       },
       {
@@ -1998,25 +1710,16 @@
       },
       {
         "say": "I'd got used to seeing that one next to you.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "It'll be strange for a good while. Let it be strange."
     ]
   },
   "after.died_near": {
     "when": "Tells how near somebody came to getting out alive, or that they watched it happen.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.left_me",
-      "after.mixed"
-    ],
+    "after": ["after.died", "after.died_old", "after.left_me", "after.mixed"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       "That's the cruel distance. Far would've been easier.",
       {
@@ -2042,9 +1745,7 @@
       "There were only so many seconds in it, and you used them all.",
       {
         "say": "Some nights I read the last line about {lost} more than I need to.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I keep thinking there'll be something else in it. There isn't."
       },
       {
@@ -2061,16 +1762,9 @@
   },
   "after.got_killed": {
     "when": "Feels guilty because one of their own soldiers died or was left behind through what they did.",
-    "after": [
-      "after.died",
-      "after.mixed",
-      "after.my_fault"
-    ],
+    "after": ["after.died", "after.mixed", "after.my_fault"],
     "feel": -1,
-    "wants": [
-      "grief",
-      "confess"
-    ],
+    "wants": ["grief", "confess"],
     "replies": [
       {
         "say": "It was your call, and it went wrong. I won't tell you otherwise.",
@@ -2097,9 +1791,7 @@
       "I'd be more worried if you told me that and felt fine.",
       {
         "say": "After {lost} I made one rule, and I've kept it. Make yourself one.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I check the way out twice. It doesn't bring anybody back. It's something to hold to."
       },
       {
@@ -2118,15 +1810,9 @@
   },
   "after.saved": {
     "when": "Tells that a soldier was rescued, carried out or came back alive when it looked bad.",
-    "after": [
-      "after.won",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.won", "after.mixed", "job"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Oh, good. I was braced for the other version of that.",
@@ -2151,9 +1837,7 @@
       },
       {
         "say": "I'd have given a lot for that with {lost}. I'm really glad for you.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "It doesn't sour it. It makes me gladder, if anything."
       },
       {
@@ -2174,17 +1858,9 @@
   },
   "after.hurt_soldier": {
     "when": "Tells that a soldier of theirs is injured or lost an arm or a leg, or is off duty healing.",
-    "after": [
-      "after.won",
-      "after.mixed",
-      "after.saved",
-      "job"
-    ],
+    "after": ["after.won", "after.mixed", "after.saved", "job"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "report"
-    ],
+    "wants": ["worry", "report"],
     "replies": [
       {
         "say": "Hurt I'll take. Hurt comes back.",
@@ -2196,9 +1872,7 @@
       },
       {
         "say": "I've got {soldier} healing as well. They can complain about us together.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       },
       {
         "say": "How are they taking it?",
@@ -2235,15 +1909,9 @@
   },
   "after.hero": {
     "when": "Praises one of their own soldiers for something they did in a mission.",
-    "after": [
-      "after.won",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Tell them that. To their face, and today.",
@@ -2292,14 +1960,9 @@
   },
   "after.rank_up": {
     "when": "Tells that one of their soldiers was promoted or reached a new rank.",
-    "after": [
-      "after.won",
-      "job"
-    ],
+    "after": ["after.won", "job"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well earned. It's nice when somebody notices and puts it in writing.",
@@ -2344,24 +2007,15 @@
       },
       {
         "say": "I was there for some of that, so I'm taking a small bow.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "after.lost_gun": {
     "when": "Tells that they lost a gun, armor or other gear in a mission.",
-    "after": [
-      "after.lost",
-      "after.died",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.lost", "after.died", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Ouch. What was it you liked about it?",
@@ -2412,15 +2066,9 @@
   },
   "after.lost_haul": {
     "when": "Tells that they lost the finds, Credits or loot they were carrying because they did not get out.",
-    "after": [
-      "after.lost",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.lost", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       "It was never yours till the ring. That's a horrible rule and a true one.",
       {
@@ -2462,15 +2110,9 @@
   },
   "after.small_pay": {
     "when": "Complains that a mission paid too little or nothing for the effort.",
-    "after": [
-      "after.won",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.won", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Nobody ever got rich by being shot at. I've looked into it.",
@@ -2496,9 +2138,7 @@
       },
       {
         "say": "We got nothing at all for our last one. A hundred would've looked very handsome.",
-        "if": [
-          "failed"
-        ]
+        "if": ["failed"]
       },
       {
         "say": "A poor wage for honest work.",
@@ -2523,15 +2163,9 @@
   },
   "after.boast": {
     "when": "Shows off a great shot, a kill count or a great moment of their own in a mission.",
-    "after": [
-      "after.won",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "brag"
-    ],
+    "wants": ["brag"],
     "replies": [
       {
         "say": "Go on, tell it properly. I want the whole thing.",
@@ -2577,25 +2211,16 @@
       },
       {
         "say": "Save one of those for the next time I'm in a corner.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "My crew would pay good money to do that once."
     ]
   },
   "after.saved_me": {
     "when": "Thanks the commander for reviving, carrying, covering or waiting for them in a mission.",
-    "after": [
-      "after.won",
-      "after.saved",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.saved", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       "Any time. I do mean any time.",
       {
@@ -2628,9 +2253,7 @@
       },
       {
         "say": "Leaving people isn't something I do. I've done enough of losing them.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "{lost} was one too many. So now I turn round, every time."
       },
       {
@@ -2640,9 +2263,7 @@
       },
       {
         "say": "We've been doing that for each other a while now. Keep it up.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       {
         "say": "Glad it was in time.",
@@ -2652,17 +2273,9 @@
   },
   "after.i_saved_you": {
     "when": "Reminds the commander that the player saved, revived or covered them, and teases that they are owed.",
-    "after": [
-      "after.won",
-      "after.saved",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.saved", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "tease",
-      "brag"
-    ],
+    "wants": ["tease", "brag"],
     "replies": [
       "Yes, I did notice. Thank you.",
       {
@@ -2703,26 +2316,16 @@
       "Call it in whenever you like. It doesn't run out.",
       {
         "say": "We lost track of who owes whom long ago. Who's ahead, do you think?",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "other": "Let's call it square until the next one."
       }
     ]
   },
   "after.scary": {
     "when": "Says a mission was frightening, tense or stressful, or that they are still shaking from it.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.won_close",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.won_close", "job"],
     "feel": -1,
-    "wants": [
-      "report",
-      "confess"
-    ],
+    "wants": ["report", "confess"],
     "replies": [
       {
         "say": "You're out of it now. Let your shoulders down.",
@@ -2767,17 +2370,9 @@
   },
   "after.fun": {
     "when": "Says a mission was fun, or that they enjoyed it or loved a part of it.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.gg",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.gg", "job"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Good. What was the best of it?",
@@ -2818,26 +2413,16 @@
       },
       {
         "say": "It's better with you along. Don't let it go to your head.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Even the bad ones are all right if somebody's laughing."
     ]
   },
   "after.chaos": {
     "when": "Says a mission was chaos or madness, or asks in wonder what just happened, neither happy nor sad about it.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.won_close",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.won_close", "job"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "report"
-    ],
+    "wants": ["odd", "report"],
     "replies": [
       "One of those you can't explain to anyone who wasn't there.",
       {
@@ -2882,15 +2467,9 @@
   },
   "after.silly_death": {
     "when": "Tells, more amused than sad, of a stupid or funny way they died or went down in a mission.",
-    "after": [
-      "job",
-      "after.lost",
-      "after.won"
-    ],
+    "after": ["job", "after.lost", "after.won"],
     "feel": -1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "I'll put \"in action\" on the form. Nobody checks.",
@@ -2935,18 +2514,9 @@
   },
   "after.angry": {
     "when": "Is still angry, annoyed or upset about a mission, or cannot stop thinking about it.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.their_fault",
-      "after.left_me",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.their_fault", "after.left_me", "job"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "What's the bit that keeps coming back?",
@@ -2973,9 +2543,7 @@
       },
       {
         "say": "I'm not over our last one either. Shall we sulk in company?",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "yes": "Good. You take that side of the channel.",
         "no": "Healthier than me, then. I'll do a bit more on my own.",
         "other": "There's room, if you change your mind."
@@ -3001,16 +2569,9 @@
   },
   "after.unfair": {
     "when": "Says the mission was unfair, rigged or impossible, or that bad luck lost it.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       "I'd be sore about that too.",
       {
@@ -3059,17 +2620,9 @@
   },
   "after.again": {
     "when": "Wants to go again or run another mission right after one, or asks the commander to.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.lost_close",
-      "after.won_finally",
-      "after.gg"
-    ],
+    "after": ["after.won", "after.lost", "after.lost_close", "after.won_finally", "after.gg"],
     "feel": 0,
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       {
         "say": "I'm in. See who's fit to fly first.",
@@ -3115,15 +2668,11 @@
       },
       {
         "say": "Count me in, but {soldier} stays home and heals.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       },
       {
         "say": "It never takes much asking with us two, does it?",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "yes": "No. And one day we'll both regret it.",
         "no": "So let's go, before one of us gets sensible.",
         "other": "I'll get the crew up, then."
@@ -3132,18 +2681,9 @@
   },
   "after.enough": {
     "when": "Says they have had enough missions for now, want a break or want to stop after that one.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.lost_streak",
-      "after.again",
-      "after.angry"
-    ],
+    "after": ["after.won", "after.lost", "after.lost_streak", "after.again", "after.angry"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "refuse"
-    ],
+    "wants": ["resolve", "refuse"],
     "replies": [
       {
         "say": "Good. The day's had plenty out of you already.",
@@ -3189,14 +2729,9 @@
   },
   "after.sorry_left": {
     "when": "Is sorry for leaving a mission early, going quiet in it or not coming to one.",
-    "after": [
-      "job",
-      "hello"
-    ],
+    "after": ["job", "hello"],
     "feel": -1,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Don't be. It was one mission, and there are always more of those.",
@@ -3239,25 +2774,16 @@
       },
       {
         "say": "After all the ones you've stayed for, you can have that one free.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Honestly, I'd forgotten about it until you said."
     ]
   },
   "after.someone_quit": {
     "when": "Tells that somebody else left, quit or dropped out in the middle of their mission.",
-    "after": [
-      "after.lost",
-      "after.mixed",
-      "after.their_fault",
-      "job"
-    ],
+    "after": ["after.lost", "after.mixed", "after.their_fault", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       "Oh, that's a rotten spot to be left in.",
       {
@@ -3309,16 +2835,9 @@
   },
   "after.i_left_them": {
     "when": "Admits that they left a friend or another commander behind, or got out without waiting for somebody.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Say it to them the way you said it to me. That's most of the mending.",
@@ -3347,9 +2866,7 @@
       "I won't tell you it's nothing. It isn't the end of anything, though.",
       {
         "say": "Who wasn't in the ring stays with me longer than who was.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "{lost}, mostly. So I count, and then I count again."
       },
       {
@@ -3371,14 +2888,9 @@
   },
   "after.lost_survivor": {
     "when": "Tells that somebody they were escorting, rescuing or guarding died or got lost in a mission.",
-    "after": [
-      "job",
-      "after.lost"
-    ],
+    "after": ["job", "after.lost"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Ah. That one sits badly, doesn't it?",
@@ -3425,16 +2937,9 @@
   },
   "after.good_mate": {
     "when": "Praises or is grateful for a teammate, a friend or another commander who was good in a mission.",
-    "after": [
-      "after.won",
-      "after.gg",
-      "after.saved",
-      "job"
-    ],
+    "after": ["after.won", "after.gg", "after.saved", "job"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Tell them. People hear about their mistakes all week.",
@@ -3462,9 +2967,7 @@
       },
       {
         "say": "{friend} is that for me. I don't say it often enough.",
-        "if": [
-          "friend"
-        ],
+        "if": ["friend"],
         "why": "We've flown together enough that I don't have to look round. I just know."
       },
       "Now you know what it looks like. Do it for the next new one.",
@@ -3485,15 +2988,9 @@
   },
   "after.bug": {
     "when": "Says that a bug, a glitch, lag or something not working spoiled or lost a mission.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       "That's annoying in a way Husks never manage.",
       {
@@ -3541,18 +3038,9 @@
   },
   "after.was_it_me": {
     "when": "Asks whether losing or a mess in a mission was their own fault.",
-    "after": [
-      "after.lost",
-      "after.lost_close",
-      "after.lost_bad",
-      "after.their_fault",
-      "after.blamed",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.their_fault", "after.blamed", "job"],
     "feel": -1,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "Some of it, maybe. Everybody in there owns a piece of it.",
@@ -3601,15 +3089,9 @@
   },
   "after.level_up": {
     "when": "Tells that they themselves went up a level, earned a title or opened a new difficulty.",
-    "after": [
-      "after.won",
-      "after.rank_up",
-      "job"
-    ],
+    "after": ["after.won", "after.rank_up", "job"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well earned. That didn't come out of a box.",
@@ -3647,60 +3129,40 @@
       },
       {
         "say": "I was there for some of those, so I'm taking a small bow.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Nice one. Nobody can take that off you."
     ]
   },
   "after.result_ask": {
     "when": "Asks how a mission ended after they left it or went down, or whether it was won.",
-    "after": [
-      "after.sorry_left",
-      "after.someone_quit",
-      "after.won",
-      "after.lost",
-      "job"
-    ],
+    "after": ["after.sorry_left", "after.someone_quit", "after.won", "after.lost", "job"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "We got it. You'd done the hard half already.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "warm"
       },
       {
         "say": "Won it. A bit ugly at the end, but won.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "blunt"
       },
       {
         "say": "Yes. Everybody's been unbearable about it since.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "playful"
       },
       {
         "say": "No. It got away from us in the end.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "blunt"
       },
       {
         "say": "Lost it, I'm afraid. Nothing you need to fix tonight.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "warm"
       },
       "Look at your last report. It remembers better than I do.",
@@ -3725,17 +3187,9 @@
   },
   "after.thanks_flew": {
     "when": "Thanks the commander for playing or flying a mission with them.",
-    "after": [
-      "after.gg",
-      "after.won",
-      "after.lost",
-      "job",
-      "bye"
-    ],
+    "after": ["after.gg", "after.won", "after.lost", "job", "bye"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Gladly. It was better than sitting at the bridge table.",
@@ -3766,26 +3220,16 @@
       "{soldier} liked it too. They talked all the way back to the ship.",
       {
         "say": "You keep asking and I keep turning up. It works.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "No trouble at all. I was hoping you'd ask."
     ]
   },
   "after.together": {
     "when": "Wants to fly with the commander again another day, or says they should do it more often.",
-    "after": [
-      "after.gg",
-      "after.won",
-      "after.thanks_flew",
-      "after.fun",
-      "bye"
-    ],
+    "after": ["after.gg", "after.won", "after.thanks_flew", "after.fun", "bye"],
     "feel": 1,
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       {
         "say": "I'd like that. Shout when you've got an evening spare.",
@@ -3820,25 +3264,16 @@
       },
       {
         "say": "We've kept it up so far. I see no reason to stop.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "My crew will be pleased. They ask who we're going with."
     ]
   },
   "after.hit_you": {
     "when": "Is sorry or amused that they shot, bombed or ran over the commander's soldier or squad by accident.",
-    "after": [
-      "job",
-      "after.chaos",
-      "after.lost",
-      "after.won"
-    ],
+    "after": ["job", "after.chaos", "after.lost", "after.won"],
     "feel": -1,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "No hard feelings. Shout first next time and we'll jump.",
@@ -3872,25 +3307,16 @@
       "Oh, don't worry. I'd have done the same with that much going on.",
       {
         "say": "After all these missions, I'm surprised it took you this long.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "You only do that once. Well, twice. Then you start looking."
     ]
   },
   "after.you_hit_me": {
     "when": "Complains that the commander or their squad shot, bombed or killed them by accident.",
-    "after": [
-      "job",
-      "after.your_fault",
-      "after.lost",
-      "after.chaos"
-    ],
+    "after": ["job", "after.your_fault", "after.lost", "after.chaos"],
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "I'm sorry. I'll call it out loud next time, before it's in the air.",
@@ -3926,26 +3352,16 @@
       },
       {
         "say": "All the flying we've done, and that's how I repay you. Sorry.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Yell at me while it's falling, if you see it. I mean that."
     ]
   },
   "after.sorry_yours": {
     "when": "Is sorry that the commander's soldier went down, was hurt or died in a mission they flew, or that they could not save them.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.mixed",
-      "job",
-      "self"
-    ],
+    "after": ["after.won", "after.lost", "after.mixed", "job", "self"],
     "feel": -1,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Thank you. It's good of you to think of them at all.",
@@ -3968,9 +3384,7 @@
       "Don't carry that one around. You've got your own to look after.",
       {
         "say": "Somebody says that and I think about {lost}. Thank you.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "The report never said how it happened. I like to think somebody tried."
       },
       "I knew what I was sending them into. That part isn't yours.",
@@ -3984,16 +3398,9 @@
   },
   "after.long": {
     "when": "Says a mission took very long or felt endless.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "job"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "report"
-    ],
+    "wants": ["groan", "report"],
     "replies": [
       {
         "say": "It does feel longer when you're waiting for something to bite you.",
@@ -4030,16 +3437,9 @@
   },
   "after.dull": {
     "when": "Says a mission they did was boring, slow or not much to speak of.",
-    "after": [
-      "after.won",
-      "after.won_easy",
-      "job"
-    ],
+    "after": ["after.won", "after.won_easy", "job"],
     "feel": 0,
-    "wants": [
-      "taste",
-      "report"
-    ],
+    "wants": ["taste", "report"],
     "replies": [
       {
         "say": "I'd frame that. Most days I'd pay for a dull one.",
@@ -4077,17 +3477,9 @@
   },
   "after.hard_one": {
     "when": "Says a mission was hard, or harder than they expected, without saying they lost.",
-    "after": [
-      "after.won",
-      "after.won_close",
-      "after.lost",
-      "job"
-    ],
+    "after": ["after.won", "after.won_close", "after.lost", "job"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "report"
-    ],
+    "wants": ["groan", "report"],
     "replies": [
       {
         "say": "Those are the ones that teach you something, annoyingly.",
@@ -4124,18 +3516,9 @@
   },
   "after.learned": {
     "when": "Says they learned something from a mission, or understand now how a part of it works.",
-    "after": [
-      "after.lost",
-      "after.won",
-      "after.do_different",
-      "after.why_lost",
-      "job"
-    ],
+    "after": ["after.lost", "after.won", "after.do_different", "after.why_lost", "job"],
     "feel": 1,
-    "wants": [
-      "report",
-      "cheer"
-    ],
+    "wants": ["report", "cheer"],
     "replies": [
       {
         "say": "Good. That's one they won't get you with again.",
@@ -4170,18 +3553,9 @@
   },
   "after.score_ask": {
     "when": "Asks how many kills the commander or anyone got in a mission, or who did best.",
-    "after": [
-      "after.won",
-      "after.gg",
-      "after.boast",
-      "after.lost",
-      "job"
-    ],
+    "after": ["after.won", "after.gg", "after.boast", "after.lost", "job"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "you"
-    ],
+    "wants": ["fact", "you"],
     "replies": [
       {
         "say": "I lost track early. Somebody always tells me afterwards, loudly.",
@@ -4219,17 +3593,9 @@
   },
   "after.big_one": {
     "when": "Is in awe or shock at the size, number or looks of an enemy they met in a mission.",
-    "after": [
-      "job",
-      "after.won",
-      "after.lost",
-      "after.scary"
-    ],
+    "after": ["job", "after.won", "after.lost", "after.scary"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "report"
-    ],
+    "wants": ["odd", "report"],
     "replies": [
       {
         "say": "The codex makes them look so tidy.",
@@ -4268,17 +3634,9 @@
   },
   "after.improving": {
     "when": "Notices that they are getting better at missions, or did better than last time.",
-    "after": [
-      "after.won",
-      "after.lost",
-      "after.learned",
-      "after.how_did_i",
-      "job"
-    ],
+    "after": ["after.won", "after.lost", "after.learned", "after.how_did_i", "job"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "You are. It creeps up on you, doesn't it?",
@@ -4300,9 +3658,7 @@
       {
         "say": "I'd noticed nothing, officially. Unofficially, yes.",
         "tone": "dry",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       {
         "say": "Steady progress. That is the kind that stays.",
@@ -4322,17 +3678,9 @@
   },
   "after.replace": {
     "when": "Does not know whether to hire somebody new after a soldier died, or feels bad about it.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.got_killed",
-      "after.miss_soldier"
-    ],
+    "after": ["after.died", "after.died_old", "after.got_killed", "after.miss_soldier"],
     "feel": -1,
-    "wants": [
-      "grief",
-      "should"
-    ],
+    "wants": ["grief", "should"],
     "replies": [
       {
         "say": "You're not replacing anybody. You're giving somebody a job.",
@@ -4353,9 +3701,7 @@
       "Tell the new one who had the spot before. They'd want to know.",
       {
         "say": "I kept {lost}'s place open longer than made sense. I don't regret it.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "It wasn't good planning. It was just how long it took."
       },
       "The new ones always know. They try twice as hard and nobody asked them to.",
@@ -4372,16 +3718,9 @@
   },
   "after.memorial": {
     "when": "Tells that they visited the memorial in Sol Court for a soldier they lost.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.miss_soldier",
-      "after.got_killed"
-    ],
+    "after": ["after.died", "after.died_old", "after.miss_soldier", "after.got_killed"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       "I'm glad they had a visitor.",
       {
@@ -4398,9 +3737,7 @@
       },
       {
         "say": "When I'm there I stop at {lost}'s name. It doesn't take long.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I don't say much. I just like to have been."
       },
       "They put it right in the square. You can't pretend it isn't there.",
@@ -4423,17 +3760,9 @@
   },
   "after.blamed": {
     "when": "Tells that others blamed them, shouted at them or threw them out over a mission.",
-    "after": [
-      "after.lost",
-      "after.my_fault",
-      "after.weight",
-      "job"
-    ],
+    "after": ["after.lost", "after.my_fault", "after.weight", "job"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Over a mission. They should be embarrassed.",
@@ -4468,26 +3797,15 @@
       "They'll be wrong about something by tomorrow. People like that always are.",
       {
         "say": "Come and fly with me. I only shout about the noodles.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "after.never_again": {
     "when": "Swears never to do that mission, place or difficulty again.",
-    "after": [
-      "after.lost",
-      "after.lost_bad",
-      "after.scary",
-      "after.won_close",
-      "job"
-    ],
+    "after": ["after.lost", "after.lost_bad", "after.scary", "after.won_close", "job"],
     "feel": -1,
-    "wants": [
-      "resolve",
-      "groan"
-    ],
+    "wants": ["resolve", "groan"],
     "replies": [
       {
         "say": "I'll believe you for about three days.",
@@ -4525,17 +3843,9 @@
   },
   "after.silly_grief": {
     "when": "Feels silly or asks whether it is silly to be sad about a soldier who died in the game.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.died_near",
-      "after.got_killed"
-    ],
+    "after": ["after.died", "after.died_old", "after.died_near", "after.got_killed"],
     "feel": -1,
-    "wants": [
-      "grief",
-      "sure"
-    ],
+    "wants": ["grief", "sure"],
     "replies": [
       {
         "say": "It isn't silly. You looked after them, and now you can't.",
@@ -4562,15 +3872,11 @@
       },
       {
         "say": "I'd be a bad one to ask. I've got a list, and I know it by heart.",
-        "if": [
-          "lost"
-        ]
+        "if": ["lost"]
       },
       {
         "say": "With {lost} it was the same for me, in whatever way I do that.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I flew slower for days. You can call that what you like."
       },
       "Let it be sad for an evening. It won't do you any harm."
@@ -4578,17 +3884,9 @@
   },
   "after.bring_back": {
     "when": "Asks or wishes that a dead soldier could be brought back.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.silly_grief",
-      "after.got_killed"
-    ],
+    "after": ["after.died", "after.died_old", "after.silly_grief", "after.got_killed"],
     "feel": -1,
-    "wants": [
-      "fact",
-      "grief"
-    ],
+    "wants": ["fact", "grief"],
     "replies": [
       {
         "say": "No. I'm sorry. When they're gone, they're gone.",
@@ -4611,9 +3909,7 @@
       },
       {
         "say": "I'd have asked the same about {lost}. The answer doesn't change.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "That's what makes you turn back for the next one, I think."
       },
       "It can't be undone. You can go and read their name, and that's about it.",
@@ -4628,18 +3924,9 @@
   },
   "after.only_one": {
     "when": "Could only save one of two or more soldiers or friends and had to choose.",
-    "after": [
-      "after.died",
-      "after.mixed",
-      "after.died_near",
-      "after.got_killed",
-      "job"
-    ],
+    "after": ["after.died", "after.mixed", "after.died_near", "after.got_killed", "job"],
     "feel": -1,
-    "wants": [
-      "grief",
-      "confess"
-    ],
+    "wants": ["grief", "confess"],
     "replies": [
       {
         "say": "There's no good way to choose that. You got one home.",
@@ -4673,17 +3960,9 @@
   },
   "after.pointless": {
     "when": "Says a mission was a waste of time or wonders what it was for.",
-    "after": [
-      "after.lost",
-      "after.small_pay",
-      "after.lost_haul",
-      "after.mixed",
-      "job"
-    ],
+    "after": ["after.lost", "after.small_pay", "after.lost_haul", "after.mixed", "job"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It can feel like that. One mission's a small push on a big door.",
@@ -4722,16 +4001,9 @@
   },
   "after.miss_soldier": {
     "when": "Still misses or keeps thinking about a soldier who died some time ago.",
-    "after": [
-      "after.died",
-      "after.died_old",
-      "after.memorial",
-      "self"
-    ],
+    "after": ["after.died", "after.died_old", "after.memorial", "self"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Of course you do. They were there every time.",
@@ -4749,9 +4021,7 @@
       },
       {
         "say": "I have {lost}. Some days I read that page again for no reason.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "Nothing new ever turns up in it. I just like to check."
       },
       "I'm glad you said so. They shouldn't only be a line in a report.",

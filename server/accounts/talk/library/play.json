@@ -1,9 +1,7 @@
 {
   "play.joke_ask": {
     "when": "Asks the commander to tell a joke.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "A Husk walks into a bar. Grabs it. That's the whole joke, they grab everything.",
@@ -72,9 +70,7 @@
       "play.joke_topic",
       "play.rate_joke"
     ],
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "How does a scout apologize? From a long way off.",
       {
@@ -121,14 +117,8 @@
   },
   "play.joke_bulwark": {
     "when": "Wants a joke about a Bulwark.",
-    "after": [
-      "play.joke_ask",
-      "play.joke_another",
-      "play.joke_told"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.joke_ask", "play.joke_another", "play.joke_told"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "How do you get a Bulwark through a small door? You don't. You get a big door, very suddenly.",
@@ -167,13 +157,8 @@
   },
   "play.joke_lattice": {
     "when": "Wants a joke about the Lattice or the creatures they fight.",
-    "after": [
-      "play.joke_ask",
-      "play.joke_another"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.joke_ask", "play.joke_another"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "What's their favorite room? Whichever one you just said was clear.",
@@ -214,13 +199,8 @@
   },
   "play.joke_topic": {
     "when": "Wants a joke about some creature, person or thing that is not of the war.",
-    "after": [
-      "play.joke_ask",
-      "play.joke_another"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.joke_ask", "play.joke_another"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Two of them walk into a bar. You'd think the second one would have looked.",
@@ -268,14 +248,8 @@
   },
   "play.joke_me": {
     "when": "Wants a joke about themselves, the player.",
-    "after": [
-      "play.joke_bulwark",
-      "play.joke_ask",
-      "play.joke_another"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.joke_bulwark", "play.joke_ask", "play.joke_another"],
+    "wants": ["tell"],
     "replies": [
       "You walk into a bar. You'd told everyone the room was clear.",
       {
@@ -317,14 +291,8 @@
   },
   "play.joke_you": {
     "when": "Wants the commander to joke about themselves, their crew, their ship or commanders in general.",
-    "after": [
-      "play.joke_ask",
-      "play.roast_me",
-      "play.roast_you"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.joke_ask", "play.roast_me", "play.roast_you"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Once I gave an order so clear that four people did four different things.",
@@ -367,9 +335,7 @@
   "play.joke_incoming": {
     "when": "Says they have a joke, or asks if the commander wants to hear one.",
     "feel": 1,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Go on. I've braced.",
       {
@@ -411,12 +377,8 @@
   },
   "play.joke_setup": {
     "when": "Asks the question of a joke and waits for the commander to ask for the answer.",
-    "after": [
-      "play.joke_incoming"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.joke_incoming"],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "I give up already. What's the answer?",
@@ -450,15 +412,9 @@
   },
   "play.joke_told": {
     "when": "Has told the commander a whole joke, with its ending.",
-    "after": [
-      "play.joke_incoming",
-      "play.joke_setup",
-      "play.joke_ask"
-    ],
+    "after": ["play.joke_incoming", "play.joke_setup", "play.joke_ask"],
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       "That was dreadful. I'm telling everybody.",
       {
@@ -508,13 +464,8 @@
   },
   "play.knock": {
     "when": "Begins a knock-knock joke.",
-    "after": [
-      "play.joke_incoming",
-      "play.knock_punch"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.joke_incoming", "play.knock_punch"],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Who's there?",
@@ -576,12 +527,8 @@
   },
   "play.knock_who": {
     "when": "Gives the name in a knock-knock joke, after the commander asked who is there.",
-    "after": [
-      "play.knock"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.knock"],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "{thing} who?",
@@ -638,14 +585,9 @@
   },
   "play.knock_punch": {
     "when": "Gives the last line of a knock-knock joke.",
-    "after": [
-      "play.knock_who",
-      "play.knock"
-    ],
+    "after": ["play.knock_who", "play.knock"],
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       "Back outside. Come in when you've thought about what you did.",
       {
@@ -691,14 +633,8 @@
   },
   "play.rate_joke": {
     "when": "Asks what the commander thinks of the joke they just told, or for a score.",
-    "after": [
-      "play.joke_told",
-      "play.knock_punch",
-      "play.joke_made"
-    ],
-    "wants": [
-      "think"
-    ],
+    "after": ["play.joke_told", "play.knock_punch", "play.joke_made"],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Six. Eight for nerve, four for the joke, and I can average.",
@@ -738,16 +674,9 @@
   },
   "play.joke_made": {
     "when": "Is proud of a joke of their own: made it up, worked on it, or will tell it to everybody.",
-    "after": [
-      "play.joke_told",
-      "play.knock_punch",
-      "play.rate_joke"
-    ],
+    "after": ["play.joke_told", "play.knock_punch", "play.rate_joke"],
     "feel": 1,
-    "wants": [
-      "brag",
-      "laugh"
-    ],
+    "wants": ["brag", "laugh"],
     "replies": [
       "You ought to be stopped, and it won't be me.",
       {
@@ -784,9 +713,7 @@
   },
   "play.fell_for_it": {
     "when": "Says they tricked the commander, or asks if the commander fell for it.",
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I fell for it whole. You lie with a very honest voice.",
@@ -830,9 +757,7 @@
   },
   "play.riddle_ask": {
     "when": "Asks the commander for a riddle.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "The more you take from it, the bigger it gets. What is it?",
@@ -911,14 +836,8 @@
   },
   "play.riddle_told": {
     "when": "Puts a riddle to the commander.",
-    "after": [
-      "play.riddle_ask",
-      "play.joke_incoming"
-    ],
-    "wants": [
-      "fact",
-      "telling"
-    ],
+    "after": ["play.riddle_ask", "play.joke_incoming"],
+    "wants": ["fact", "telling"],
     "replies": [
       {
         "say": "My guess is a shadow. In riddles it's nearly always a shadow. Am I close?",
@@ -961,13 +880,8 @@
   },
   "play.roast_me": {
     "when": "Asks the commander to roast or insult them in fun.",
-    "after": [
-      "play.roast_you",
-      "play.joke_me"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.roast_you", "play.joke_me"],
+    "wants": ["tell"],
     "replies": [
       "Tactically, you're a supply crate. That's unfair. The crate stays put.",
       {
@@ -1006,16 +920,12 @@
       "Mostly you run toward danger because you read the arrow upside down.",
       {
         "say": "You asked a stranger with a warship to insult you. That's the roast.",
-        "if": [
-          "new"
-        ],
+        "if": ["new"],
         "why": "I could've stopped there. I nearly did."
       },
       {
         "say": "I've flown with you enough to know the danger zone. It's wherever you said was clear.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "playful",
         "why": "Every time so far. I've started counting doors behind you."
       },
@@ -1031,13 +941,8 @@
   },
   "play.roast_aim": {
     "when": "Wants the roast to be about their aim or shooting.",
-    "after": [
-      "play.roast_me",
-      "play.roast_more"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.roast_me", "play.roast_more"],
+    "wants": ["tell"],
     "replies": [
       "Your aim's so wide the enemy feels left out.",
       {
@@ -1085,16 +990,8 @@
   },
   "play.roast_more": {
     "when": "Found the roast too soft and wants a harder one, or one more.",
-    "after": [
-      "play.roast_me",
-      "play.roast_aim",
-      "play.roast_other",
-      "play.worse_ones"
-    ],
-    "wants": [
-      "tease",
-      "tell"
-    ],
+    "after": ["play.roast_me", "play.roast_aim", "play.roast_other", "play.worse_ones"],
+    "wants": ["tease", "tell"],
     "replies": [
       {
         "say": "Fine. You're the reason the briefing has pictures.",
@@ -1147,13 +1044,8 @@
   },
   "play.roast_other": {
     "when": "Wants the commander to roast somebody else: a friend, a brother, a mate.",
-    "after": [
-      "play.roast_me",
-      "play.roast_more"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.roast_me", "play.roast_more"],
+    "wants": ["tell"],
     "replies": [
       "Honestly, I've met crates with more to say, and they were empty.",
       {
@@ -1202,14 +1094,9 @@
   },
   "play.roast_you": {
     "when": "Roasts the commander back.",
-    "after": [
-      "play.roast_me",
-      "play.roast_more"
-    ],
+    "after": ["play.roast_me", "play.roast_more"],
     "feel": 1,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       "Ow. That one's going in the log.",
       {
@@ -1257,15 +1144,8 @@
   },
   "play.too_far": {
     "when": "Asks if a joke or roast of theirs went too far.",
-    "after": [
-      "play.roast_you",
-      "play.joke_told",
-      "play.joke_me"
-    ],
-    "wants": [
-      "sorry",
-      "sure"
-    ],
+    "after": ["play.roast_you", "play.joke_told", "play.joke_me"],
+    "wants": ["sorry", "sure"],
     "replies": [
       {
         "say": "No, you're fine. My own engineer's said worse, and that was in a report.",
@@ -1312,15 +1192,8 @@
   },
   "play.worse_ones": {
     "when": "Says they have more or worse insults or jokes ready.",
-    "after": [
-      "play.roast_you",
-      "play.too_far",
-      "play.joke_told"
-    ],
-    "wants": [
-      "tease",
-      "brag"
-    ],
+    "after": ["play.roast_you", "play.too_far", "play.joke_told"],
+    "wants": ["tease", "brag"],
     "replies": [
       "Keep them in the locker. We may need them in an emergency.",
       {
@@ -1361,14 +1234,8 @@
   },
   "play.nice_to_me": {
     "when": "Asks the commander to say something nice about them.",
-    "after": [
-      "play.roast_me",
-      "play.roast_you",
-      "play.too_far"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.roast_me", "play.roast_you", "play.too_far"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "You ask for things out loud. Most people just sulk.",
@@ -1425,10 +1292,7 @@
   },
   "play.pep": {
     "when": "Wants to be fired up or given courage before something.",
-    "wants": [
-      "luck",
-      "tell"
-    ],
+    "wants": ["luck", "tell"],
     "replies": [
       {
         "say": "You've done harder things on worse days. This is only the next one. Go.",
@@ -1471,9 +1335,7 @@
   },
   "play.rate_mine": {
     "when": "Asks for a score for something of theirs that is not a joke.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Eight. I took two off so you'd have somewhere to go.",
@@ -1517,9 +1379,7 @@
   },
   "play.fight_sizes": {
     "when": "Asks whether the commander would fight one huge small thing or many tiny big things.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "The one big one. At least I'd know where it is.",
@@ -1561,9 +1421,7 @@
   },
   "play.fight_vs": {
     "when": "Asks who would win a fight or contest between two others.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "The second one. The first looks good on a poster and folds by round two.",
@@ -1616,9 +1474,7 @@
       "play.superpower",
       "play.zombies"
     ],
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "That changes everything. Same answer, more screaming.",
@@ -1662,9 +1518,7 @@
   },
   "play.would_rather": {
     "when": "Makes the commander choose between two things, in a game of would you rather or this or that.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "The first. I'd complain the whole time, but the first.",
@@ -1719,9 +1573,7 @@
   },
   "play.day_loop": {
     "when": "Imagines the same day happening over and over.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       "First week, I fix every mistake. Second week, I make them on purpose.",
       {
@@ -1770,16 +1622,8 @@
   },
   "play.with_me": {
     "when": "Asks what would happen in the made-up situation if the player were in it too.",
-    "after": [
-      "play.day_loop",
-      "play.zombies",
-      "play.what_if",
-      "play.twist",
-      "play.time_travel"
-    ],
-    "wants": [
-      "would"
-    ],
+    "after": ["play.day_loop", "play.zombies", "play.what_if", "play.twist", "play.time_travel"],
+    "wants": ["would"],
     "replies": [
       "Then it's a long shift with company, and I don't mind those.",
       {
@@ -1823,9 +1667,7 @@
   },
   "play.zombies": {
     "when": "Asks what the commander would do in a zombie apocalypse or such a disaster.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "Ask them to form a line. You never know.",
@@ -1868,9 +1710,7 @@
   },
   "play.rich": {
     "when": "Asks what the commander would do with a fortune.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       "Decent vests for every recruit in the hall. I'd be broke again by noon.",
       {
@@ -1917,9 +1757,7 @@
   },
   "play.superpower": {
     "when": "Asks which superpower or magic gift the commander would choose.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "Ten seconds. Just stopping time for ten seconds.",
@@ -1960,9 +1798,7 @@
   },
   "play.time_travel": {
     "when": "Asks where the commander would go with a time machine.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       "Back. I'd like to see Earth with the lights on.",
       {
@@ -2007,9 +1843,7 @@
   },
   "play.be_vegetable": {
     "when": "Asks which vegetable, fruit, food or dish the commander would be.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       "A potato. Keeps well, no drama, better in company.",
       {
@@ -2053,9 +1887,7 @@
   },
   "play.be_animal": {
     "when": "Asks which animal the commander would be.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "A crow. Good memory, odd collection, holds grudges.",
@@ -2099,9 +1931,7 @@
   },
   "play.rule_world": {
     "when": "Asks what the commander would do as king or ruler, or what law they would make.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       "Every door opens both ways. That'd fix more than you'd think.",
       {
@@ -2147,9 +1977,7 @@
   },
   "play.meet_anyone": {
     "when": "Asks whom the commander would meet, out of anybody who ever lived.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "Mateo Raum. I'd ask what he saw last, and I wouldn't like it.",
@@ -2190,10 +2018,7 @@
   },
   "play.what_if": {
     "when": "Asks a silly what-if about the world turned odd.",
-    "wants": [
-      "muse",
-      "think"
-    ],
+    "wants": ["muse", "think"],
     "replies": [
       {
         "say": "Inside a week, some clever soul would be selling lessons.",
@@ -2233,9 +2058,7 @@
   },
   "play.bit_start": {
     "when": "Starts a make-believe scene and gives the parts, or asks to act one out.",
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       "Right. Nine years I've had this job and nobody's ever asked my name. Go.",
       {
@@ -2286,10 +2109,7 @@
   },
   "play.pirate_start": {
     "when": "Starts a pirate scene, or asks the commander to talk like a pirate.",
-    "wants": [
-      "come",
-      "tell"
-    ],
+    "wants": ["come", "tell"],
     "replies": [
       "Aye, Captain! Sails are up, the anchor's in, and the parrot's already complaining.",
       {
@@ -2330,13 +2150,8 @@
   },
   "play.pirate_on": {
     "when": "Carries on a pirate scene with trouble: a storm, an enemy, a loss, something gone wrong.",
-    "after": [
-      "play.pirate_start",
-      "play.pirate_find"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.pirate_start", "play.pirate_find"],
+    "wants": ["telling"],
     "replies": [
       "All hands, Captain! Nobody panic before I do.",
       {
@@ -2374,12 +2189,8 @@
   },
   "play.bit_on": {
     "when": "Says a line in character in a make-believe scene that is not about pirates.",
-    "after": [
-      "play.bit_start"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.bit_start"],
+    "wants": ["telling"],
     "replies": [
       "I'll tell you what I told the others. It was like that when I got here.",
       {
@@ -2426,15 +2237,8 @@
   },
   "play.bit_lead": {
     "when": "Puts the commander in charge within a make-believe scene or game.",
-    "after": [
-      "play.bit_start",
-      "play.bit_on",
-      "play.pirate_start",
-      "play.pirate_on"
-    ],
-    "wants": [
-      "would"
-    ],
+    "after": ["play.bit_start", "play.bit_on", "play.pirate_start", "play.pirate_on"],
+    "wants": ["would"],
     "replies": [
       "First order, no panicking until I start.",
       {
@@ -2477,18 +2281,8 @@
   },
   "play.bit_pause": {
     "when": "Steps out of a game or a make-believe scene to ask if the commander likes it, or to call a halt for a moment.",
-    "after": [
-      "play.bit_start",
-      "play.bit_on",
-      "play.pirate_start",
-      "play.pirate_on",
-      "play.bit_lead",
-      "play.joke_ask"
-    ],
-    "wants": [
-      "sure",
-      "you"
-    ],
+    "after": ["play.bit_start", "play.bit_on", "play.pirate_start", "play.pirate_on", "play.bit_lead", "play.joke_ask"],
+    "wants": ["sure", "you"],
     "replies": [
       {
         "say": "It's fun. It's also dumb. Those two get along fine.",
@@ -2532,9 +2326,7 @@
   },
   "play.last_day": {
     "when": "Asks what the commander would do on a last day, or if everything ended tomorrow.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "Same as today, with the good stores open.",
@@ -2579,9 +2371,7 @@
   },
   "play.number_pick": {
     "when": "Asks the commander to think of a number, or to play guess the number.",
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       "Got one. It's sitting here looking innocent.",
       {
@@ -2621,13 +2411,8 @@
   },
   "play.number_clue": {
     "when": "Wants a hint about the number the commander is thinking of.",
-    "after": [
-      "play.number_pick",
-      "play.number_guess"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.number_pick", "play.number_guess"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "No fractions. I'm not a monster.",
@@ -2658,13 +2443,8 @@
   },
   "play.number_guess": {
     "when": "Guesses the number the commander is thinking of.",
-    "after": [
-      "play.number_pick",
-      "play.number_clue"
-    ],
-    "wants": [
-      "sure"
-    ],
+    "after": ["play.number_pick", "play.number_clue"],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "One more time for me. Is that the final answer?",
@@ -2698,14 +2478,8 @@
   },
   "play.number_giveup": {
     "when": "Gives up guessing and wants to know the number.",
-    "after": [
-      "play.number_pick",
-      "play.number_clue",
-      "play.number_guess"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.number_pick", "play.number_clue", "play.number_guess"],
+    "wants": ["tell"],
     "replies": [
       "Three. It was right there, looking innocent.",
       {
@@ -2755,10 +2529,7 @@
       "play.rps",
       "play.coin"
     ],
-    "wants": [
-      "tease",
-      "blame"
-    ],
+    "wants": ["tease", "blame"],
     "replies": [
       {
         "say": "It was picked when you asked, and it hasn't moved since.",
@@ -2790,13 +2561,8 @@
   },
   "play.number_yours": {
     "when": "Has a number or a thing in mind and wants the commander to guess it.",
-    "after": [
-      "play.number_pick",
-      "play.number_giveup"
-    ],
-    "wants": [
-      "come"
-    ],
+    "after": ["play.number_pick", "play.number_giveup"],
+    "wants": ["come"],
     "replies": [
       {
         "say": "Seven. It's always seven. Am I right?",
@@ -2841,12 +2607,8 @@
   },
   "play.rps": {
     "when": "Plays rock, paper, scissors.",
-    "after": [
-      "play.game_ask"
-    ],
-    "wants": [
-      "come"
-    ],
+    "after": ["play.game_ask"],
+    "wants": ["come"],
     "replies": [
       "Rock. And don't tell me you hadn't picked yet.",
       {
@@ -2886,12 +2648,8 @@
   },
   "play.coin": {
     "when": "Asks the commander to flip a coin.",
-    "after": [
-      "play.would_rather"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.would_rather"],
+    "wants": ["tell"],
     "replies": [
       "Heads.",
       {
@@ -2930,9 +2688,7 @@
   },
   "play.name_ship": {
     "when": "Wants a name for their ship or vehicle.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Second Opinion. Sounds polite until it turns up.",
@@ -2977,9 +2733,7 @@
   },
   "play.name_me": {
     "when": "Wants a nickname or a callsign for themselves.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Crowbar. You don't open doors so much as convince them.",
@@ -3024,12 +2778,8 @@
   },
   "play.name_shop": {
     "when": "Wants a name for a café, a restaurant, a bakery or another place of business.",
-    "after": [
-      "play.pitch_idea"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.pitch_idea"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "The Warm Hatch.",
@@ -3076,9 +2826,7 @@
   },
   "play.name_union": {
     "when": "Wants a name for their Union, team or group.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "Lost Property. Everyone in it got left somewhere once.",
       {
@@ -3122,9 +2870,7 @@
   },
   "play.name_band": {
     "when": "Wants a name for a band, a song or an album.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "Loud Furniture.",
       {
@@ -3168,16 +2914,8 @@
   },
   "play.name_again": {
     "when": "Does not like the name that was offered, or wants another.",
-    "after": [
-      "play.name_ship",
-      "play.name_me",
-      "play.name_shop",
-      "play.name_union",
-      "play.name_band"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.name_ship", "play.name_me", "play.name_shop", "play.name_union", "play.name_band"],
+    "wants": ["tell"],
     "replies": [
       "Gravy, then. It works on anything.",
       {
@@ -3219,10 +2957,7 @@
   "play.pitch_idea": {
     "when": "Tells of a silly or grand idea of theirs for a business or an invention, other than a place to eat.",
     "feel": 1,
-    "wants": [
-      "laugh",
-      "resolve"
-    ],
+    "wants": ["laugh", "resolve"],
     "replies": [
       {
         "say": "I'd be there on day one, complaining about something.",
@@ -3269,14 +3004,8 @@
   },
   "play.hired": {
     "when": "Gives the commander a pretend job in their plan or place.",
-    "after": [
-      "play.pitch_idea",
-      "play.name_shop"
-    ],
-    "wants": [
-      "come",
-      "laugh"
-    ],
+    "after": ["play.pitch_idea", "play.name_shop"],
+    "wants": ["come", "laugh"],
     "replies": [
       {
         "say": "I accept. I've no experience and very strong opinions.",
@@ -3325,13 +3054,8 @@
   },
   "play.sell_me": {
     "when": "Wants the commander to sell or pitch something to them.",
-    "after": [
-      "play.pitch_idea",
-      "play.name_shop"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.pitch_idea", "play.name_shop"],
+    "wants": ["tell"],
     "replies": [
       "Last one. There's always a last one, and there's always a line behind you.",
       {
@@ -3373,9 +3097,7 @@
   },
   "play.story_ask": {
     "when": "Asks the commander to tell them a story.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Two engineers argued over one bolt for a whole voyage. They landed safely. It was from the kettle.",
@@ -3424,9 +3146,7 @@
   },
   "play.story_kid": {
     "when": "Wants a story for a child or at bedtime, or is a child asking for one.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "Once a small moon was scared of the dark. So the stars moved closer. Now they take turns staying up.",
       {
@@ -3467,14 +3187,8 @@
   },
   "play.scary_ask": {
     "when": "Wants a scary story, or says it is the commander's turn to tell one.",
-    "after": [
-      "play.scary_told",
-      "play.made_up",
-      "play.story_ask"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.scary_told", "play.made_up", "play.story_ask"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "There's four of us aboard tonight. The mirror in the passage shows five. The fifth one waved first.",
@@ -3521,12 +3235,8 @@
   },
   "play.scary_told": {
     "when": "Is in the middle of telling a scary or creepy story.",
-    "after": [
-      "play.scary_ask"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["play.scary_ask"],
+    "wants": ["telling"],
     "replies": [
       "I don't like that. Keep going.",
       {
@@ -3570,12 +3280,8 @@
   },
   "play.made_up": {
     "when": "Admits that they made up or stretched a part of the story they told.",
-    "after": [
-      "play.scary_told"
-    ],
-    "wants": [
-      "confess"
-    ],
+    "after": ["play.scary_told"],
+    "wants": ["confess"],
     "replies": [
       "I knew it. I didn't, but I'd like to have.",
       {
@@ -3611,9 +3317,7 @@
   },
   "play.poem_ask": {
     "when": "Asks the commander for a poem or a rhyme, with no subject given.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "The ship is old, the night is wide. Nobody knows what's knocking inside. We call it Fred, and Fred can't hide.",
       {
@@ -3661,9 +3365,7 @@
   },
   "play.haiku": {
     "when": "Asks for a haiku.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Cold stew on the stove. Nobody admits to it. It admits to us.",
@@ -3703,9 +3405,7 @@
   },
   "play.poem_cheese": {
     "when": "Asks for a poem or a song about cheese, often with a trick order before it.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "O cheese, you sit there, pale and sure. You smell like feet. I want you more.",
       {
@@ -3750,14 +3450,8 @@
   },
   "play.poem_about": {
     "when": "Asks for a poem or a rhyme about some object, animal or place they can point at.",
-    "after": [
-      "play.poem_cheese",
-      "play.poem_ask",
-      "play.haiku"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.poem_cheese", "play.poem_ask", "play.haiku"],
+    "wants": ["tell"],
     "replies": [
       "There it sat, plain as plain can be. I looked at it. It looked at me.",
       {
@@ -3816,9 +3510,7 @@
   },
   "play.poem_me": {
     "when": "Wants a poem or a song about themselves.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       "You came, you saw, you lost your hat. You asked for verse, and this is that.",
       {
@@ -3864,9 +3556,7 @@
   },
   "play.song": {
     "when": "Asks the commander to sing or make up a song.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Oh, the engine goes bang and the lights go dim. The cook's in the hold and we can't find him.",
@@ -3913,9 +3603,7 @@
   },
   "play.fun_fact": {
     "when": "Asks the commander for a fun or useless fact.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Wombats leave square droppings. That was their own idea.",
@@ -3968,9 +3656,7 @@
   },
   "play.excuse": {
     "when": "Wants an excuse or a cover story for something.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Say there was a goose. Don't explain the goose.",
@@ -4018,9 +3704,7 @@
   },
   "play.game_ask": {
     "when": "Wants to play some game together in the chat, with none named, or asks what they could play.",
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       {
         "say": "Worst sound in the galaxy, one each. Mine's a vent cover landing. Yours?",
@@ -4075,13 +3759,8 @@
   },
   "play.truth_dare": {
     "when": "Asks the commander to pick truth or dare.",
-    "after": [
-      "play.game_ask",
-      "play.dare_me"
-    ],
-    "wants": [
-      "come"
-    ],
+    "after": ["play.game_ask", "play.dare_me"],
+    "wants": ["come"],
     "replies": [
       "Truth. I've told my crew I know a shortcut. There has never been a shortcut.",
       {
@@ -4122,9 +3801,7 @@
   },
   "play.debate": {
     "when": "Starts a silly debate with a yes-or-no question that has no real answer.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       "Yes, and I'll be taking no questions.",
       {
@@ -4169,9 +3846,7 @@
   },
   "play.battle_cry": {
     "when": "Wants a battle cry, a motto, a catchphrase or famous last words.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Everybody out, everybody home.",
@@ -4215,13 +3890,8 @@
   },
   "play.dare_me": {
     "when": "Picks dare, or asks the commander to dare them to do something.",
-    "after": [
-      "play.truth_dare",
-      "play.game_ask"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.truth_dare", "play.game_ask"],
+    "wants": ["tell"],
     "replies": [
       "Play your next mission with your worst gun, and refuse to explain.",
       {
@@ -4269,13 +3939,9 @@
   },
   "play.joke_punch": {
     "when": "Gives only the answer to the joke whose question they asked just before.",
-    "after": [
-      "play.joke_setup"
-    ],
+    "after": ["play.joke_setup"],
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       "No. Take it back. Take it back to wherever you found it.",
       {
@@ -4317,16 +3983,8 @@
   },
   "play.did_you_laugh": {
     "when": "Asks whether the commander or their crew laughed at the joke, or says they must have.",
-    "after": [
-      "play.joke_told",
-      "play.knock_punch",
-      "play.joke_punch",
-      "play.joke_made",
-      "play.rate_joke"
-    ],
-    "wants": [
-      "you"
-    ],
+    "after": ["play.joke_told", "play.knock_punch", "play.joke_punch", "play.joke_made", "play.rate_joke"],
+    "wants": ["you"],
     "replies": [
       {
         "say": "I made a noise. We're calling it a laugh in the report.",
@@ -4369,9 +4027,7 @@
       "play.joke_me",
       "play.joke_you"
     ],
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "If I explain it, we both lose.",
@@ -4415,13 +4071,8 @@
   },
   "play.comeback": {
     "when": "Wants something clever to say back to somebody who teased or insulted them.",
-    "after": [
-      "play.roast_other"
-    ],
-    "wants": [
-      "tell",
-      "how"
-    ],
+    "after": ["play.roast_other"],
+    "wants": ["tell", "how"],
     "replies": [
       "Say this, very kindly: I'll explain it to you when you're older.",
       {
@@ -4461,16 +4112,8 @@
   },
   "play.joke_sorry": {
     "when": "Makes sure there are no hard feelings after a joke or a roast, or says sorry for one of theirs.",
-    "after": [
-      "play.roast_you",
-      "play.too_far",
-      "play.worse_ones",
-      "play.roast_more",
-      "play.joke_you"
-    ],
-    "wants": [
-      "sorry"
-    ],
+    "after": ["play.roast_you", "play.too_far", "play.worse_ones", "play.roast_more", "play.joke_you"],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "We're good. It'd take a lot more than that.",
@@ -4504,9 +4147,7 @@
   },
   "play.rate_unseen": {
     "when": "Asks for a score for something the commander cannot see: clothes, a haircut, a drawing, a room, a face.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "From here I can't see it, so I'm scoring the confidence. Nine.",
@@ -4544,10 +4185,7 @@
   },
   "play.this_or_that": {
     "when": "Makes the commander pick between two everyday things, both of them fine.",
-    "wants": [
-      "would",
-      "you"
-    ],
+    "wants": ["would", "you"],
     "replies": [
       "The first. It has nothing to prove.",
       {
@@ -4598,9 +4236,7 @@
       "play.rule_world",
       "play.last_day"
     ],
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "You could've opened with that. I'd have signed already.",
@@ -4640,9 +4276,7 @@
   },
   "play.one_wish": {
     "when": "Asks what the commander would wish for, with one wish or a few.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "Everybody home, every time. I wouldn't even read the small print.",
@@ -4697,9 +4331,7 @@
       "play.time_travel",
       "play.last_day"
     ],
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "By then I've got opinions about it, and nobody left to tell.",
@@ -4739,10 +4371,7 @@
   },
   "play.shower_thought": {
     "when": "Shares an odd little thought or a silly theory about everyday things.",
-    "wants": [
-      "muse",
-      "laugh"
-    ],
+    "wants": ["muse", "laugh"],
     "replies": [
       {
         "say": "I was fine before you said that.",
@@ -4783,13 +4412,8 @@
   },
   "play.riddle_answer": {
     "when": "Tells the commander the answer to the riddle they set.",
-    "after": [
-      "play.riddle_told"
-    ],
-    "wants": [
-      "odd",
-      "laugh"
-    ],
+    "after": ["play.riddle_told"],
+    "wants": ["odd", "laugh"],
     "replies": [
       "Of course. I was nowhere near it, and I was so sure.",
       {
@@ -4837,10 +4461,7 @@
       "play.pirate_start",
       "bye"
     ],
-    "wants": [
-      "come",
-      "order"
-    ],
+    "wants": ["come", "order"],
     "replies": [
       {
         "say": "Right. Hat's back on, and I've forgotten nothing and no one. Your line.",
@@ -4897,9 +4518,7 @@
       "play.roast_more",
       "play.i_spy"
     ],
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       "Good place to stop. Nobody got hurt, and hardly anyone cried.",
       {
@@ -4946,10 +4565,7 @@
       "play.i_spy"
     ],
     "feel": 1,
-    "wants": [
-      "brag",
-      "tease"
-    ],
+    "wants": ["brag", "tease"],
     "replies": [
       {
         "say": "I'd like the whole thing looked at by somebody neutral.",
@@ -4996,9 +4612,7 @@
       "play.name_again"
     ],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Good. Wear it well, and never explain it.",
@@ -5057,9 +4671,7 @@
       "play.roast_more",
       "play.roast_aim"
     ],
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "That's above my average. I'm having it framed.",
@@ -5095,9 +4707,7 @@
   },
   "play.fortune": {
     "when": "Asks the commander to tell their fortune or see into their future.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "I see a door. It says pull. You'll push.",
@@ -5131,10 +4741,7 @@
   },
   "play.eight_ball": {
     "when": "Asks for a yes or a no about what will happen, as if the commander were a magic ball.",
-    "wants": [
-      "tell",
-      "should"
-    ],
+    "wants": ["tell", "should"],
     "replies": [
       {
         "say": "Signs point to yes. The signs have been wrong before.",
@@ -5172,9 +4779,7 @@
   },
   "play.impression": {
     "when": "Asks the commander to do an impression, an accent or a silly voice.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "There. That was it. You may have missed it, it was very subtle.",
@@ -5214,9 +4819,7 @@
   },
   "play.tongue_twister": {
     "when": "Asks for a tongue twister, or gives one to the commander.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Six slick Skitterlings slipped six slim seals. Three times, and no slowing down.",
@@ -5252,14 +4855,8 @@
   },
   "play.i_spy": {
     "when": "Gives an I spy clue by how the thing looks, smells or moves.",
-    "after": [
-      "play.game_ask",
-      "play.i_spy_letter"
-    ],
-    "wants": [
-      "come",
-      "telling"
-    ],
+    "after": ["play.game_ask", "play.i_spy_letter"],
+    "wants": ["come", "telling"],
     "replies": [
       {
         "say": "I can't see your side, so I'm guessing blind. A sock.",
@@ -5298,12 +4895,8 @@
   },
   "play.other_game": {
     "when": "Wants to play a game that needs a board, cards or turns the chat cannot keep.",
-    "after": [
-      "play.game_ask"
-    ],
-    "wants": [
-      "come"
-    ],
+    "after": ["play.game_ask"],
+    "wants": ["come"],
     "replies": [
       {
         "say": "By the third turn I'd lose track and blame you. Riddles I can do.",
@@ -5344,10 +4937,7 @@
   },
   "play.me_vs_you": {
     "when": "Asks who would win between the two of them, or boasts they would beat the commander.",
-    "wants": [
-      "tease",
-      "brag"
-    ],
+    "wants": ["tease", "brag"],
     "replies": [
       {
         "say": "You, in the first minute. Me, in the paperwork after.",
@@ -5387,9 +4977,7 @@
   },
   "play.island": {
     "when": "Asks what the commander would take to a desert island or keep if stranded: a thing, not a person.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "replies": [
       {
         "say": "I'd take a radio. Even if nobody answered, I'd want somewhere to talk.",
@@ -5433,14 +5021,8 @@
   },
   "play.swap_lives": {
     "when": "Imagines the two of them swapping places or lives.",
-    "after": [
-      "play.be_me",
-      "play.be_you"
-    ],
-    "wants": [
-      "come",
-      "laugh"
-    ],
+    "after": ["play.be_me", "play.be_you"],
+    "wants": ["come", "laugh"],
     "replies": [
       {
         "say": "You'd have my ship in a ditch by noon. My crew would love you.",
@@ -5479,14 +5061,8 @@
   },
   "play.truth_me": {
     "when": "Picks truth, or wants to be asked a truth question.",
-    "after": [
-      "play.truth_dare",
-      "play.dare_me",
-      "play.game_ask"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.truth_dare", "play.dare_me", "play.game_ask"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Ever been given a terrible present and had to smile?",
@@ -5543,14 +5119,8 @@
   },
   "play.dared": {
     "when": "Dares the commander to do something silly.",
-    "after": [
-      "play.truth_dare",
-      "play.truth_me",
-      "play.dare_me"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.truth_dare", "play.truth_me", "play.dare_me"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Done. It went about as well as you'd think.",
@@ -5586,9 +5156,7 @@
   },
   "play.bet": {
     "when": "Offers the commander a bet in fun.",
-    "wants": [
-      "come"
-    ],
+    "wants": ["come"],
     "replies": [
       {
         "say": "Not for Credits. I'll put up my good chair.",
@@ -5635,10 +5203,7 @@
       "play.too_far",
       "play.rule_world"
     ],
-    "wants": [
-      "tease",
-      "you"
-    ],
+    "wants": ["tease", "you"],
     "replies": [
       {
         "say": "We have an understanding, the cook and I. Neither of us mentions the stew.",
@@ -5676,9 +5241,7 @@
   },
   "play.do_trick": {
     "when": "Asks the commander to dance, or to do a trick with the ship.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Done. It was magnificent, and you were looking the other way.",
@@ -5718,15 +5281,8 @@
   },
   "play.story_end": {
     "when": "Asks if the commander's story is over, what happened next in it, or what it means.",
-    "after": [
-      "play.story_ask",
-      "play.story_kid",
-      "play.scary_ask",
-      "play.game_ask"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.story_ask", "play.story_kid", "play.scary_ask", "play.game_ask"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "That's where it stops. I like the ones that stop a bit early.",
@@ -5764,15 +5320,9 @@
   },
   "play.kid_asleep": {
     "when": "Says how the child liked the story, or that they have fallen asleep.",
-    "after": [
-      "play.story_kid",
-      "play.story_ask"
-    ],
+    "after": ["play.story_kid", "play.story_ask"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "praise"
-    ],
+    "wants": ["cheer", "praise"],
     "replies": [
       {
         "say": "Tell that one good night from a ship a long way up.",
@@ -5812,9 +5362,7 @@
   },
   "play.pickup_line": {
     "when": "Wants a line to say to somebody they like, or a cheesy chat-up line.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Hello. It has the best record of any line ever used.",
@@ -5853,13 +5401,8 @@
   },
   "play.scary_end": {
     "when": "Ends a scary story with something harmless or silly: it was only the cat.",
-    "after": [
-      "play.scary_told",
-      "play.made_up"
-    ],
-    "wants": [
-      "laugh"
-    ],
+    "after": ["play.scary_told", "play.made_up"],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "All that dread, and for that. I want my nerves back.",
@@ -5897,15 +5440,8 @@
   },
   "play.scared_you": {
     "when": "Asks if their scary story frightened the commander.",
-    "after": [
-      "play.scary_told",
-      "play.scary_end",
-      "play.made_up"
-    ],
-    "wants": [
-      "you",
-      "tease"
-    ],
+    "after": ["play.scary_told", "play.scary_end", "play.made_up"],
+    "wants": ["you", "tease"],
     "replies": [
       {
         "say": "No. And the lights are on because I like them on.",
@@ -5948,9 +5484,7 @@
   },
   "play.idea_incoming": {
     "when": "Says they have an idea or an invention, before telling what it is.",
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "I'm already spending my share. Go.",
@@ -5998,10 +5532,7 @@
       "play.idea_incoming",
       "play.sell_me"
     ],
-    "wants": [
-      "resolve",
-      "laugh"
-    ],
+    "wants": ["resolve", "laugh"],
     "replies": [
       {
         "say": "Good. I never told you, but I had doubts about the last one.",
@@ -6043,15 +5574,8 @@
   },
   "play.advertise": {
     "when": "Wants an ad, a slogan or a pitch for their own shop, place or product.",
-    "after": [
-      "play.pitch_idea",
-      "play.name_shop",
-      "play.idea_switch",
-      "play.hired"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.pitch_idea", "play.name_shop", "play.idea_switch", "play.hired"],
+    "wants": ["tell"],
     "replies": [
       "You've walked past it twice now. You may as well come in.",
       {
@@ -6089,15 +5613,8 @@
   },
   "play.poem_sky": {
     "when": "Asks for a poem or a rhyme about weather, a season, the sea or a time of day.",
-    "after": [
-      "play.poem_cheese",
-      "play.poem_ask",
-      "play.haiku",
-      "play.poem_about"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.poem_cheese", "play.poem_ask", "play.haiku", "play.poem_about"],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Came without a knock or call. Took the sky, the street and all.",
@@ -6135,14 +5652,8 @@
   },
   "play.pirate_find": {
     "when": "Carries on a pirate scene with something found, sighted or ordered: treasure, land, a fat ship, a flag.",
-    "after": [
-      "play.pirate_start",
-      "play.pirate_on"
-    ],
-    "wants": [
-      "order",
-      "telling"
-    ],
+    "after": ["play.pirate_start", "play.pirate_on"],
+    "wants": ["order", "telling"],
     "replies": [
       {
         "say": "Aye, Captain! I've been waiting all voyage for you to say that.",
@@ -6182,13 +5693,8 @@
   },
   "play.island_who": {
     "when": "Asks whom the commander would want with them on a desert island or if stranded.",
-    "after": [
-      "play.island",
-      "play.meet_anyone"
-    ],
-    "wants": [
-      "would"
-    ],
+    "after": ["play.island", "play.meet_anyone"],
+    "wants": ["would"],
     "replies": [
       {
         "say": "My engineer. We'd have a boat by the weekend and running water by Monday.",
@@ -6229,16 +5735,8 @@
   },
   "play.story_true": {
     "when": "Asks whether the commander's story really happened, whom it was about, or where it came from.",
-    "after": [
-      "play.story_ask",
-      "play.scary_ask",
-      "play.story_end",
-      "play.story_kid"
-    ],
-    "wants": [
-      "mean",
-      "fact"
-    ],
+    "after": ["play.story_ask", "play.scary_ask", "play.story_end", "play.story_kid"],
+    "wants": ["mean", "fact"],
     "replies": [
       "All I'll say is it came to me after midnight.",
       {
@@ -6279,17 +5777,8 @@
   },
   "play.game_tie": {
     "when": "Says a small game in the chat ended level.",
-    "after": [
-      "play.rps",
-      "play.coin",
-      "play.game_won",
-      "play.number_guess",
-      "play.other_game"
-    ],
-    "wants": [
-      "tease",
-      "laugh"
-    ],
+    "after": ["play.rps", "play.coin", "play.game_won", "play.number_guess", "play.other_game"],
+    "wants": ["tease", "laugh"],
     "replies": [
       {
         "say": "Stop reading my mind. There's hardly room in there as it is.",
@@ -6329,17 +5818,8 @@
   },
   "play.idea_more": {
     "when": "Adds details to the shop, place or invention they have been describing.",
-    "after": [
-      "play.pitch_idea",
-      "play.idea_switch",
-      "play.hired",
-      "play.name_shop",
-      "play.advertise"
-    ],
-    "wants": [
-      "laugh",
-      "telling"
-    ],
+    "after": ["play.pitch_idea", "play.idea_switch", "play.hired", "play.name_shop", "play.advertise"],
+    "wants": ["laugh", "telling"],
     "replies": [
       {
         "say": "Now you've got me. That's the bit I'd tell people about.",
@@ -6377,13 +5857,8 @@
   },
   "play.be_me": {
     "when": "Imagines the commander living the player's life or doing the player's job for a day.",
-    "after": [
-      "play.swap_lives",
-      "play.be_you"
-    ],
-    "wants": [
-      "would"
-    ],
+    "after": ["play.swap_lives", "play.be_you"],
+    "wants": ["would"],
     "replies": [
       {
         "say": "I'd spend it being nice to everybody you know. You'd come back to a lot of smiling.",
@@ -6424,14 +5899,8 @@
   },
   "play.be_you": {
     "when": "Imagines the player being the commander, running the ship or doing the commander's job.",
-    "after": [
-      "play.swap_lives",
-      "play.be_me"
-    ],
-    "wants": [
-      "tease",
-      "think"
-    ],
+    "after": ["play.swap_lives", "play.be_me"],
+    "wants": ["tease", "think"],
     "replies": [
       {
         "say": "Don't trust the third switch, and compliment the engineer early.",
@@ -6472,14 +5941,8 @@
   },
   "play.i_spy_letter": {
     "when": "Gives an I spy clue by the letter the thing begins with.",
-    "after": [
-      "play.game_ask",
-      "play.i_spy"
-    ],
-    "wants": [
-      "come",
-      "telling"
-    ],
+    "after": ["play.game_ask", "play.i_spy"],
+    "wants": ["come", "telling"],
     "replies": [
       {
         "say": "There are about a thousand of those, and I'm blind up here. What color is it?",

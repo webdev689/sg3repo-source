@@ -2,9 +2,7 @@
   "food.cooking_now": {
     "when": "Is cooking something at this moment, or about to start, and it is going along.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Keep a bit back for tomorrow. You'll be very pleased with yourself at noon.",
@@ -70,10 +68,7 @@
   "food.cooked_good": {
     "when": "Made a meal and it turned out well; pleased or proud of it.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "Write down what you did before you forget. You'll want it again.",
@@ -141,10 +136,7 @@
   "food.cooked_bad": {
     "when": "Made a meal and it went wrong: salty, raw, mushy, stuck, tasteless. Not burned.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Toast has never let anybody down. Keep it in reserve.",
@@ -210,10 +202,7 @@
   "food.burnt": {
     "when": "Burned food: it is black, or the kitchen is full of smoke from it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Windows open. Let it clear before you grieve.",
@@ -277,9 +266,7 @@
   "food.baking": {
     "when": "Is baking now or is about to, and has no result yet: bread, cake, cookies, dough rising.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Once it's in, leave the door shut. It knows when you don't trust it.",
@@ -339,10 +326,7 @@
   "food.baked_good": {
     "when": "Baked something and it came out well; pleased with it.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "Eat a piece while it's warm. That's the whole reward.",
@@ -397,10 +381,7 @@
   "food.baked_bad": {
     "when": "Baked something and it failed: flat, sunk, hard, raw inside, ugly.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "I won't tell anybody. My crew might, they were listening.",
@@ -462,10 +443,7 @@
   "food.cook_for": {
     "when": "Is going to cook for other people: guests, a date, family, a crowd, and is planning it or nervous.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Make something you've made before. Guests aren't for experiments.",
@@ -528,10 +506,7 @@
   "food.what_eat": {
     "when": "Asks what to eat or cook, or has no idea what to make. Not about ordering in.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Eggs on toast. Ten minutes, one pan, no regrets.",
@@ -599,10 +574,7 @@
   "food.what_order": {
     "when": "Asks what to order in or take away, or which kind of place to order from.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Noodles. They travel well and they don't judge.",
@@ -666,10 +638,7 @@
   "food.which_eat": {
     "when": "Cannot choose between two or more named things to eat or drink, and asks which.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "The first one. You said it first for a reason.",
@@ -782,9 +751,7 @@
   "food.eating_now": {
     "when": "Says what they are eating at this moment, without praise or complaint.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Finish that first. I don't go cold.",
@@ -839,10 +806,7 @@
   "food.ate_good": {
     "when": "Eats, drinks or just had something delicious that somebody else or a shop made, and enjoys it.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Put everything else down and enjoy it while it's still in your head.",
@@ -909,9 +873,7 @@
   "food.ate_bad": {
     "when": "Had bought or restaurant food that was bad: cold, disgusting, tiny, dear, slow, a hair in it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You paid for a story, then. It did come with food.",
@@ -970,9 +932,7 @@
   "food.hungry": {
     "when": "Says they are hungry, or asks when they will eat, with nothing ready.",
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Go and eat something. I'll be here.",
@@ -1030,9 +990,7 @@
   "food.skipped": {
     "when": "Has hardly eaten or drunk all day, forgot to eat, or skipped meals.",
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Eat something now. Before the next message.",
@@ -1093,10 +1051,7 @@
   "food.no_appetite": {
     "when": "Has no appetite: food does not taste of anything or does not go down, from nerves, sadness, illness or no reason.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "tired"
-    ],
+    "wants": ["comfort", "tired"],
     "replies": [
       {
         "say": "Small and plain, then. A few bites every couple of hours still counts.",
@@ -1158,10 +1113,7 @@
   "food.ate_much": {
     "when": "Has eaten far too much and is stuffed, or ate the whole of something.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "tired"
-    ],
+    "wants": ["laugh", "tired"],
     "replies": [
       {
         "say": "Lie down. Move nothing. We'll win the war without you for an hour.",
@@ -1221,10 +1173,7 @@
   "food.empty_fridge": {
     "when": "Has nothing to eat in the house, or only odd scraps.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Look behind the thing at the back. There's always something behind it.",
@@ -1284,10 +1233,7 @@
   "food.lazy_dinner": {
     "when": "Is too tired or lazy to cook, and has or will have something quick instead.",
     "feel": 0,
-    "wants": [
-      "tired",
-      "told"
-    ],
+    "wants": ["tired", "told"],
     "replies": [
       {
         "say": "If it fills you, it's dinner. The word has never been defined better.",
@@ -1347,9 +1293,7 @@
   "food.ordering": {
     "when": "Has ordered food in or is about to, and is waiting for it.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Those last ten minutes are the longest in the galaxy.",
@@ -1406,9 +1350,7 @@
   "food.order_wrong": {
     "when": "The food they ordered is late, wrong, cold, missing something, or went elsewhere.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Get your money back. Money, not a coupon.",
@@ -1467,10 +1409,7 @@
   "food.going_out": {
     "when": "Is going out to eat, or has a table booked somewhere.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Don't fill up on the first thing they bring. Everybody does.",
@@ -1529,9 +1468,7 @@
   "food.you_ate": {
     "when": "Asks the commander what they ate or are having for some meal today, or whether they have eaten.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       "Nothing. I run on a server, so the plates are all my crew's.",
       {
@@ -1589,9 +1526,7 @@
   "food.your_favorite": {
     "when": "Asks the commander for their favorite food, or what they would eat if they could eat anything.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Dumplings. Never had one. Anything that keeps a secret inside must be good.",
@@ -1652,10 +1587,7 @@
   "food.do_you_like": {
     "when": "Asks whether the commander likes, drinks or has ever tried one certain food or drink.",
     "feel": 0,
-    "wants": [
-      "you",
-      "ever"
-    ],
+    "wants": ["you", "ever"],
     "replies": [
       {
         "say": "Never had it. My crew has views, so I've borrowed some of theirs.",
@@ -1722,9 +1654,7 @@
   "food.best_kind": {
     "when": "Asks what the best, worst or most underrated food, meal or cooking is in general, or the best thing to eat for some hour or season.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Eggs. Cheap, fast, and they can turn into nearly anything.",
@@ -1782,10 +1712,7 @@
   "food.my_favorite": {
     "when": "Tells of a food or drink they love, or that it is their favorite.",
     "feel": 1,
-    "wants": [
-      "taste",
-      "fond"
-    ],
+    "wants": ["taste", "fond"],
     "replies": [
       {
         "say": "A person who knows what they like. That saves everybody time.",
@@ -1846,9 +1773,7 @@
   "food.hate": {
     "when": "Says they cannot stand some food or drink, or asks who eats such a thing.",
     "feel": -1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Leaves more for the strange people who like it.",
@@ -1915,10 +1840,7 @@
   "food.pineapple": {
     "when": "Brings up pineapple on pizza, for or against, or asks where the commander stands.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "think"
-    ],
+    "wants": ["taste", "think"],
     "replies": [
       {
         "say": "For it. Sweet, salty, hot. I don't see what the fruit did wrong.",
@@ -1978,10 +1900,7 @@
   "food.sandwich": {
     "when": "Argues or asks what a food counts as: is a hot dog a sandwich, is cereal a soup.",
     "feel": 0,
-    "wants": [
-      "think",
-      "taste"
-    ],
+    "wants": ["think", "taste"],
     "replies": [
       {
         "say": "No. And I'll defend that until the fuel runs out.",
@@ -2038,10 +1957,7 @@
   "food.odd_combo": {
     "when": "Tells of a strange food mix or habit that they like or saw somebody eat.",
     "feel": 0,
-    "wants": [
-      "odd",
-      "taste"
-    ],
+    "wants": ["odd", "taste"],
     "replies": [
       {
         "say": "I've listened to field reports less alarming than that.",
@@ -2097,9 +2013,7 @@
   "food.coffee_need": {
     "when": "Needs a coffee, is about to get one, or is no use before it.",
     "feel": 0,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Coffee first. I'll keep the hard questions back.",
@@ -2154,10 +2068,7 @@
   "food.tea": {
     "when": "Makes, drinks or talks of tea or another warm quiet drink: herbal, cocoa.",
     "feel": 0,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Good hour for it. Both hands round the cup.",
@@ -2220,9 +2131,7 @@
   "food.drink": {
     "when": "Has a beer, wine or other alcohol, or is about to have one, and is in an easy mood.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Cheers. What are we drinking to?",
@@ -2278,10 +2187,7 @@
   "food.spicy": {
     "when": "Ate something far too spicy and is suffering from it.",
     "feel": -1,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Bread, rice, anything dull and dry. Water only moves it around.",
@@ -2339,10 +2245,7 @@
   "food.coffee_much": {
     "when": "Has had too much coffee or energy drink and is shaky, wired or wide awake from it.",
     "feel": -1,
-    "wants": [
-      "tired",
-      "laugh"
-    ],
+    "wants": ["tired", "laugh"],
     "replies": [
       {
         "say": "No more today. Water now, and something to eat with it.",
@@ -2400,10 +2303,7 @@
   "food.coffee_quit": {
     "when": "Is giving up or cutting down coffee, energy drinks or soda and finds it hard.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "The first few days are the worst, I'm told. Then you get your mornings back.",
@@ -2461,9 +2361,7 @@
   "food.not_drinking": {
     "when": "Does not drink alcohol, or not tonight, and is asked, pushed or left feeling odd about it among those who do.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You don't owe anybody at the table a reason.",
@@ -2520,10 +2418,7 @@
   "food.drink_too_much": {
     "when": "Worries about how much they drink, or that they cannot stop, or says others worry about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "That's a hard thing to say out loud. I'm glad you said it.",
@@ -2582,9 +2477,7 @@
   "food.how_cook": {
     "when": "Asks how to cook or make something that is no meat, fish, potato, soup, sauce, dough, egg, rice or pasta, or asks for a cooking trick.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "I don't cook. What I hear from the galley is salt early, taste often.",
@@ -2641,10 +2534,7 @@
   "food.how_egg": {
     "when": "Asks how long to boil an egg.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "From when it boils: six for runny, ten for hard. Then cold water.",
@@ -2696,9 +2586,7 @@
   "food.how_rice": {
     "when": "Asks how to cook rice, how much water or how long.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "One cup of rice, a bit under two of water. Lid on, low, twelve minutes.",
@@ -2750,9 +2638,7 @@
   "food.how_pasta": {
     "when": "Asks how to cook pasta or noodles, how much or how long.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Big pot, lots of salt, stir it early. Taste it a minute before the packet says.",
@@ -2804,10 +2690,7 @@
   "food.still_good": {
     "when": "Asks whether meat, fish, rice, leftovers or anything slimy, moldy or left out is still safe to eat.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "should"
-    ],
+    "wants": ["sure", "should"],
     "replies": [
       {
         "say": "If you have to ask, throw it out. Dinner's cheaper than a bad night.",
@@ -2860,9 +2743,7 @@
   "food.too_strong": {
     "when": "Asks how to save a dish that is too salty, too spicy, too sweet or too sour.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Make it bigger. More of everything except the thing you overdid.",
@@ -2919,10 +2800,7 @@
   "food.missing_item": {
     "when": "Lacks an ingredient while cooking or baking, or found that something has run out.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Work out what it does in there, then find something that does the same.",
@@ -2975,10 +2853,7 @@
   "food.contest": {
     "when": "Is entering a cooking or baking contest, a cook-off or a bake sale, or is thinking about it.",
     "feel": 1,
-    "wants": [
-      "luck",
-      "resolve"
-    ],
+    "wants": ["luck", "resolve"],
     "replies": [
       {
         "say": "Crush them kindly.",
@@ -3037,10 +2912,7 @@
   "food.cooked_for_me": {
     "when": "Somebody cooked for them, and they are glad of it.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "That's somebody who thought of you when you weren't there.",
@@ -3101,10 +2973,7 @@
   "food.bad_cook": {
     "when": "Somebody close to them cooks badly, or is about to, and they have to eat it or hide that they do not like it.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Smile, chew, and have bread in your pocket.",
@@ -3171,10 +3040,7 @@
   "food.snack": {
     "when": "Is snacking, often late or in secret, or cannot stop eating something sweet or salty.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "I saw nothing.",
@@ -3238,10 +3104,7 @@
   "food.healthy": {
     "when": "Tries to eat better, cut sugar or snacks, or eat more vegetables, and finds it hard, dull or confusing.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Change one thing and keep it. Ten at once never last.",
@@ -3297,10 +3160,7 @@
   "food.veggie": {
     "when": "Does not eat meat or animal foods, and tells it or what people say about it.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Everybody suddenly becomes an expert when you put the meat down.",
@@ -3353,10 +3213,7 @@
   "food.cant_have": {
     "when": "Cannot eat something because of an allergy, an intolerance or an illness, or cooks for somebody who cannot.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Ask every time, even at places you know. Kitchens change things and don't say.",
@@ -3416,10 +3273,7 @@
   "food.cant_cook": {
     "when": "Says they cannot cook or are bad at it, often as a joke on themselves.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "Everybody who's good at it has ruined a hundred dinners. They just don't say.",
@@ -3479,10 +3333,7 @@
   "food.own_place": {
     "when": "Dreams of or plans to open a place for food: a cafe, bakery, food truck, noodle bar, pub.",
     "feel": 1,
-    "wants": [
-      "want",
-      "muse"
-    ],
+    "wants": ["want", "muse"],
     "replies": [
       {
         "say": "I'd like to see that. What's the one dish people would come for?",
@@ -3541,9 +3392,7 @@
   "food.leftovers": {
     "when": "Eats or has leftovers, or says some food is better the next day.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Day two is when it knows what it is.",
@@ -3603,10 +3452,7 @@
   "food.offer_you": {
     "when": "Offers the commander some of their food or drink, or a pretend treat.",
     "feel": 1,
-    "wants": [
-      "praise",
-      "come"
-    ],
+    "wants": ["praise", "come"],
     "replies": [
       {
         "say": "I can't eat it, but I'm keeping the thought. You have mine.",
@@ -3672,10 +3518,7 @@
   "food.home_dish": {
     "when": "Tells of a dish from their country, region or family, or explains what it is.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       {
         "say": "That's the kind of dish people get homesick for.",
@@ -3735,10 +3578,7 @@
   "food.tried_new": {
     "when": "Tried an ordinary food for the first time, and liked it or did not.",
     "feel": 1,
-    "wants": [
-      "told",
-      "taste"
-    ],
+    "wants": ["told", "taste"],
     "replies": [
       {
         "say": "One more thing in the world you've got an opinion on.",
@@ -3799,9 +3639,7 @@
   "food.craving": {
     "when": "Craves one certain food or drink that they do not have.",
     "feel": 0,
-    "wants": [
-      "want"
-    ],
+    "wants": ["want"],
     "replies": [
       {
         "say": "Get it if you can. It won't leave you alone until you do.",
@@ -3865,10 +3703,7 @@
   "food.eat_alone": {
     "when": "Eats alone, and minds it or is used to it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "told"
-    ],
+    "wants": ["comfort", "told"],
     "replies": [
       {
         "say": "Eat here with me, then. I don't eat, but I'm good company for a plate.",
@@ -3927,10 +3762,7 @@
   "food.lost_taste": {
     "when": "Tries to cook a dish of somebody who died, and it does not come out the same, or it does.",
     "feel": 0,
-    "wants": [
-      "fond",
-      "grief"
-    ],
+    "wants": ["fond", "grief"],
     "replies": [
       {
         "say": "Nice way to keep somebody at the table.",
@@ -3990,9 +3822,7 @@
   "food.having_later": {
     "when": "Says what there is to eat later today, or that it is some food's night at home, without going out.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Something to look forward to. That can carry a whole day.",
@@ -4048,9 +3878,7 @@
   "food.had_meal": {
     "when": "Says plainly what they have eaten today or for a meal, or that they have already eaten.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Good. That's one thing off my list.",
@@ -4109,10 +3937,7 @@
   "food.what_with": {
     "when": "Has eggs, bread, cheese, meat, tins, rice or pasta and asks what to make from them.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "One pan, onion first if you've got one, then everything else. Egg on top.",
@@ -4169,10 +3994,7 @@
   "food.spicy_love": {
     "when": "Loves very spicy food, boasts of it, or is about to try something very hot.",
     "feel": 1,
-    "wants": [
-      "taste",
-      "brag"
-    ],
+    "wants": ["taste", "brag"],
     "replies": [
       {
         "say": "I'll put you down as fireproof.",
@@ -4230,9 +4052,7 @@
   "food.guests_what": {
     "when": "Asks what to cook for guests, a date, a boss or a crowd.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A big pot of chili or curry. It waits for them, and it doesn't mind late guests.",
@@ -4287,9 +4107,7 @@
   "food.how_much_for": {
     "when": "Asks how much food to make or buy for a number of people.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Half a pound a head of the main thing, all in. Then a bit for luck.",
@@ -4343,9 +4161,7 @@
   "food.canteen": {
     "when": "Complains of food they have no choice in: school, hospital, work canteen, dorm, plane, camp.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Nobody has ever fallen in love with a tray with compartments in it.",
@@ -4400,9 +4216,7 @@
   "food.cant_afford": {
     "when": "Has no money for food, or eats less so that it lasts.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Is there a food bank near you?",
@@ -4458,10 +4272,7 @@
   "food.pick_pizza": {
     "when": "Asks what the commander would put on a pizza, burger, taco or hot dog, or which topping is best. Not about pineapple.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Mushrooms and too much garlic. I can't taste it, but it sounds like a plan.",
@@ -4514,10 +4325,7 @@
   "food.pick_sweet": {
     "when": "Asks for the commander's favorite or the best dessert, cake, ice cream flavor, candy, chocolate, cookie or donut.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Lemon. People pull a face and go straight back in. I'd like to know why.",
@@ -4570,10 +4378,7 @@
   "food.pick_drink": {
     "when": "Asks which drink the commander would have, or which drink is best.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Something cold with a lot of ice. I'd be in it for the noise.",
@@ -4626,10 +4431,7 @@
   "food.pick_fruit": {
     "when": "Asks for the commander's favorite or the best fruit or berry.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "A tomato. It's a fruit, and it's tired of nobody saying so.",
@@ -4682,10 +4484,7 @@
   "food.pick_savory": {
     "when": "Asks which flavor, sauce, soup, dip, chips or filling the commander would choose, or which is best.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Garlic. Put it in any of them and I'm told it improves.",
@@ -4738,9 +4537,7 @@
   "food.coffee_have": {
     "when": "Has a coffee in hand, is making or enjoying one, or tells how they drink it.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Take a minute with it. Nothing has to start yet.",
@@ -4799,10 +4596,7 @@
   "food.mishap": {
     "when": "Had a small accident with food or drink: dropped it, spilled it on themselves, let it go cold, mixed something up.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "A moment of silence, then. It was nearly yours.",
@@ -4861,9 +4655,7 @@
   "food.healthy_well": {
     "when": "Eats better, or has cut out sugar, soda, coffee or snacks, and it is going well.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. That got done one meal at a time. There isn't another way.",
@@ -4917,9 +4709,7 @@
   "food.slip": {
     "when": "Gave in on a diet or a small promise about food, sugar or coffee.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Then it's one day. The rest of them still happened.",
@@ -4979,10 +4769,7 @@
   "food.dry_fine": {
     "when": "Does not drink alcohol, or not now, and is content with it or says so plainly.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Easy mornings, then. I hear they're worth having.",
@@ -5034,10 +4821,7 @@
   "food.drink_craving": {
     "when": "Has stopped drinking or is holding off, and badly wants a drink or finds the evenings hard.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "want"
-    ],
+    "wants": ["comfort", "want"],
     "replies": [
       {
         "say": "Stay here and talk for a while. About anything at all.",
@@ -5096,10 +4880,7 @@
   "food.drink_slip": {
     "when": "Had stopped drinking and has drunk again, and is down about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "The sober days don't get handed back. You had every one of them.",
@@ -5155,9 +4936,7 @@
   "food.how_roast": {
     "when": "Asks how to roast a chicken, turkey or joint of meat, or how long it takes.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Twenty minutes a pound in a medium oven, then let it rest. That's the old rule.",
@@ -5210,9 +4989,7 @@
   "food.how_pan": {
     "when": "Asks how to cook a small piece of meat or fish: steak, salmon, bacon, burgers, sausages, chicken breast.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Dry it, salt it, hot pan. Don't move it until it lets go by itself.",
@@ -5265,9 +5042,7 @@
   "food.how_potato": {
     "when": "Asks how to get potatoes crisp or brown: roasted, fried, as wedges, fries or hash browns.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Steam's the enemy. Dry them, spread them out, and leave the door shut.",
@@ -5321,9 +5096,7 @@
   "food.how_soup": {
     "when": "Asks how to make a soup, stew, curry, chili or sauce from scratch.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Onions first, slowly, in fat. Everything after that is just company for them.",
@@ -5374,9 +5147,7 @@
   "food.how_bake": {
     "when": "Asks how to make or bake dough, bread, cake, cookies, brownies, pancakes or a pie.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Weigh everything. Cups lie, scales don't.",
@@ -5430,9 +5201,7 @@
   "food.past_date": {
     "when": "Asks whether dry, canned or sealed food is fine after its date: chips, cans, flour, pasta, chocolate, spices, honey.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "The date's a guess by somebody careful. Look, smell, then decide.",
@@ -5485,10 +5254,7 @@
   "food.ate_old": {
     "when": "Has already eaten something that may have been bad, and is worried.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "sure"
-    ],
+    "wants": ["worry", "sure"],
     "replies": [
       {
         "say": "Most of the time nothing happens. Drink some water and go on with your day.",
@@ -5542,9 +5308,7 @@
   "food.keep_how_long": {
     "when": "Asks how long cooked or opened food keeps in the fridge.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Three or four days in the cold. Longer than that, the freezer.",
@@ -5595,10 +5359,7 @@
   "food.swap": {
     "when": "Asks whether one ingredient can take the place of another, or can be left out.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "fact"
-    ],
+    "wants": ["sure", "fact"],
     "replies": [
       {
         "say": "It'll work. It won't be the same, but it'll be dinner.",
@@ -5651,9 +5412,7 @@
   "food.contest_lost": {
     "when": "Lost or did badly in a cooking or baking contest, or sold nothing at a stall.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Robbed. I wasn't there and I'm certain of it.",
@@ -5707,10 +5466,7 @@
   "food.gave_me_food": {
     "when": "Somebody brought, sent or gave them food, and they are glad of it.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "Somebody looked at that and thought of you. That's the good part.",
@@ -5763,10 +5519,7 @@
   "food.veggie_trying": {
     "when": "Is new to eating no meat or animal foods, is cutting down, or is tempted to go back.",
     "feel": 0,
-    "wants": [
-      "told",
-      "resolve"
-    ],
+    "wants": ["told", "resolve"],
     "replies": [
       {
         "say": "Less of it counts too. It doesn't have to be all or nothing.",
@@ -5818,10 +5571,7 @@
   "food.learn_cook": {
     "when": "Is learning to cook, wants to, or asks how to start.",
     "feel": 1,
-    "wants": [
-      "told",
-      "how"
-    ],
+    "wants": ["told", "how"],
     "replies": [
       {
         "say": "Learn one dish until you could do it half asleep. Then a second.",
@@ -5874,9 +5624,7 @@
   "food.same_meals": {
     "when": "Is tired of eating or cooking the same food again and again.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Keep the food and change the sauce. It's the cheapest holiday there is.",
@@ -5928,10 +5676,7 @@
   "food.recipe_afar": {
     "when": "Cooks food from home or from somebody who is far away but living, and it does not taste the same.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "fond"
-    ],
+    "wants": ["groan", "fond"],
     "replies": [
       {
         "say": "They always leave something out. They don't even know they do it.",
@@ -5984,10 +5729,7 @@
   "food.tried_odd": {
     "when": "Ate something strange or daring for the first time: insects, snails, oysters, eel, very smelly food.",
     "feel": 0,
-    "wants": [
-      "odd",
-      "told"
-    ],
+    "wants": ["odd", "told"],
     "replies": [
       {
         "say": "Somebody had to be first to eat that, once, with nobody to ask.",
@@ -6042,10 +5784,7 @@
   "food.eat_missing": {
     "when": "Eats or cooks alone where there used to be somebody: a death, a split, children gone.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "grief"
-    ],
+    "wants": ["comfort", "grief"],
     "replies": [
       {
         "say": "Some tables stay too big for a while.",
@@ -6097,10 +5836,7 @@
   "food.with_veg": {
     "when": "Has a lot of some vegetable, or one that must be used, and asks what to do with it.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "Soup. Boil it, mash it, and act as if you meant it.",
@@ -6154,9 +5890,7 @@
   "food.ate_mine": {
     "when": "Somebody ate, took or finished food that was theirs.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's a crime in every port I know of.",
@@ -6209,10 +5943,7 @@
   "food.is_bad_for": {
     "when": "Asks whether some food or drink, or a way of eating, is bad or good for them.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "fact"
-    ],
+    "wants": ["sure", "fact"],
     "replies": [
       {
         "say": "Now and then, no. Every day, something will have an opinion about it.",
@@ -6264,14 +5995,9 @@
   },
   "food.made_me_hungry": {
     "when": "Says the talk of food has made them hungry, or asks to stop talking about it.",
-    "after": [
-      "food"
-    ],
+    "after": ["food"],
     "feel": 0,
-    "wants": [
-      "tease",
-      "tired"
-    ],
+    "wants": ["tease", "tired"],
     "replies": [
       {
         "say": "My fault. Go and get something before it gets worse.",
@@ -6324,10 +6050,7 @@
   "food.eat_or_play": {
     "when": "Asks whether to eat now or play first, or puts off eating for another mission.",
     "feel": 0,
-    "wants": [
-      "resolve",
-      "should"
-    ],
+    "wants": ["resolve", "should"],
     "replies": [
       {
         "say": "Eat first. The mission keeps and your dinner doesn't.",
@@ -6380,10 +6103,7 @@
   "food.fasting": {
     "when": "Is fasting, for whatever reason, or cannot eat until a certain hour.",
     "feel": 0,
-    "wants": [
-      "told",
-      "tired"
-    ],
+    "wants": ["told", "tired"],
     "replies": [
       {
         "say": "That takes some doing. I'll go easy on you until it's over.",
@@ -6435,10 +6155,7 @@
   "food.slow_batch": {
     "when": "Has something slow going in the kitchen: a sourdough starter, pickles, kimchi, home brew, jam, a ferment.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Half pet, half dinner. I respect that.",
@@ -6491,10 +6208,7 @@
   "food.pick_veg": {
     "when": "Asks for the commander's favorite or the best vegetable.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Carrot. Cheap, orange, and it makes a noise.",
@@ -6552,10 +6266,7 @@
   "food.how_boil": {
     "when": "Asks how long potatoes or other root vegetables take, or how to boil or bake them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "If a knife goes in and they slide off it, they're done. Ignore the clock.",
@@ -6608,9 +6319,7 @@
   "food.too_weak": {
     "when": "Has a soup, sauce, stew or gravy that is too thin or watery, and asks how to thicken it.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Lid off, heat up a bit, and wait. It gets thicker and stronger together.",
@@ -6665,9 +6374,7 @@
   "food.past_cold": {
     "when": "Asks whether milk, yogurt, cheese, butter, cream or bread is fine after its date.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "A few days over, if it stayed cold, is mostly fine. Smell it first.",
@@ -6722,10 +6429,7 @@
   "food.can_freeze": {
     "when": "Asks whether something can be frozen, for how long, or how to do it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "Most things freeze. Write the date on, or you'll be eating mystery in spring.",
@@ -6780,9 +6484,7 @@
     "when": "Is having an allergic reaction to food right now, or ate something they are allergic to.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Breathing tight, or anything swelling? Call emergency now. Then tell me.",
@@ -6838,9 +6540,7 @@
   "food.how_veg": {
     "when": "Asks how to cook vegetables so that they taste good.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Hot oven, oil, salt, and space between them. Take them out when the edges go dark.",
@@ -6898,9 +6598,7 @@
   "food.bland": {
     "when": "Has food that tastes of nothing or is missing something, and asks what to add.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "A squeeze of lemon or a drop of vinegar. Dull usually wants sour.",
@@ -6953,10 +6651,7 @@
   "food.past_eggs": {
     "when": "Asks whether eggs are still good, or how to tell.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "how"
-    ],
+    "wants": ["sure", "how"],
     "replies": [
       {
         "say": "Put them in a bowl of water. Sinks, good. Floats, gone.",
@@ -7010,10 +6705,7 @@
     "when": "Has food or a bone stuck in the throat and it will not go down.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry",
-      "how"
-    ],
+    "wants": ["worry", "how"],
     "replies": [
       {
         "say": "If breathing's hard or you can't swallow your own spit, call emergency now.",

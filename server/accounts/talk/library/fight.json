@@ -2,9 +2,7 @@
   "fight.bulwark_how": {
     "when": "Asks how to beat or kill a Bulwark, or where its weak spot is.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Two amber shoulders first, then the core in the middle. Anything else you hit is wasted.",
@@ -61,10 +59,7 @@
   "fight.bulwark_nothing": {
     "when": "Says their shots do nothing to a Bulwark or bounce off it, or asks why it takes no damage.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "That's the shell. Until both amber shoulders are broken, everything else on it is just wall.",
@@ -110,10 +105,7 @@
   "fight.bulwark_dodge": {
     "when": "Asks how to avoid a Bulwark's attacks, or complains that it keeps hitting or knocking them about.",
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Watch where it points itself. Once it commits it can't turn, so step out of the line.",
@@ -158,10 +150,7 @@
   "fight.bulwark_died": {
     "when": "Tells that a Bulwark killed them or beat their squad, without asking how to beat it.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "It does that to people. What got you, the charge or the stomp?",
@@ -202,15 +191,9 @@
   },
   "fight.bulwark_two": {
     "when": "Worries about or plans for fighting two Bulwarks at once.",
-    "after": [
-      "fight.bulwark_how",
-      "fight.bulwark_kit"
-    ],
+    "after": ["fight.bulwark_how", "fight.bulwark_kit"],
     "feel": 0,
-    "wants": [
-      "how",
-      "worry"
-    ],
+    "wants": ["how", "worry"],
     "replies": [
       {
         "say": "I've only ever met them one at a time. If that changes, one gets cover and the other gets shot.",
@@ -252,10 +235,7 @@
   "fight.bulwark_adds": {
     "when": "The small creatures get in the way of the fight with a Bulwark, or they ask whether to clear those first.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Small ones first, always. The Bulwark is slow to kill and they aren't.",
@@ -294,9 +274,7 @@
   "fight.bulwark_skip": {
     "when": "Asks whether they have to fight a Bulwark at all, or can avoid, leave or run from it.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "You can leave it alone. It guards its own ground and goes back there when you're gone.",
@@ -338,9 +316,7 @@
   "fight.flicker_how": {
     "when": "Asks how to beat a Flicker or dodge its beam.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Watch its line. Dashed means it's still following you, solid means it's about to fire. Step aside then.",
@@ -388,10 +364,7 @@
   "fight.flicker_hit": {
     "when": "Tells that a Flicker's beam hit or killed them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "Classic. They always wait until you've something else to do.",
@@ -439,10 +412,7 @@
   "fight.flicker_corridor": {
     "when": "Wants to talk about a Flicker in a narrow or long place: a corridor, a doorway, a tunnel, with no room to sidestep.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Make it fire at the doorway. Lean out, let the line go solid, step back, then go.",
@@ -483,15 +453,9 @@
   },
   "fight.flicker_stop": {
     "when": "Asks whether shooting a Flicker, or hitting it hard, stops its shot, or how to stun it.",
-    "after": [
-      "fight.flicker_how",
-      "fight.flicker_corridor"
-    ],
+    "after": ["fight.flicker_how", "fight.flicker_corridor"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "Only while it's charging. Three hits in that time for a common one, five for the orange-barred ones.",
@@ -534,10 +498,7 @@
   "fight.skitter_how": {
     "when": "Asks how to deal with Skitterlings, or the small fast ones that come in swarms.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Put the sights away and use your blade. Two light swings and a Skitterling's done.",
@@ -579,10 +540,7 @@
   "fight.grabbed": {
     "when": "Asks how to get a creature off them, or says one grabbed them, latched on or is holding them.",
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Jump. That breaks it, even when you've no stamina left.",
@@ -623,9 +581,7 @@
   "fight.husk_how": {
     "when": "Asks how to fight Husks.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Distance, mostly. Everything a Husk does happens within arm's reach, except the charge.",
@@ -665,10 +621,7 @@
   "fight.husk_charge": {
     "when": "Says a Husk's charge, slam or swipe keeps hitting them, or asks how to avoid it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Sideways for the charge, back for the slam. Once it starts, it can't steer.",
@@ -707,10 +660,7 @@
   "fight.shrike_how": {
     "when": "Asks how to hit or beat Shrikes, the flying ones, or complains that they cannot.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Shoot it while it's aiming. It holds still for about a second, and a hit ruins its shot.",
@@ -757,9 +707,7 @@
   "fight.shrike_what": {
     "when": "Asks what the flying things are, or where the shots from above come from.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "We call those Shrikes. They hover, aim for about a second, and then they shoot.",
@@ -800,9 +748,7 @@
   "fight.nest_how": {
     "when": "Asks how to destroy a nest.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "One grenade right at its foot. That's what they're for.",
@@ -846,10 +792,7 @@
   "fight.nest_first": {
     "when": "Asks whether to kill the nest or what comes out of it first, or says it keeps hatching more.",
     "feel": 0,
-    "wants": [
-      "should",
-      "groan"
-    ],
+    "wants": ["should", "groan"],
     "replies": [
       {
         "say": "The nest, as soon as you can get a grenade to it. Everything else there is a symptom.",
@@ -895,10 +838,7 @@
   "fight.ravager": {
     "when": "Talks about the Ravager: how to fight it, or that it killed them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "loss"
-    ],
+    "wants": ["how", "loss"],
     "replies": [
       {
         "say": "Step across its rush, not back. Then watch for the second cut, it swings on the way past.",
@@ -944,10 +884,7 @@
   "fight.amalgam": {
     "when": "Talks about the Amalgamation: how to fight it, or that it killed them.",
     "feel": 0,
-    "wants": [
-      "loss",
-      "how"
-    ],
+    "wants": ["loss", "how"],
     "replies": [
       {
         "say": "Keep off the marked ground and away from bodies. When the arms come, step aside.",
@@ -992,10 +929,7 @@
   "fight.tyrant": {
     "when": "Talks about the Tyrant: how to fight it, or that it killed them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "loss"
-    ],
+    "wants": ["how", "loss"],
     "replies": [
       {
         "say": "Break a shoulder, then watch who it sends at you next. That's who you shoot.",
@@ -1040,10 +974,7 @@
   "fight.soldiers_how": {
     "when": "Asks how to fight human enemy soldiers, or complains that they keep getting shot by them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Break their line of sight. You see a line from the barrel first, so step behind something.",
@@ -1088,10 +1019,7 @@
   "fight.heavy": {
     "when": "Asks how to fight a Heavy, the slow armored soldier with the big gun, or says one beat them.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Go around. A Heavy is slow on his feet, and that gun only points one way.",
@@ -1138,10 +1066,7 @@
   "fight.scout_how": {
     "when": "Asks how to deal with enemy Scouts, the snipers, or says a sniper keeps killing them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Watch his line. Dashed means he's still following you. When it goes solid, change direction.",
@@ -1186,10 +1111,7 @@
   "fight.sword_guys": {
     "when": "Says enemy soldiers attack them with a blade up close, or asks what to do about it.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "The blade goes up most of a second before it swings. One step back and he cuts air.",
@@ -1231,10 +1153,7 @@
   "fight.straggler": {
     "when": "Met a lone human who shot at them where there should be none, and asks who that was.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "odd"
-    ],
+    "wants": ["fact", "odd"],
     "replies": [
       {
         "say": "Lone scavengers, no faction. We call them stragglers, and they tend to shoot first.",
@@ -1273,10 +1192,7 @@
   "fight.worst_enemy": {
     "when": "Says which enemy they hate most, or argues or asks in general which one is the hardest or worst to fight.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "think"
-    ],
+    "wants": ["taste", "think"],
     "replies": [
       {
         "say": "For me it's Flickers. One of those in a long room and everybody's plan gets worse.",
@@ -1322,9 +1238,7 @@
   "fight.shoot_first": {
     "when": "Asks what to shoot first when several kinds of enemy come together.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "The one calling for help. Then anything that shoots. Then whatever walks.",
@@ -1363,10 +1277,7 @@
   "fight.swarmed": {
     "when": "Gets surrounded or overwhelmed by many enemies at once, or asks what to do then.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Pick one side and go through it. Standing in the middle is the only wrong answer.",
@@ -1410,9 +1321,7 @@
   "fight.bars": {
     "when": "Asks what the colors, bars, marks or ranks on enemies mean, or why some are tougher than others.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The colors are ranks. Orange is a Major, yellow is worse. No bar at all means it's weak.",
@@ -1449,10 +1358,7 @@
   "fight.bad_aim": {
     "when": "Says or jokes that their own aim is bad.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "Get closer and it matters less. Most guns forgive you at ten steps.",
@@ -1497,9 +1403,7 @@
   "fight.aim_how": {
     "when": "Asks how to aim better or hit more.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Use the sights and stand still for the shot. Then move again.",
@@ -1541,10 +1445,7 @@
   "fight.cover": {
     "when": "Asks how to use cover, when to leave it, or whether to hide or move.",
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Use it to choose when you're seen, not to hide forever. Lean out, shoot, step back.",
@@ -1587,10 +1488,7 @@
   "fight.reload": {
     "when": "Asks when or how to reload, or says they reload too often or forget to.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "Reload when it's quiet, not when it's empty. Every doorway is a good reminder.",
@@ -1636,9 +1534,7 @@
   "fight.friendly_fire": {
     "when": "Asks whether they can hurt their own side, or be hurt by it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Bullets are fine, as far as I've seen. Grenades, strikes and fire will hurt other commanders.",
@@ -1683,10 +1579,7 @@
   "fight.blade_how": {
     "when": "Asks about the blade: when to use it, how it works, whether it is any good.",
     "feel": 0,
-    "wants": [
-      "think",
-      "should"
-    ],
+    "wants": ["think", "should"],
     "replies": [
       {
         "say": "For anything already too close. Two light swings drop a Skitterling, three a Husk.",
@@ -1731,10 +1624,7 @@
   "fight.heal_when": {
     "when": "Asks when to heal in a fight, or says they heal too late or died with patches left.",
     "feel": 0,
-    "wants": [
-      "should",
-      "confess"
-    ],
+    "wants": ["should", "confess"],
     "replies": [
       {
         "say": "At about half, and behind something. Below that, one good hit decides for you.",
@@ -1774,10 +1664,7 @@
   "fight.low_now": {
     "when": "Is very low on health or about to die right now.",
     "feel": -1,
-    "wants": [
-      "report",
-      "worry"
-    ],
+    "wants": ["report", "worry"],
     "replies": [
       {
         "say": "Get behind something and stay there. Everything else can wait.",
@@ -1789,9 +1676,7 @@
       },
       {
         "say": "Hold where you are and let us come to you. Don't run past anything.",
-        "if": [
-          "mission"
-        ]
+        "if": ["mission"]
       },
       {
         "say": "Out of sight first. If you've any supplies left to call, call them now.",
@@ -1826,9 +1711,7 @@
   "fight.revive_how": {
     "when": "Asks how to revive somebody, or why it does not work or takes so long.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Get right up to them and hold E for three seconds. Let go early and it starts over.",
@@ -1872,10 +1755,7 @@
   "fight.revive_hit": {
     "when": "Says they get shot or killed while reviving, or asks how to revive safely under fire.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Clear first, then kneel. They aren't getting any worse down there.",
@@ -1922,9 +1802,7 @@
   "fight.one_down": {
     "when": "Somebody in the squad goes down in a fight, and they ask whether to revive, keep fighting, pull back or push on.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Clear what's around them, then get them up, then decide. In that order.",
@@ -1962,10 +1840,7 @@
   "fight.im_down": {
     "when": "Is down right now and calls for help.",
     "feel": -1,
-    "wants": [
-      "order",
-      "worry"
-    ],
+    "wants": ["order", "worry"],
     "replies": [
       {
         "say": "Say what's near you. Whoever comes needs to know that before they kneel.",
@@ -1977,9 +1852,7 @@
       },
       {
         "say": "Coming, as soon as it's safe to kneel. What's still standing near you?",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "other": "Right. That goes first, then you. Don't go anywhere."
       },
       {
@@ -2013,10 +1886,7 @@
   "fight.come_back": {
     "when": "Asks whether the commander would come back for them, save them or leave them if they were down.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "would"
-    ],
+    "wants": ["sure", "would"],
     "replies": [
       {
         "say": "If there's any time at all, we come back. If there isn't, I'll say so and not pretend.",
@@ -2046,9 +1916,7 @@
       "Nobody of ours gets left if we can reach them. Do me the same favor.",
       {
         "say": "I've lost somebody already. It didn't make me any quicker to leave people.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I lost {lost}. You don't forget what it's like to come home one short."
       },
       {
@@ -2057,9 +1925,7 @@
       },
       {
         "say": "You know the answer after all we've flown, and so does my crew.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       "Stay near us and you won't have to find out. We'd come, though."
     ]
@@ -2067,9 +1933,7 @@
   "fight.carry_how": {
     "when": "Asks how to carry somebody, or how to put them down.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Aim at them and press E. Two seconds to lift, and the same key sets them down again.",
@@ -2110,15 +1974,9 @@
   },
   "fight.carry_shoot": {
     "when": "Asks whether they can shoot, fight or call strikes while carrying somebody, or says they dropped them.",
-    "after": [
-      "fight.carry_how",
-      "job.out_ring"
-    ],
+    "after": ["fight.carry_how", "job.out_ring"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "Fire and you drop them. Somebody else has to do the shooting.",
@@ -2161,9 +2019,7 @@
   "fight.carry_or_leave": {
     "when": "Asks whether to carry out or leave somebody who is down, such as a recruit or an AI's soldier.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Carry them. Nine in ten live if they're carried out, and only half if they're left.",
@@ -2199,18 +2055,14 @@
       "With two down, take the nearer one and send somebody for the other. Don't stand there choosing.",
       {
         "say": "One of mine is healing right now. That beats the other thing, so carry.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       }
     ]
   },
   "fight.fall_back": {
     "when": "Asks when to fall back or retreat in a fight, or whether to push on.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "When you've stopped choosing where you stand. That's the sign, and it comes before the health bar.",
@@ -2258,10 +2110,7 @@
   "fight.roles": {
     "when": "Asks how to split the work in a squad, or who should do what.",
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Put one in front, one on the job and two on the sides. Everything else is detail.",
@@ -2303,10 +2152,7 @@
   "fight.my_role": {
     "when": "Asks what they themselves should do in the squad, or says they are not much use there.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "should"
-    ],
+    "wants": ["confess", "should"],
     "replies": [
       {
         "say": "Stay close and keep people on their feet. A good reviver saves more missions than a good shot.",
@@ -2351,10 +2197,7 @@
   "fight.bait": {
     "when": "Proposes that one draws the fire or distracts while the other shoots or goes round.",
     "feel": 0,
-    "wants": [
-      "order",
-      "come"
-    ],
+    "wants": ["order", "come"],
     "replies": [
       {
         "say": "I like it. Whoever's being chased does nothing but stay alive, and the other one shoots.",
@@ -2401,9 +2244,7 @@
   "fight.panic": {
     "when": "Says they panic, freeze or lose their head in a fight.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Do one thing. Step back. That's always right, and it gives you a second to think.",
@@ -2442,10 +2283,7 @@
   "fight.survive": {
     "when": "Asks how to stay alive longer in fights, or why they take so much damage or die so fast.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Stop standing still. Most people who die fast were aiming when they should've been walking.",
@@ -2492,10 +2330,7 @@
   "fight.recruits_die": {
     "when": "Complains that their own soldiers keep dying, do something stupid or stand in the way in fights.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Tell them where to stand. Left alone, they stand near you, and you're where the trouble is.",
@@ -2540,9 +2375,7 @@
   "fight.orders_how": {
     "when": "Asks how to give their soldiers orders, or which orders there are.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Hold T and press a number. One's Follow, two's Hold, three's Regroup, four's Revive.",
@@ -2584,10 +2417,7 @@
   "fight.range": {
     "when": "Asks how close or how far to fight from, or at what distance guns work.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "Across a street for a rifle, across a room for a shotgun. Further off, both get weak.",
@@ -2632,10 +2462,7 @@
   "fight.beat_it": {
     "when": "Brags or is pleased that they killed a hard enemy or won a hard fight against one.",
     "feel": 1,
-    "wants": [
-      "brag",
-      "cheer"
-    ],
+    "wants": ["brag", "cheer"],
     "replies": [
       {
         "say": "Well done. How did it go at the end?",
@@ -2683,10 +2510,7 @@
   "fight.unseen": {
     "when": "Says something hits or killed them and they cannot see what or where from.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "odd"
-    ],
+    "wants": ["groan", "odd"],
     "replies": [
       {
         "say": "Get something solid at your back, then look for a thin line. It leads home.",
@@ -2731,10 +2555,7 @@
   "fight.creepy": {
     "when": "Says the enemies are creepy, scary or disgusting to look at or listen to.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "I don't blame you. My crew never got used to them either, they only got quicker.",
@@ -2776,10 +2597,7 @@
   "fight.together": {
     "when": "Asks or argues whether the squad should stay together or split up.",
     "feel": 0,
-    "wants": [
-      "should",
-      "taste"
-    ],
+    "wants": ["should", "taste"],
     "replies": [
       {
         "say": "Together, but not in a heap. Close enough to help, far enough not to share a grenade.",
@@ -2826,10 +2644,7 @@
   "fight.rush": {
     "when": "Says they rush in, play aggressively or act before thinking in fights, or asks whether that is bad.",
     "feel": 0,
-    "wants": [
-      "brag",
-      "confess"
-    ],
+    "wants": ["brag", "confess"],
     "replies": [
       {
         "say": "There's a place for it. Just let us know a second before you go.",
@@ -2872,9 +2687,7 @@
   "fight.bulwark_kit": {
     "when": "Asks what weapon, ordnance or vehicle to pack or bring for a Bulwark.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A Gatling, if you have a slot for it. Blasts do nothing to a Bulwark, steady rounds do.",
@@ -2922,9 +2735,7 @@
   "fight.bulwark_where": {
     "when": "Asks where or when Bulwarks turn up, how common they are, or whether one will chase them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "At nests, from Hard upwards. Now and then one goes for a walk between two places.",
@@ -2968,10 +2779,7 @@
   "fight.nest_close": {
     "when": "Got hurt or killed by a nest itself, or asks how near one they can stand.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "fact"
-    ],
+    "wants": ["groan", "fact"],
     "replies": [
       {
         "say": "Stay more than five steps off and it can't touch you. Everything it does is close up.",
@@ -3012,9 +2820,7 @@
   "fight.revive_me": {
     "when": "Asks whether their soldiers or an AI can revive them, or what happens when they are down alone.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Your recruits can, and they come without being told. You can't get up by yourself, though.",
@@ -3060,10 +2866,7 @@
   "fight.orders_who": {
     "when": "Asks whether they can give orders to the commander, to AI commanders or to another player's soldiers.",
     "feel": 0,
-    "wants": [
-      "you",
-      "fact"
-    ],
+    "wants": ["you", "fact"],
     "replies": [
       {
         "say": "Your orders reach your own recruits, and nobody else. My crew works things out for itself.",
@@ -3106,10 +2909,7 @@
   "fight.high_safe": {
     "when": "Asks or finds out whether enemies can reach them on a roof, a rock or anything high.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "They climb whatever you climb. Husks, Skitterlings, even the soldiers.",
@@ -3152,10 +2952,7 @@
   "fight.high_good": {
     "when": "Asks whether high ground is good to fight from, or wants to put somebody up there.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Good for seeing and for shooting first. Leave once they start climbing.",
@@ -3198,10 +2995,7 @@
   "fight.range_weak": {
     "when": "Says their shots do little from far away, or asks whether guns get weaker with distance.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "Guns fade past their range. At double the distance you've about a third of the punch left.",
@@ -3245,9 +3039,7 @@
   "fight.fall_rule": {
     "when": "Asks about fall damage: whether there is any, how high is safe, how to land or get down.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Three meters is free. After that it's about twelve health for every meter more.",
@@ -3286,10 +3078,7 @@
   "fight.fell": {
     "when": "Tells that they or a soldier fell off something and got hurt or died from it.",
     "feel": -1,
-    "wants": [
-      "laugh",
-      "confess"
-    ],
+    "wants": ["laugh", "confess"],
     "replies": [
       {
         "say": "The ground's undefeated.",
@@ -3333,10 +3122,7 @@
   "fight.aim_settings": {
     "when": "Asks whether there is aim assist or a setting that makes shooting easier.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Open Settings and turn on Aim assistance. It's there to be used.",
@@ -3379,10 +3165,7 @@
   "fight.practice": {
     "when": "Asks where they can practice shooting, try a gun or train before a mission.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "want"
-    ],
+    "wants": ["fact", "want"],
     "replies": [
       {
         "say": "There's a firing range aboard your vessel, off the passage. Nothing in there bites.",
@@ -3426,10 +3209,7 @@
   "fight.bulwark_blast": {
     "when": "Asks whether explosives, strikes or grenades hurt a Bulwark, or says they used some on it and nothing happened.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "Nothing that explodes will hurt it. Bullets in both amber shoulders, then the core.",
@@ -3467,10 +3247,7 @@
   "fight.bulwark_half": {
     "when": "Has broken one or both of a Bulwark's shoulders and asks or tells what comes next.",
     "feel": 0,
-    "wants": [
-      "how",
-      "report"
-    ],
+    "wants": ["how", "report"],
     "replies": [
       {
         "say": "Any amber left goes first. Once both shoulders are gone, everything you've got into the core.",
@@ -3507,9 +3284,7 @@
   "fight.bulwark_pairs": {
     "when": "Asks whether two Bulwarks can turn up in one place or one mission.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "I've only ever heard of them one at a time. I wouldn't swear it can't happen.",
@@ -3547,9 +3322,7 @@
   "fight.bulwark_share": {
     "when": "Offers or asks to split the work in a fight with a Bulwark: one takes the big one, the other the small ones.",
     "feel": 0,
-    "wants": [
-      "order"
-    ],
+    "wants": ["order"],
     "replies": [
       {
         "say": "Works for me. One of us on the shoulders, the other on whatever runs at that one.",
@@ -3589,10 +3362,7 @@
   "fight.bulwark_alone": {
     "when": "Asks whether one person can beat a Bulwark, or tells how they fought one by themselves.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "report"
-    ],
+    "wants": ["fact", "report"],
     "replies": [
       {
         "say": "It can be done. One shoulder, the other, the core, and never far from something solid.",
@@ -3631,16 +3401,9 @@
   },
   "fight.boss_spot": {
     "when": "Asks where the weak spot is on a Ravager, an Amalgamation, a Tyrant or a boss in general.",
-    "after": [
-      "fight.ravager",
-      "fight.amalgam",
-      "fight.tyrant"
-    ],
+    "after": ["fight.ravager", "fight.amalgam", "fight.tyrant"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Two glowing shoulders, then the core. All the big ones work that way.",
@@ -3679,10 +3442,7 @@
   "fight.tells": {
     "when": "Asks how to know when an enemy is about to attack, or says they cannot read or never see the attacks coming.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Nearly everything winds up for about a second first. Watch the body, not the teeth.",
@@ -3720,10 +3480,7 @@
   "fight.cover_what": {
     "when": "Asks what works as cover, whether it breaks or whether shots go through it, or finds that it did not protect them.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "Anything solid stops a round. Most of it breaks sooner or later, so don't get attached.",
@@ -3761,10 +3518,7 @@
   "fight.caught_empty": {
     "when": "Tells that they got caught with an empty gun or in the middle of a reload, as they often do.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "They do pick their moment. I'd swear they can hear the click.",
@@ -3808,10 +3562,7 @@
   "fight.heal_early": {
     "when": "Says they heal too soon or too often, or burn through their Medpatches at the start.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "how"
-    ],
+    "wants": ["confess", "how"],
     "replies": [
       {
         "say": "Hold it until about half. Above that, most of the patch goes to waste.",
@@ -3849,10 +3600,7 @@
   "fight.classes": {
     "when": "Asks whether there are classes or fixed roles such as tank, healer or medic, or what mix a good squad needs.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "There aren't any classes. What you carry and how you act decides what you are.",
@@ -3890,9 +3638,7 @@
   "fight.flank_how": {
     "when": "Asks how to get round or behind enemies, whether it works, or how to pull their attention.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Go wider than you think, and only while somebody else keeps them busy.",
@@ -3931,10 +3677,7 @@
   "fight.caller": {
     "when": "Tells or asks about a creature that calls for more, or why new ones keep arriving in crowds.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "fact"
-    ],
+    "wants": ["groan", "fact"],
     "replies": [
       {
         "say": "One of the Husks calls them. Kill it or stagger it before it's done, and nobody comes.",
@@ -3973,9 +3716,7 @@
   "fight.sneak": {
     "when": "Asks how to get past enemies unnoticed, or whether and from how far they see and hear you.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Stay low and take your time. Crouched, they spot you from about half as far.",
@@ -4013,10 +3754,7 @@
   "fight.run_away": {
     "when": "Asks whether they can outrun enemies, or says they run out of breath or get caught while running.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "A Husk, yes, even at a brisk walk. Skitterlings you only beat at a sprint, and not for long.",
@@ -4054,10 +3792,7 @@
   "fight.incoming": {
     "when": "Asks how to avoid enemy grenades, artillery rings, traps or barrages, or tells that one got them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "If there's a ring on the ground, leave it. You've about three seconds.",
@@ -4098,10 +3833,7 @@
   "fight.enemy_vehicle": {
     "when": "Asks how to fight an enemy tank, walker or other vehicle, or tells that one is beating them.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Explosives. Grenades, strikes, or a bigger vehicle of your own.",
@@ -4140,9 +3872,7 @@
   "fight.cover_me": {
     "when": "Asks the commander or the squad to cover them or watch their back while they do something.",
     "feel": 0,
-    "wants": [
-      "order"
-    ],
+    "wants": ["order"],
     "replies": [
       {
         "say": "On it. Go in short runs, and say when you're about to move.",
@@ -4180,9 +3910,7 @@
   "fight.stay_close": {
     "when": "Asks the commander or the squad to slow down, wait, stay near or stop running ahead during a mission.",
     "feel": 0,
-    "wants": [
-      "order"
-    ],
+    "wants": ["order"],
     "replies": [
       {
         "say": "Fair. We go at your pace.",
@@ -4220,10 +3948,7 @@
   "fight.contact": {
     "when": "Calls out an enemy or a danger to the squad as it happens.",
     "feel": 0,
-    "wants": [
-      "order",
-      "report"
-    ],
+    "wants": ["order", "report"],
     "replies": [
       {
         "say": "Seen. Nearest first, and nobody stands in the open.",
@@ -4258,9 +3983,7 @@
   "fight.skip_fight": {
     "when": "Asks whether they have to kill everything, or whether to fight a group or pass it by.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Only the job counts. Anything that isn't in the way can keep its life.",
@@ -4297,10 +4020,7 @@
   "fight.head_or_body": {
     "when": "Asks where on the body to shoot ordinary enemies: head, chest or legs.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "Middle of the body. I've never seen a head count for more.",
@@ -4338,9 +4058,7 @@
   "fight.grenade_when": {
     "when": "Asks when to throw grenades, how to throw them well or whether to save them.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Three or more in one place, or one nest. That's worth a grenade every time.",
@@ -4382,10 +4100,7 @@
   "fight.heal_other": {
     "when": "Asks whether they can heal another player, or the whole group, in a mission, or asks for a heal.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "A Medpatch only works on whoever's carrying it. For everybody at once, call Field supplies.",
@@ -4422,9 +4137,7 @@
   "fight.door": {
     "when": "Asks how to enter a room or go through a door when enemies may be inside.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Full magazine, then a look, then in. And don't stop in the doorway.",
@@ -4462,10 +4175,7 @@
   "fight.cover_offer": {
     "when": "Offers to cover the commander or the squad while they do something.",
     "feel": 1,
-    "wants": [
-      "order",
-      "resolve"
-    ],
+    "wants": ["order", "resolve"],
     "replies": [
       {
         "say": "Thanks. Going now, and I'll say when we're clear.",
@@ -4502,9 +4212,7 @@
   "fight.recruits_heal": {
     "when": "Asks how the player's own recruits get healed, or whether recruits use Medpatches by themselves.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They do it themselves, if they carry a Medpatch and get a quiet moment.",

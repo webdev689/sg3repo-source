@@ -1,9 +1,7 @@
 {
   "self.best_soldier": {
     "when": "Asks who the commander's best soldier is, and why.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.best_soldier",
     "replies": [
       {
@@ -46,9 +44,7 @@
   },
   "self.closest": {
     "when": "Asks which of their soldiers the commander is closest to or talks to most.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.closest",
     "replies": [
       {
@@ -88,9 +84,7 @@
   },
   "self.crew_who": {
     "when": "Asks who is in the commander's crew and what they are like.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.crew_who",
     "replies": [
       {
@@ -131,9 +125,7 @@
   },
   "self.crew_newest": {
     "when": "Asks who the newest recruit in the commander's crew is or how they are doing.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.crew_newest",
     "replies": [
       {
@@ -176,9 +168,7 @@
   },
   "self.crew_hurt": {
     "when": "Asks whether anyone in the commander's crew is hurt or recovering.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.crew_hurt",
     "replies": [
       {
@@ -220,9 +210,7 @@
   },
   "self.save_one": {
     "when": "Asks which one person the commander would save if they could only save one.",
-    "wants": [
-      "would"
-    ],
+    "wants": ["would"],
     "by": "self.save_one",
     "replies": [
       {
@@ -265,9 +253,7 @@
   },
   "self.soldier_named": {
     "when": "Asks about one of the commander's soldiers by name.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.soldier_named",
     "replies": [
       {
@@ -307,10 +293,7 @@
   "self.lost_anyone": {
     "when": "Asks whether the commander has lost soldiers.",
     "feel": -1,
-    "wants": [
-      "ever",
-      "you"
-    ],
+    "wants": ["ever", "you"],
     "by": "self.lost_anyone",
     "replies": [
       {
@@ -352,9 +335,7 @@
   "self.lost_first": {
     "when": "Asks who the first soldier the commander lost was.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.lost_first",
     "replies": [
       {
@@ -395,9 +376,7 @@
   "self.lost_how": {
     "when": "Asks how a soldier of the commander's died or what happened to them.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.lost_how",
     "replies": [
       {
@@ -437,9 +416,7 @@
   "self.lost_count": {
     "when": "Asks how many soldiers the commander has lost.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.lost_count",
     "replies": [
       {
@@ -478,9 +455,7 @@
   "self.lost_miss": {
     "when": "Asks whether the commander misses or still thinks about those they lost.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.lost_miss",
     "replies": [
       {
@@ -524,10 +499,7 @@
   "self.lost_cope": {
     "when": "Asks how the commander copes after losing a soldier, or whether it gets easier.",
     "feel": -1,
-    "wants": [
-      "you",
-      "how"
-    ],
+    "wants": ["you", "how"],
     "by": "self.lost_cope",
     "replies": [
       {
@@ -574,9 +546,7 @@
   "self.left_behind": {
     "when": "Asks whether the commander ever left a soldier behind and what that was like.",
     "feel": -1,
-    "wants": [
-      "ever"
-    ],
+    "wants": ["ever"],
     "by": "self.left_behind",
     "replies": [
       {
@@ -617,9 +587,7 @@
   },
   "self.how_long": {
     "when": "Asks how long the commander has been out here.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.how_long",
     "replies": [
       {
@@ -660,9 +628,7 @@
   },
   "self.today": {
     "when": "Asks what the commander flew today and how it went.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.today",
     "replies": [
       {
@@ -703,9 +669,7 @@
   },
   "self.last_mission": {
     "when": "Asks what happened on the commander's last mission.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.last_mission",
     "replies": [
       {
@@ -742,9 +706,7 @@
   },
   "self.with_you": {
     "when": "Asks who the commander had with them on a flight.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.with_you",
     "replies": [
       {
@@ -782,10 +744,7 @@
   },
   "self.first_mission": {
     "when": "Asks about the commander's first mission ever.",
-    "wants": [
-      "you",
-      "tell"
-    ],
+    "wants": ["you", "tell"],
     "by": "self.first_mission",
     "replies": [
       {
@@ -827,10 +786,7 @@
   },
   "self.close_call": {
     "when": "Asks about the closest the commander or their crew came to not making it.",
-    "wants": [
-      "you",
-      "ever"
-    ],
+    "wants": ["you", "ever"],
     "by": "self.close_call",
     "replies": [
       {
@@ -869,10 +825,7 @@
   "self.worst_mission": {
     "when": "Asks about the worst mission the commander had or which flight still bothers them.",
     "feel": -1,
-    "wants": [
-      "you",
-      "ever"
-    ],
+    "wants": ["you", "ever"],
     "by": "self.worst_mission",
     "replies": [
       {
@@ -913,9 +866,7 @@
   "self.best_mission": {
     "when": "Asks about the best mission the commander had.",
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.best_mission",
     "replies": [
       {
@@ -956,9 +907,7 @@
   },
   "self.favorite_planet": {
     "when": "Asks about the commander's favorite planet.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.favorite_planet",
     "replies": [
       {
@@ -998,9 +947,7 @@
   },
   "self.been_there": {
     "when": "Asks whether the commander has been to a certain place.",
-    "wants": [
-      "ever"
-    ],
+    "wants": ["ever"],
     "by": "self.been_there",
     "replies": [
       {
@@ -1042,9 +989,7 @@
   },
   "self.favorite_job": {
     "when": "Asks what kind of mission the commander likes best.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.favorite_job",
     "replies": [
       {
@@ -1082,9 +1027,7 @@
   },
   "self.how_many": {
     "when": "Asks how many missions the commander flew and how many they won.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.how_many",
     "replies": [
       {
@@ -1125,9 +1068,7 @@
   },
   "self.level": {
     "when": "Asks what level or rank the commander is.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.level",
     "replies": [
       {
@@ -1166,9 +1107,7 @@
   "self.rival": {
     "when": "Asks who the commander doesn't get along with and why.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.rival",
     "replies": [
       {
@@ -1210,9 +1149,7 @@
   },
   "self.friend": {
     "when": "Asks who the commander's friends are among the commanders.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.friend",
     "replies": [
       {
@@ -1251,9 +1188,7 @@
   },
   "self.mentor": {
     "when": "Asks who taught the commander or whom they look up to.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.mentor",
     "replies": [
       {
@@ -1297,9 +1232,7 @@
   },
   "self.trainee": {
     "when": "Asks whether the commander teaches or looks after another commander.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.trainee",
     "replies": [
       {
@@ -1342,9 +1275,7 @@
   },
   "self.opinion_of": {
     "when": "Asks what the commander thinks of another named commander.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "by": "self.opinion_of",
     "replies": [
       {
@@ -1387,9 +1318,7 @@
   },
   "self.gossip": {
     "when": "Asks for gossip or news about other commanders.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "by": "self.gossip",
     "replies": [
       {
@@ -1429,10 +1358,7 @@
   },
   "self.us": {
     "when": "Asks what the commander thinks of this player or how the two of them stand.",
-    "wants": [
-      "sure",
-      "think"
-    ],
+    "wants": ["sure", "think"],
     "by": "self.us",
     "replies": [
       {
@@ -1474,10 +1400,7 @@
   },
   "self.us_count": {
     "when": "Asks how many times the two of them flew together.",
-    "wants": [
-      "you",
-      "fact"
-    ],
+    "wants": ["you", "fact"],
     "by": "self.us_count",
     "replies": [
       {
@@ -1519,10 +1442,7 @@
   },
   "self.drop_everything": {
     "when": "Asks whom the commander would drop everything for.",
-    "wants": [
-      "you",
-      "would"
-    ],
+    "wants": ["you", "would"],
     "by": "self.drop_everything",
     "replies": [
       {
@@ -1565,9 +1485,7 @@
   },
   "self.union": {
     "when": "Asks which Union the commander is in and what it is like.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.union",
     "replies": [
       {
@@ -1610,9 +1528,7 @@
   },
   "self.who_are_you": {
     "when": "Asks who the commander is, or to tell about themselves.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.who_are_you",
     "replies": [
       {
@@ -1658,9 +1574,7 @@
   },
   "self.ship_name": {
     "when": "Asks the name of the commander's ship, or about its name.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.ship_name",
     "replies": [
       {
@@ -1702,9 +1616,7 @@
   },
   "self.faction_like": {
     "when": "Asks whether the commander likes their own faction.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.faction_like",
     "replies": [
       {
@@ -1745,9 +1657,7 @@
   },
   "self.faction_which": {
     "when": "Asks which faction the commander belongs to.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.faction_which",
     "replies": [
       {
@@ -1790,9 +1700,7 @@
   },
   "self.doing_now": {
     "when": "Asks where the commander is or whether they are on a mission right now.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.doing_now",
     "replies": [
       {
@@ -1834,9 +1742,7 @@
   },
   "self.plans": {
     "when": "Asks what the commander plans to do next.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.plans",
     "replies": [
       {
@@ -1879,9 +1785,7 @@
   },
   "self.goal": {
     "when": "Asks what the commander is after in the long run.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.goal",
     "replies": [
       {
@@ -1921,9 +1825,7 @@
   },
   "self.title_how": {
     "when": "Asks about the commander's title and how they got it.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.title_how",
     "replies": [
       {
@@ -1966,9 +1868,7 @@
   },
   "self.afraid": {
     "when": "Asks what the commander is afraid of.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.afraid",
     "replies": [
       {
@@ -2013,9 +1913,7 @@
   "self.proud": {
     "when": "Asks what the commander is proud of.",
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.proud",
     "replies": [
       {
@@ -2059,9 +1957,7 @@
   "self.regret": {
     "when": "Asks what the commander regrets or would do differently.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.regret",
     "replies": [
       {
@@ -2106,9 +2002,7 @@
   },
   "self.kind_of_commander": {
     "when": "Asks what kind of commander they are, or how they are as a person.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.kind_of_commander",
     "replies": [
       {
@@ -2151,9 +2045,7 @@
   },
   "self.good_at": {
     "when": "Asks what the commander is good at.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.good_at",
     "replies": [
       {
@@ -2196,9 +2088,7 @@
   },
   "self.favorite_gun": {
     "when": "Asks about the commander's favorite gun or what their soldiers carry.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.favorite_gun",
     "replies": [
       {
@@ -2241,9 +2131,7 @@
   },
   "self.money": {
     "when": "Asks whether the commander is rich or how many Credits they have.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.money",
     "replies": [
       {
@@ -2286,9 +2174,7 @@
   },
   "self.saving_for": {
     "when": "Asks what the commander is saving up for or wants to buy.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.saving_for",
     "replies": [
       {
@@ -2332,9 +2218,7 @@
   },
   "self.off_tonight": {
     "when": "Asks what put the commander in the mood they are in.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.off_tonight",
     "replies": [
       {
@@ -2377,9 +2261,7 @@
   },
   "self.pick_missions": {
     "when": "Asks how the commander chooses where to go or what to fly.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.pick_missions",
     "replies": [
       {
@@ -2423,9 +2305,7 @@
   },
   "self.days_off": {
     "when": "Asks whether the commander gets or takes time off.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "by": "self.days_off",
     "replies": [
       {
@@ -2469,9 +2349,7 @@
   },
   "self.why_fight": {
     "when": "Asks why the commander fights at all or what they fight for.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Because somebody else is already down there, and they're short of people.",
@@ -2528,10 +2406,7 @@
   },
   "self.nerves": {
     "when": "Asks how the commander deals with nerves before or during a mission.",
-    "wants": [
-      "you",
-      "how"
-    ],
+    "wants": ["you", "how"],
     "replies": [
       {
         "say": "I say the first three things we'll do, out loud. Then only the first.",
@@ -2589,10 +2464,7 @@
   "self.free_day": {
     "when": "Asks what the commander would do with a free day, or does for fun.",
     "feel": 1,
-    "wants": [
-      "you",
-      "would"
-    ],
+    "wants": ["you", "would"],
     "replies": [
       {
         "say": "Walk Sol Court end to end and not buy anything.",
@@ -2649,9 +2521,7 @@
   },
   "self.bad_at": {
     "when": "Asks what the commander is bad at, or about their weaknesses and bad habits.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Small talk before a drop. I go straight to the plan.",
@@ -2709,9 +2579,7 @@
   "self.best_part": {
     "when": "Asks what the commander likes best about the life out here.",
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "The minute after the door shuts and nobody has spoken yet.",
@@ -2767,9 +2635,7 @@
   },
   "self.worst_part": {
     "when": "Asks what the commander hates or finds hardest about the life out here.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Hearing it happen and being up here.",
@@ -2825,9 +2691,7 @@
   },
   "self.hated_enemy": {
     "when": "Asks which enemy the commander hates or fears the most.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Flickers. You see the line, and then it's too late to be surprised.",
@@ -2874,10 +2738,7 @@
   },
   "self.quit": {
     "when": "Asks whether the commander ever thinks of quitting or leaving the war.",
-    "wants": [
-      "you",
-      "would"
-    ],
+    "wants": ["you", "would"],
     "replies": [
       {
         "say": "After a bad one, yes. By the next morning I'm reading the board again.",
@@ -2931,10 +2792,7 @@
   },
   "self.war_ends": {
     "when": "Asks what the commander would do once the war is over.",
-    "wants": [
-      "would",
-      "you"
-    ],
+    "wants": ["would", "you"],
     "replies": [
       {
         "say": "Keep the ship, drop the guns, carry something that isn't ammunition.",
@@ -2981,9 +2839,7 @@
   },
   "self.learned": {
     "when": "Asks what the commander has learned out here or what advice they would give.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Leave a minute before you want to.",
@@ -3039,9 +2895,7 @@
   },
   "self.luck": {
     "when": "Asks whether the commander believes in luck or is superstitious.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "I believe in it. I don't plan on it.",
@@ -3091,9 +2945,7 @@
   "self.losing": {
     "when": "Asks how the commander takes losing a mission.",
     "feel": -1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Badly, for about an hour. After that I'm useful again.",
@@ -3141,9 +2993,7 @@
   "self.build": {
     "when": "Asks whether the commander ever built or made something.",
     "feel": 1,
-    "wants": [
-      "ever"
-    ],
+    "wants": ["ever"],
     "replies": [
       {
         "say": "A rack for spare magazines. It leans. We've learned to lean with it.",
@@ -3193,9 +3043,7 @@
   "self.pets_aboard": {
     "when": "Asks whether the commander has any animals aboard.",
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "No animals aboard. My crew asks about once a week.",
@@ -3243,9 +3091,7 @@
   },
   "self.favorite_color": {
     "when": "Asks about the commander's favorite color, number or some small odd favorite.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "The gray a planet goes just before the sun gets round it.",
@@ -3293,10 +3139,7 @@
   "self.crew_life": {
     "when": "Asks for a story about everyday life with the crew, or who the joker or troublemaker is.",
     "feel": 1,
-    "wants": [
-      "you",
-      "tell"
-    ],
+    "wants": ["you", "tell"],
     "replies": [
       {
         "say": "Cards, mostly. The stakes are who cleans the filters.",
@@ -3352,9 +3195,7 @@
   },
   "self.ship_like": {
     "when": "Asks what the commander's ship is like.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Small, loud in the corners, and she starts when I ask.",
@@ -3406,10 +3247,7 @@
   },
   "self.take_soldier": {
     "when": "Offers the commander a soldier, asks for one of theirs, or asks if they would swap crew.",
-    "wants": [
-      "want",
-      "would"
-    ],
+    "wants": ["want", "would"],
     "replies": [
       {
         "say": "No. Ask nicely and it's still no.",

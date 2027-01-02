@@ -1,12 +1,8 @@
 {
   "plan.choose": {
     "when": "Asks which of two ways to take.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["should"],
     "by": "plan.choose",
     "replies": [
       {
@@ -59,13 +55,8 @@
   },
   "plan.go_with": {
     "when": "Settles on one of the things they were choosing between.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "agree"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "agree"],
     "by": "plan.pick",
     "replies": [
       {
@@ -108,12 +99,8 @@
   },
   "plan.split_jobs": {
     "when": "Says what each of the two does.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.roles",
     "replies": [
       {
@@ -155,12 +142,8 @@
   },
   "plan.swap_jobs": {
     "when": "Wants the two to trade what they do.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.swap",
     "replies": [
       {
@@ -203,12 +186,8 @@
   },
   "plan.who_does": {
     "when": "Asks which of the two should do some job.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["should"],
     "by": "plan.who_does",
     "replies": [
       {
@@ -248,12 +227,8 @@
   },
   "plan.who_order": {
     "when": "Says in which order people go.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.order",
     "replies": [
       {
@@ -295,12 +270,8 @@
   },
   "plan.steps": {
     "when": "Says what they do first and what after that.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.steps",
     "replies": [
       {
@@ -342,13 +313,8 @@
   },
   "plan.scrap": {
     "when": "Throws out what they planned.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "refuse"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "refuse"],
     "by": "plan.scrap",
     "replies": [
       {
@@ -393,13 +359,8 @@
   },
   "plan.keep_rest": {
     "when": "Changes one thing and wants the rest to stay.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "fix"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "fix"],
     "by": "plan.keep",
     "replies": [
       {
@@ -445,12 +406,8 @@
   },
   "plan.share_out": {
     "when": "Shares numbers of something out between people or places.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.share",
     "replies": [
       {
@@ -492,12 +449,8 @@
   },
   "plan.left_over": {
     "when": "Asks how many are left, or what a split leaves.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["plan"],
+    "wants": ["fact"],
     "by": "plan.share",
     "replies": [
       {
@@ -542,12 +495,8 @@
   },
   "plan.if_then": {
     "when": "Agrees what they do if something happens.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.if",
     "replies": [
       {
@@ -590,13 +539,8 @@
   },
   "plan.what_if": {
     "when": "Asks what they do if something goes wrong.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "how",
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["how", "should"],
     "by": "plan.what_if",
     "replies": [
       {
@@ -638,13 +582,8 @@
   },
   "plan.set_when": {
     "when": "Says on which day or at what time they play.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "come",
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["come", "order"],
     "by": "plan.when",
     "replies": [
       {
@@ -690,12 +629,8 @@
   },
   "plan.ask_when": {
     "when": "Asks when they said they would play.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["plan"],
+    "wants": ["heard"],
     "by": "plan.when",
     "replies": [
       {
@@ -739,12 +674,8 @@
   },
   "plan.my_job_again": {
     "when": "Asks what the player themselves has to do.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["plan"],
+    "wants": ["heard"],
     "by": "plan.job",
     "replies": [
       {
@@ -787,13 +718,8 @@
   },
   "plan.your_job_again": {
     "when": "Asks what the commander has to do.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "heard",
-      "you"
-    ],
+    "after": ["plan"],
+    "wants": ["heard", "you"],
     "by": "plan.job",
     "replies": [
       {
@@ -836,12 +762,8 @@
   },
   "plan.who_first": {
     "when": "Asks who goes first or who leads.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["should"],
     "by": "plan.first",
     "replies": [
       {
@@ -891,12 +813,8 @@
   },
   "plan.say_back": {
     "when": "Wants the whole plan said back.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["plan"],
+    "wants": ["heard"],
     "by": "plan.recap",
     "replies": [
       {
@@ -942,13 +860,8 @@
   },
   "plan.ready": {
     "when": "Asks whether the commander is ready to go.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "sure"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "sure"],
     "by": "plan.ready",
     "replies": [
       {
@@ -995,12 +908,8 @@
   },
   "plan.good_idea": {
     "when": "Asks what the commander thinks of the plan.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "think"
-    ],
+    "after": ["plan"],
+    "wants": ["think"],
     "by": "plan.good_idea",
     "replies": [
       {
@@ -1045,12 +954,8 @@
   },
   "plan.where_stand": {
     "when": "Asks where they should stand or go.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["should"],
     "by": "plan.where",
     "replies": [
       {
@@ -1093,12 +998,8 @@
   },
   "plan.bring": {
     "when": "Asks what the commander brings along.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "you"
-    ],
+    "after": ["plan"],
+    "wants": ["you"],
     "by": "plan.bring",
     "replies": [
       {
@@ -1141,13 +1042,8 @@
   },
   "plan.can_you": {
     "when": "Asks whether the commander can manage their part.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "sure"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "sure"],
     "by": "plan.can_you",
     "replies": [
       {
@@ -1194,12 +1090,8 @@
   },
   "plan.rule": {
     "when": "Says what nobody is to do, or how long something may take.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order"
-    ],
+    "after": ["plan"],
+    "wants": ["order"],
     "by": "plan.rule",
     "replies": [
       {
@@ -1242,13 +1134,8 @@
   },
   "plan.you_decide": {
     "when": "Leaves the decision to the commander.",
-    "after": [
-      "plan"
-    ],
-    "wants": [
-      "order",
-      "should"
-    ],
+    "after": ["plan"],
+    "wants": ["order", "should"],
     "by": "plan.choose",
     "replies": [
       {
@@ -1294,13 +1181,9 @@
   },
   "plan.somebody_out": {
     "when": "Says that somebody of the plan cannot come.",
-    "after": [
-      "plan"
-    ],
+    "after": ["plan"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "by": "plan.away",
     "replies": [
       {
@@ -1346,13 +1229,9 @@
   },
   "plan.call_off": {
     "when": "Breaks off in the middle and wants out.",
-    "after": [
-      "plan"
-    ],
+    "after": ["plan"],
     "feel": -1,
-    "wants": [
-      "order"
-    ],
+    "wants": ["order"],
     "by": "plan.leave",
     "replies": [
       {

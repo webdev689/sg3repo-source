@@ -1,13 +1,8 @@
 {
   "recall.when": {
     "when": "Asks which day or what time they said something is.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.when",
     "replies": [
       {
@@ -45,13 +40,8 @@
   },
   "recall.number": {
     "when": "Asks how many, how much, how old or how long they said.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.number",
     "replies": [
       {
@@ -85,13 +75,8 @@
   },
   "recall.name": {
     "when": "Asks what somebody or something was called, or who it was they spoke of.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.name",
     "replies": [
       {
@@ -122,14 +107,8 @@
   },
   "recall.who_is": {
     "when": "Asks the commander to say who somebody they named is.",
-    "after": [
-      "recall",
-      "people",
-      "family"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "people", "family"],
+    "wants": ["heard"],
     "by": "recall.who_is",
     "replies": [
       {
@@ -158,13 +137,8 @@
   },
   "recall.where": {
     "when": "Asks where they said something or somebody is, or where they are going.",
-    "after": [
-      "recall",
-      "home"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "home"],
+    "wants": ["heard"],
     "by": "recall.where",
     "replies": [
       {
@@ -195,13 +169,8 @@
   },
   "recall.what": {
     "when": "Asks for some other thing they told earlier: what they lost, gave, forgot, broke or wanted.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.what",
     "replies": [
       {
@@ -232,13 +201,8 @@
   },
   "recall.list": {
     "when": "Asks for the things they listed.",
-    "after": [
-      "recall",
-      "home"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "home"],
+    "wants": ["heard"],
     "by": "recall.list",
     "replies": [
       {
@@ -269,13 +233,8 @@
   },
   "recall.which": {
     "when": "Asks which one of several they picked, or which was the bigger, cheaper or first.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.which",
     "replies": [
       {
@@ -306,13 +265,8 @@
   },
   "recall.did_i_say": {
     "when": "Asks whether they have told something yet.",
-    "after": [
-      "recall",
-      "tales"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "tales"],
+    "wants": ["heard"],
     "by": "recall.did_i_say",
     "replies": [
       "Not that I have. Go on.",
@@ -343,13 +297,8 @@
   },
   "recall.listening": {
     "when": "Checks that the commander is listening, or has got what was just said.",
-    "after": [
-      "recall",
-      "tales"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "tales"],
+    "wants": ["heard"],
     "by": "recall.listening",
     "replies": [
       "I was. Ask me something.",
@@ -375,14 +324,8 @@
   },
   "recall.where_were_we": {
     "when": "Comes back after a break and asks where the talk had got to.",
-    "after": [
-      "bye",
-      "recall"
-    ],
-    "wants": [
-      "heard",
-      "back"
-    ],
+    "after": ["bye", "recall"],
+    "wants": ["heard", "back"],
     "by": "recall.where_were_we",
     "replies": [
       "You had the floor. Pick any end and pull.",
@@ -413,12 +356,8 @@
   },
   "recall.first": {
     "when": "Asks what was said first or last, or how it was before they changed it.",
-    "after": [
-      "recall"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall"],
+    "wants": ["heard"],
     "by": "recall.first",
     "replies": [
       "The start of this is a blur. Tell me and we compare.",
@@ -449,13 +388,8 @@
   },
   "recall.pretend": {
     "when": "Asks what they made out they were, or which of their claims was true.",
-    "after": [
-      "play",
-      "recall"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["play", "recall"],
+    "wants": ["heard"],
     "by": "recall.pretend",
     "replies": [
       {
@@ -486,14 +420,8 @@
   },
   "recall.mine": {
     "when": "Asks what the commander said earlier.",
-    "after": [
-      "recall",
-      "short",
-      "self"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short", "self"],
+    "wants": ["heard"],
     "by": "recall.mine",
     "replies": [
       "I would only be quoting myself badly.",
@@ -524,14 +452,8 @@
   },
   "recall.same": {
     "when": "Asks whether the commander's answer is the one they gave before.",
-    "after": [
-      "self",
-      "recall"
-    ],
-    "wants": [
-      "blame",
-      "heard"
-    ],
+    "after": ["self", "recall"],
+    "wants": ["blame", "heard"],
     "by": "recall.same",
     "replies": [
       "I would have to check. I may have changed my mind.",
@@ -557,13 +479,8 @@
   },
   "recall.why": {
     "when": "Asks for the reason they gave for something.",
-    "after": [
-      "recall",
-      "short"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall", "short"],
+    "wants": ["heard"],
     "by": "recall.why",
     "replies": [
       {
@@ -591,12 +508,8 @@
   },
   "recall.say_back": {
     "when": "Tells the commander to repeat what was agreed or told, to check it.",
-    "after": [
-      "recall"
-    ],
-    "wants": [
-      "heard"
-    ],
+    "after": ["recall"],
+    "wants": ["heard"],
     "by": "recall.say_back",
     "replies": [
       {

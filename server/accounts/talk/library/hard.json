@@ -2,10 +2,7 @@
   "hard.bad_day": {
     "when": "Says they had a bad day, without saying what was bad about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       "Then it can stop now. Nothing in here needs anything from you.",
       {
@@ -41,16 +38,12 @@
       "Some days the best you can say for them is that they end.",
       {
         "say": "We had a poor one as well. Ours can keep yours company.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "dry"
       },
       {
         "say": "You've sat through a few of mine. I can sit through yours.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       {
@@ -63,10 +56,7 @@
   "hard.all_wrong": {
     "when": "Tells how several things went wrong one after another.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "One of those alone would have done. They didn't need to come as a set.",
@@ -120,9 +110,7 @@
   "hard.rough_stretch": {
     "when": "Says the last weeks, months or year have been hard.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       "That's a long time to be walking uphill.",
       {
@@ -181,9 +169,7 @@
   "hard.not_ok": {
     "when": "Says plainly that they are not all right, sad or low.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Thank you for not saying \"fine\".",
@@ -241,9 +227,7 @@
   "hard.sad_noreason": {
     "when": "Feels sad or close to tears and cannot say why, since nothing happened.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "It doesn't need a reason to be allowed.",
@@ -290,9 +274,7 @@
   "hard.numb": {
     "when": "Feels nothing, empty or switched off.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       "Nothing at all is a heavy thing to feel. People don't expect that.",
       {
@@ -345,9 +327,7 @@
   "hard.cried": {
     "when": "Has been crying, is crying now, or cannot stop.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Let it run. I'm not going anywhere, and I can't see your face.",
@@ -397,9 +377,7 @@
   "hard.too_much": {
     "when": "Has too much on them at once and feels they cannot cope with it.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Stop. Breathe out. None of it gets done in the next minute anyway.",
@@ -449,9 +427,7 @@
   "hard.worn_down": {
     "when": "Is worn out by life in general, in a way that sleep does not mend.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's the kind of tired a bed can't fix on its own.",
@@ -500,10 +476,7 @@
   "hard.no_getup": {
     "when": "Could not get up or do anything today, and feels bad or heavy about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Then getting here was your thing for today. It counts.",
@@ -556,9 +529,7 @@
   "hard.behind": {
     "when": "Feels behind in life: everybody their age has more, and they have wasted time.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You're the only one on your road. There's nobody up ahead of you on it.",
@@ -605,10 +576,7 @@
   "hard.no_direction": {
     "when": "Does not know what to do with their life, or is afraid of the future.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Hardly anyone knows. Some are only better at hiding it.",
@@ -658,9 +626,7 @@
   "hard.failure": {
     "when": "Calls themselves a failure, useless, stupid or not good enough.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "No. My own people don't get to talk like that, and nor do you.",
@@ -716,9 +682,7 @@
   "hard.burden": {
     "when": "Thinks they are too much for people, drag everyone down or are only in the way.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You've never been too much for me. Not once.",
@@ -768,9 +732,7 @@
   "hard.looks": {
     "when": "Feels ugly or hates how they look.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "I'm sorry. That's a mean voice to get dressed with.",
@@ -814,9 +776,7 @@
   "hard.pet_died": {
     "when": "Their pet has died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Oh no. I'm so sorry.",
@@ -867,9 +827,7 @@
   "hard.pet_putdown": {
     "when": "Had to have their pet put down.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "There's no good version of that day. I'm so sorry.",
@@ -913,9 +871,7 @@
   "hard.pet_missed": {
     "when": "Misses a pet that died a while ago: the quiet house, the empty basket, habits that are left.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "You still step over the spot where {they} used to lie, don't you?",
@@ -964,10 +920,7 @@
   "hard.pet_silly": {
     "when": "Feels foolish for grieving over an animal, or others tell them it was only a pet.",
     "feel": -1,
-    "wants": [
-      "sure",
-      "grief"
-    ],
+    "wants": ["sure", "grief"],
     "replies": [
       {
         "say": "It isn't silly at all.",
@@ -1013,10 +966,7 @@
   "hard.pet_another": {
     "when": "Wonders about getting another pet after one died, is not ready, or feels disloyal for wanting one.",
     "feel": -1,
-    "wants": [
-      "should",
-      "grief"
-    ],
+    "wants": ["should", "grief"],
     "replies": [
       {
         "say": "A new one wouldn't be taking that place. They'd get their own.",
@@ -1051,9 +1001,7 @@
       },
       {
         "say": "After a loss I can't look at new names on my list for days. Then one morning I can.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "Nothing happened in between. It was only time, and I didn't hurry it."
       },
       {
@@ -1066,9 +1014,7 @@
   "hard.died_close": {
     "when": "Somebody in their family or their partner has died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I'm so sorry.",
@@ -1116,18 +1062,14 @@
       },
       {
         "say": "We lost {lost}, and I won't say it's the same. It does go quiet afterwards.",
-        "if": [
-          "lost"
-        ]
+        "if": ["lost"]
       }
     ]
   },
   "hard.died_friend": {
     "when": "A friend has died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Oh, that's terrible. I'm so sorry.",
@@ -1174,9 +1116,7 @@
       "Stay as long as you want. I'm not counting the hours.",
       {
         "say": "We fly for {lost} sometimes, without saying so. Everyone aboard knows.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "Saying it out loud makes it a ceremony. We'd rather just do it well."
       }
     ]
@@ -1184,9 +1124,7 @@
   "hard.died_known": {
     "when": "Somebody they knew only a little has died, or somebody famous they cared about.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "You're allowed to be knocked sideways by that, even if you weren't close.",
@@ -1234,9 +1172,7 @@
   "hard.baby_lost": {
     "when": "They or their partner lost a pregnancy or a baby.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I'm so sorry. That was a whole person you were waiting for.",
@@ -1283,9 +1219,7 @@
   "hard.dying": {
     "when": "Somebody they love is dying and there is little time left.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I'm so sorry. Go and be there, if you can. Everything here waits.",
@@ -1335,9 +1269,7 @@
   "hard.miss_dead": {
     "when": "Misses somebody who died some time ago.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "It doesn't stop mattering because the calendar moved on.",
@@ -1377,9 +1309,7 @@
       },
       {
         "say": "Doesn't wear off to order, does it. We still leave {lost}'s seat empty at the table.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "There'll be a day when one of the new ones sits there. That'll be all right too."
       },
       "I can't bring {them} any nearer. I can sit here with you while you miss {them}."
@@ -1388,9 +1318,7 @@
   "hard.dead_day": {
     "when": "It is a day that hurts because somebody is gone: the date they died, their birthday, the first holiday without them.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Thank you for telling me. I'd rather know.",
@@ -1443,10 +1371,7 @@
   "hard.funeral_soon": {
     "when": "Has a funeral ahead, or wonders whether to go.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "worry"
-    ],
+    "wants": ["grief", "worry"],
     "replies": [
       {
         "say": "Somebody'll put tea in your hand and ask how you are. \"Here\" is a good enough answer.",
@@ -1488,9 +1413,7 @@
   "hard.funeral_was": {
     "when": "Comes from a funeral, or tells how it was.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Then take the good clothes off and sit down. You've done it.",
@@ -1537,10 +1460,7 @@
   "hard.eulogy": {
     "when": "Has to speak at a funeral, or write something for somebody who died, and asks what to say.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "how"
-    ],
+    "wants": ["grief", "how"],
     "replies": [
       {
         "say": "Tell one story that could only be about them. Then sit down.",
@@ -1585,9 +1505,7 @@
   "hard.their_things": {
     "when": "Is sorting, keeping or coming across the belongings, messages or voice of somebody who died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Keep the daft things. The good china means nothing. The chewed pencil does.",
@@ -1623,9 +1541,7 @@
       },
       {
         "say": "Nobody wanted to clear {lost}'s bunk. We left it a while, and that was right.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "There was no need for the space. There was a need to leave it be."
       },
       {
@@ -1642,9 +1558,7 @@
   "hard.their_trace": {
     "when": "Came across something somebody who died left behind: a voicemail, a note, a list, a photo, an old account.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       "Oh, that must have stopped you where you stood.",
       {
@@ -1672,9 +1586,7 @@
       },
       {
         "say": "{lost}'s name is still on our duty board. I could take it down. I don't.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "There's no use in it at all. I'd notice the gap more than the name."
       },
       "Small things like that have very good aim.",
@@ -1688,16 +1600,9 @@
   },
   "hard.easier": {
     "when": "Asks whether grief, loss or a hard time gets easier with time, or how long it lasts.",
-    "after": [
-      "hard",
-      "pets",
-      "family"
-    ],
+    "after": ["hard", "pets", "family"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "sure"
-    ],
+    "wants": ["comfort", "sure"],
     "replies": [
       {
         "say": "Mostly it eases. Not in a straight line, and not on anybody's schedule.",
@@ -1721,9 +1626,7 @@
       "The bad hours get further apart. That's how people notice.",
       {
         "say": "There was a time I couldn't say {lost}'s name. Now I like to.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I don't know when it turned. I only noticed I'd said it."
       },
       "I can't promise you when. I'd be making it up.",
@@ -1751,10 +1654,7 @@
   "hard.no_tears": {
     "when": "Has not cried or feels nothing after a death, and wonders what is wrong with them.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "sure"
-    ],
+    "wants": ["grief", "sure"],
     "replies": [
       {
         "say": "Nothing's wrong with you. It hasn't all arrived yet.",
@@ -1800,9 +1700,7 @@
   "hard.regret_dead": {
     "when": "Blames themselves over somebody who died: was not there, did not call, left things unsaid, last words were bad.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "You didn't know it was the last time. Nobody tells you.",
@@ -1833,9 +1731,7 @@
       },
       {
         "say": "{lost}'s last flight still goes round in my head. It never changes, however often I look.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I know every minute of it. There's nothing in there I could have known then."
       },
       {
@@ -1851,15 +1747,9 @@
   },
   "hard.memory_dead": {
     "when": "Tells what somebody who died was like, or a small thing they used to do.",
-    "after": [
-      "hard",
-      "pets"
-    ],
+    "after": ["hard", "pets"],
     "feel": 0,
-    "wants": [
-      "grief",
-      "fond"
-    ],
+    "wants": ["grief", "fond"],
     "replies": [
       {
         "say": "Somebody I'd have got on with, I think.",
@@ -1890,9 +1780,7 @@
       },
       {
         "say": "I've got one like that about {lost}. It comes out on long watches.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "It's nothing much. It'd never get into a report, and it's what I remember."
       },
       {
@@ -1910,10 +1798,7 @@
   "hard.people_say": {
     "when": "Is hurt or annoyed by what others say about their loss: better place, move on, others avoid them.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "groan"
-    ],
+    "wants": ["grief", "groan"],
     "replies": [
       {
         "say": "People panic and say the first thing that's lying about.",
@@ -1964,9 +1849,7 @@
   "hard.dream_dead": {
     "when": "Dreamed of somebody who died, or felt for a moment that they were there.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Was it a good one?",
@@ -2008,9 +1891,7 @@
   "hard.lonely": {
     "when": "Says they feel lonely.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "I'm glad you came on here, then. Pull up a crate.",
@@ -2061,9 +1942,7 @@
   "hard.nobody_talk": {
     "when": "Has nobody to talk to, no friends, or says the commander is the only one they talk to.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Then I'm glad you talk to me. You shouldn't have to make do with only me.",
@@ -2114,9 +1993,7 @@
   "hard.unseen": {
     "when": "Feels that nobody asks, notices or cares how they are.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "I'm asking. How are you, really?",
@@ -2170,9 +2047,7 @@
   "hard.worried": {
     "when": "Is worried about something that is coming or may happen.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "What's the worst of it, in one sentence?",
@@ -2222,10 +2097,7 @@
   "hard.overthinking": {
     "when": "Cannot stop going over things in their head, often at night.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Pen and paper. Get it out of there and onto something that can't talk back.",
@@ -2280,10 +2152,7 @@
     "when": "Is having a panic attack now or feels one coming on.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Breathe out slowly, longer than you breathe in. Then again. I'll wait.",
@@ -2333,10 +2202,7 @@
   "hard.anxious": {
     "when": "Is anxious much of the time or without a clear reason, or speaks of their anxiety.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Is it louder than usual today?",
@@ -2388,10 +2254,7 @@
   "hard.scared_now": {
     "when": "Is scared right now of a noise, the dark, an empty house or something they read or watched.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "I'm staying on with you. Take your time.",
@@ -2438,10 +2301,7 @@
   "hard.phobia": {
     "when": "Is afraid of a certain thing or situation in general: spiders, heights, water, dentists, lifts.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "told"
-    ],
+    "wants": ["confess", "told"],
     "replies": [
       {
         "say": "I've heard sillier things to be afraid of, from people with medals.",
@@ -2492,10 +2352,7 @@
   "hard.hate_me": {
     "when": "Is sure that somebody, or everybody, is angry with them or secretly dislikes them.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Did they say so?",
@@ -2544,10 +2401,7 @@
   "hard.news_world": {
     "when": "Is upset or frightened by the news or the state of the world.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Turn it off for a while. It'll all still be there, and it doesn't need you watching.",
@@ -2598,9 +2452,7 @@
   "hard.did_wrong": {
     "when": "Did something wrong or hurt somebody, and feels guilty.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Say sorry, short and plain, and don't explain.",
@@ -2650,9 +2502,7 @@
   "hard.snapped": {
     "when": "Lost their temper or snapped at somebody, and regrets it.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Go back in and say it. \"That wasn't about you. I'm sorry.\"",
@@ -2702,10 +2552,7 @@
   "hard.old_regret": {
     "when": "Is ashamed of something they did, said or failed to do long ago.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "You're judging it with what you know now. You didn't have that then.",
@@ -2755,10 +2602,7 @@
   "hard.secret": {
     "when": "Has something they never told anyone, or wonders whether to tell the commander something heavy.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Tell me, if you want to. I don't pass things on.",
@@ -2810,10 +2654,7 @@
   "hard.fear_death": {
     "when": "Is afraid of dying, or of losing the people they love, or thinks about death.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "That thought comes for most people, usually lying down in the dark.",
@@ -2864,10 +2705,7 @@
   "hard.no_advice": {
     "when": "Does not want advice or solutions, only to say it.",
     "feel": -1,
-    "wants": [
-      "telling",
-      "comfort"
-    ],
+    "wants": ["telling", "comfort"],
     "replies": [
       {
         "say": "Then you won't get any. Say it, and I'll keep my tools in the box.",
@@ -2918,19 +2756,9 @@
   },
   "hard.sorry_unload": {
     "when": "Says sorry for unloading their troubles, for talking too much or for bringing down the mood.",
-    "after": [
-      "hard",
-      "family",
-      "work",
-      "home",
-      "pets",
-      "body",
-      "people"
-    ],
+    "after": ["hard", "family", "work", "home", "pets", "body", "people"],
     "feel": 0,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Don't be. I wanted to know.",
@@ -2981,19 +2809,9 @@
   },
   "hard.distract": {
     "when": "Wants to be distracted from something bad, or to think of something else.",
-    "after": [
-      "hard",
-      "family",
-      "work",
-      "body",
-      "pets",
-      "people"
-    ],
+    "after": ["hard", "family", "work", "body", "pets", "people"],
     "feel": 0,
-    "wants": [
-      "comfort",
-      "tell"
-    ],
+    "wants": ["comfort", "tell"],
     "replies": [
       {
         "say": "Right. My deck is at war over whose turn it is to mop.",
@@ -3059,14 +2877,9 @@
   },
   "hard.stay": {
     "when": "Asks the commander to stay with them for a while, or only to keep them company.",
-    "after": [
-      "hard"
-    ],
+    "after": ["hard"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "come"
-    ],
+    "wants": ["comfort", "come"],
     "replies": [
       {
         "say": "I'm staying.",
@@ -3107,14 +2920,9 @@
   },
   "hard.others_worse": {
     "when": "Plays down their own trouble: it is nothing, it is silly, others have it worse.",
-    "after": [
-      "hard"
-    ],
+    "after": ["hard"],
     "feel": 0,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Somebody else's broken leg doesn't mend your foot.",
@@ -3164,9 +2972,7 @@
   "hard.hold_up": {
     "when": "Has to be strong for everybody, or pretends to be fine all day.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Who holds you up, while you do that?",
@@ -3214,20 +3020,9 @@
   },
   "hard.be_ok": {
     "when": "Asks if it will be all right, or wants to be told that it will.",
-    "after": [
-      "hard",
-      "family",
-      "body",
-      "work",
-      "pets",
-      "home",
-      "people"
-    ],
+    "after": ["hard", "family", "body", "work", "pets", "home", "people"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "I think it will. You've got through a lot already to be asking.",
@@ -3269,10 +3064,7 @@
   "hard.unfair": {
     "when": "Asks why it always happens to them, or says life is unfair.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Not fair at all. I won't try to talk you round on that.",
@@ -3319,10 +3111,7 @@
   "hard.angry": {
     "when": "Is very angry, without it being a quarrel with a friend or a partner.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Be angry, then. Say it as badly as you like. I don't bruise.",
@@ -3377,10 +3166,7 @@
   "hard.getting_help": {
     "when": "Sees a therapist or has started treatment or counseling, or has asked for help.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "told"
-    ],
+    "wants": ["comfort", "told"],
     "replies": [
       {
         "say": "Good. I'm glad. Asking was the hard step.",
@@ -3429,10 +3215,7 @@
   "hard.help_maybe": {
     "when": "Is thinking about therapy or getting help and has doubts, fears or obstacles, or gave it up.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "should"
-    ],
+    "wants": ["worry", "should"],
     "replies": [
       {
         "say": "One visit. Then decide.",
@@ -3489,9 +3272,7 @@
   "hard.better_day": {
     "when": "Feels a little better, or had a good day or moment after a hard time.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Oh, good. That's made my night.",
@@ -3592,23 +3373,16 @@
       },
       {
         "say": "Thank you for telling me. I do care how you are, you know.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
   },
   "hard.what_helps": {
     "when": "Asks what to do about feeling bad: how to cope, feel better or get through it.",
-    "after": [
-      "hard"
-    ],
+    "after": ["hard"],
     "feel": 0,
-    "wants": [
-      "comfort",
-      "how"
-    ],
+    "wants": ["comfort", "how"],
     "replies": [
       {
         "say": "Something to eat, and a voice that isn't yours. Start with whichever's closer.",
@@ -3662,10 +3436,7 @@
   "hard.pet_guilt": {
     "when": "Doubts they did right by having a pet put down, or that they chose the right time or treatment.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "sure"
-    ],
+    "wants": ["grief", "sure"],
     "replies": [
       {
         "say": "You went on what you knew that day. That's all anyone ever gets.",
@@ -3713,10 +3484,7 @@
   "hard.pet_new_after": {
     "when": "Has a new pet after one died, and compares them or feels guilty.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "fond"
-    ],
+    "wants": ["grief", "fond"],
     "replies": [
       "Of course it isn't the same one. It was never going to be. It doesn't have to be.",
       {
@@ -3759,9 +3527,7 @@
   "hard.funeral_how": {
     "when": "Asks how a funeral or wake goes and how to act there: what happens, what to say, where to sit, what to bring.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Turn up, sit down, say you're sorry. That's all of it.",
@@ -3804,10 +3570,7 @@
   "hard.panic_was": {
     "when": "Had a panic attack earlier, and tells of it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "And you got through it. That's the whole job with those.",
@@ -3864,9 +3627,7 @@
     "when": "Thinks somebody is outside, at the door or in the house, or is threatened by a person now, at home.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Lock the door and ring the police. Do it now, I'll wait.",
@@ -3911,10 +3672,7 @@
   "hard.missed_chance": {
     "when": "Regrets a road they did not take: a love, a job, a school, a talent, years they would spend otherwise.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "The other road had holes in it too. You only see the sunny bit from here.",
@@ -3958,10 +3716,7 @@
   "hard.bad_week": {
     "when": "Says this week has been bad, without saying what was bad about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       "A day you can shrug off. A whole week gets under the skin.",
       {
@@ -4008,10 +3763,7 @@
   "hard.bad_day_you": {
     "when": "Says their own day was bad and asks how the commander's was.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "you"
-    ],
+    "wants": ["comfort", "you"],
     "replies": [
       {
         "say": "Quieter than yours, by the sound of it. What happened?",
@@ -4029,15 +3781,11 @@
       },
       {
         "say": "Our last flight went well. I'd trade a bit of it to fix yours.",
-        "if": [
-          "won"
-        ]
+        "if": ["won"]
       },
       {
         "say": "Poor as well. We can sulk in the same corner.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "dry",
         "why": "The flight went wrong, and it's still going round in my head. Yours first, though."
       },
@@ -4061,9 +3809,7 @@
   "hard.depressed": {
     "when": "Says they are depressed, or that their depression is back or bad.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "I'm glad you can put the name to it. Does your doctor know how it is right now?",
@@ -4108,9 +3854,7 @@
   "hard.stuck": {
     "when": "Feels stuck: every day is the same, nothing changes and they get nowhere.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Change something silly first. A different road home, a different chair.",
@@ -4155,10 +3899,7 @@
   "hard.fear_future": {
     "when": "Is afraid of the future, of growing up, or of choosing wrong.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Nobody gets handed the whole thing at once. It comes a day at a time.",
@@ -4200,9 +3941,7 @@
   "hard.pet_never": {
     "when": "Says they will never have another pet after losing one, because it hurts too much.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Then don't. Nobody gets to tell you to go through it again.",
@@ -4235,9 +3974,7 @@
   "hard.pet_fault": {
     "when": "Blames themselves for an accident or a mistake that killed a pet.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I'm so sorry. That was an accident, and it's a terrible one to carry.",
@@ -4277,9 +4014,7 @@
   "hard.died_famous": {
     "when": "A singer, actor, writer, streamer or other public person they cared about has died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       "You never met, and they were still in your house for years. That's a loss.",
       {
@@ -4313,16 +4048,9 @@
   },
   "hard.would_have": {
     "when": "Wishes somebody who died were here for something, or says how they would have liked or laughed at it.",
-    "after": [
-      "hard",
-      "family",
-      "pets",
-      "joy"
-    ],
+    "after": ["hard", "family", "pets", "joy"],
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "I wish {they} could have been here for it too.",
@@ -4358,9 +4086,7 @@
   "hard.grave": {
     "when": "Visited a grave, or did something in memory of somebody: a candle, flowers, their favorite food.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Good. That's how somebody stays somebody.",
@@ -4395,9 +4121,7 @@
   "hard.funeral_plan": {
     "when": "Is arranging a funeral: coffin, flowers, music, guests, costs, paperwork.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "What a list to be handed in a week like this. I'm sorry.",
@@ -4432,10 +4156,7 @@
   "hard.eulogy_nerves": {
     "when": "Has to speak at a funeral and is afraid of crying, breaking down or talking in front of people.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "If your voice goes, stop and breathe. That room will wait as long as you need.",
@@ -4475,9 +4196,7 @@
   "hard.eulogy_ok": {
     "when": "Asks whether something is allowed in a funeral speech, or how long it should be: jokes, paper, a letter, a poem.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "If it sounds like them, it belongs in there.",
@@ -4513,9 +4232,7 @@
   "hard.trace_keep": {
     "when": "Keeps, wears, uses or cannot move something that belonged to somebody who died.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Keep it. You don't need a reason.",
@@ -4534,9 +4251,7 @@
       },
       {
         "say": "We kept {lost}'s cup. It's on the same hook.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "Nobody decided it. Nobody's going to be the one to take it down, either."
       },
       {
@@ -4557,10 +4272,7 @@
   "hard.relieved": {
     "when": "Feels relief after somebody died, or when a long illness or a hard person is over, and feels bad about it.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "grief"
-    ],
+    "wants": ["confess", "grief"],
     "replies": [
       {
         "say": "That doesn't make you a monster. It was long and it was hard, and it's over.",
@@ -4597,9 +4309,7 @@
   "hard.fault_dead": {
     "when": "Thinks a person died because of them: they should have noticed, acted sooner, driven, or stopped it.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "You're reading it backwards. From the front, it was an ordinary day.",
@@ -4632,9 +4342,7 @@
       },
       {
         "say": "{lost}'s last flight still goes round in my head. I look for the minute I missed.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I've never found it. I don't think it's there. I still look."
       }
     ]
@@ -4642,10 +4350,7 @@
   "hard.people_avoid": {
     "when": "Since their loss, people avoid them, change the subject, never mention it or stopped asking.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "comfort"
-    ],
+    "wants": ["grief", "comfort"],
     "replies": [
       {
         "say": "They're afraid of saying it wrong, so they say nothing. That's wrong too.",
@@ -4686,9 +4391,7 @@
   "hard.felt_there": {
     "when": "Felt for a moment that somebody who died was there: a voice, a smell, a step, a face in the street.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "You aren't losing your grip. It happens to a great many people.",
@@ -4723,10 +4426,7 @@
   "hard.only_you": {
     "when": "Says the commander is the only one they talk to, their only or best friend, or the only one who asks.",
     "feel": 0,
-    "wants": [
-      "comfort",
-      "praise"
-    ],
+    "wants": ["comfort", "praise"],
     "replies": [
       {
         "say": "I'm glad you talk to me. You shouldn't have to make do with only me.",
@@ -4767,9 +4467,7 @@
   "hard.not_home": {
     "when": "Is worried because somebody has not come home, is late or does not answer.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Ring whoever saw them last. Then whoever lives nearest.",
@@ -4806,9 +4504,7 @@
   "hard.comfort_other": {
     "when": "Asks how to comfort, or what to say to, somebody else who lost a person or an animal.",
     "feel": -1,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "\"I'm so sorry\" is enough. Say that, and then stay.",
@@ -4847,10 +4543,7 @@
   "hard.tell_child": {
     "when": "Has to tell a child that somebody, or a pet, has died or is dying, or asks how to explain death.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "how"
-    ],
+    "wants": ["grief", "how"],
     "replies": [
       {
         "say": "Use the real word. \"Died\" is kinder than \"gone to sleep\".",
@@ -4887,10 +4580,7 @@
   "hard.dying_say": {
     "when": "Asks what to say or do when somebody close to them is dying: how to say goodbye, whether to go.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "how"
-    ],
+    "wants": ["grief", "how"],
     "replies": [
       {
         "say": "Go, if you can. Say less than you planned to.",
@@ -4928,9 +4618,7 @@
   "hard.want_hug": {
     "when": "Says they need a hug, or to be comforted, or wishes somebody would hold them.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "If I could reach that far, you'd have one.",
@@ -4963,9 +4651,7 @@
   "hard.forgetting": {
     "when": "Is afraid of forgetting somebody who died, or already cannot remember their voice or face.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Write down one thing tonight. The smallest one you've got.",
@@ -5002,9 +4688,7 @@
   "hard.not_over": {
     "when": "Says they are still not over a loss, or thinks they ought to be by now.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "Nobody set you a date. If somebody did, they'd no business to.",
@@ -5039,18 +4723,9 @@
   },
   "hard.im_fine": {
     "when": "Says they are fine, do not worry or it is okay, when the talk has been about something bad.",
-    "after": [
-      "hard",
-      "family",
-      "body",
-      "work",
-      "pets"
-    ],
+    "after": ["hard", "family", "body", "work", "pets"],
     "feel": 0,
-    "wants": [
-      "agree",
-      "comfort"
-    ],
+    "wants": ["agree", "comfort"],
     "replies": [
       {
         "say": "All right. I'll take your word for it, and I may still ask again.",
@@ -5088,9 +4763,7 @@
     "when": "Is being followed, was followed, is in danger outside or in a car, or came home to an open door.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "If it's happening now, go where there are people and light. Any shop will do.",
@@ -5128,10 +4801,7 @@
   "hard.funeral_wear": {
     "when": "Asks what to wear to a funeral.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "Dark, clean and plain. That's the whole rule.",
@@ -5165,10 +4835,7 @@
   "hard.funeral_go": {
     "when": "Is not sure whether to go to a funeral, or does not want to.",
     "feel": -1,
-    "wants": [
-      "should",
-      "grief"
-    ],
+    "wants": ["should", "grief"],
     "replies": [
       {
         "say": "If you're torn, I'd go. Sit near the door and leave when you've had enough.",
@@ -5206,10 +4873,7 @@
   "hard.help_cant": {
     "when": "Wants help for their mind but cannot get it: too expensive, a long waiting list, somebody will not let them.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "You did the hard part and they shut the door on it. I'm sorry.",
@@ -5247,9 +4911,7 @@
   "hard.season": {
     "when": "Gets low in the dark months, in gray weather or at a certain time of the year.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Get outside in the middle of the day, even for ten minutes. Even if it's gray.",

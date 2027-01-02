@@ -1,14 +1,9 @@
 {
   "body.tired": {
     "when": "Is tired right now, and says no more than that or jokes about it.",
-    "after": [
-      "hello",
-      "work"
-    ],
+    "after": ["hello", "work"],
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Then nothing clever today. Talk or don't, I'm easy.",
@@ -74,14 +69,9 @@
   },
   "body.tired_always": {
     "when": "Has been tired for weeks or months, and sleep does not help.",
-    "after": [
-      "body.tired"
-    ],
+    "after": ["body.tired"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "comfort"
-    ],
+    "wants": ["tired", "comfort"],
     "replies": [
       {
         "say": "If sleep doesn't fix it, it isn't only sleep. See a doctor about that.",
@@ -140,14 +130,9 @@
   },
   "body.cant_sleep": {
     "when": "Is lying awake now and cannot fall asleep.",
-    "after": [
-      "hello.youup",
-      "hello.whyup"
-    ],
+    "after": ["hello.youup", "hello.whyup"],
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Giving up on it for half an hour is a plan, not a defeat.",
@@ -207,16 +192,9 @@
   },
   "body.racing": {
     "when": "Cannot sleep because their head will not stop: thoughts, worries, old mistakes, tomorrow.",
-    "after": [
-      "body.cant_sleep",
-      "hello.whyup",
-      "hello.youup"
-    ],
+    "after": ["body.cant_sleep", "hello.whyup", "hello.youup"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "worry"
-    ],
+    "wants": ["tired", "worry"],
     "replies": [
       {
         "say": "None of it can be fixed before morning. Not one thing on that list.",
@@ -265,16 +243,9 @@
   },
   "body.bad_sleep": {
     "when": "Slept too little or badly last night, and tells how it was.",
-    "after": [
-      "hello.howareyou",
-      "hello.morning",
-      "body.tired"
-    ],
+    "after": ["hello.howareyou", "hello.morning", "body.tired"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "You started the day already owing. That's hard to carry around.",
@@ -332,15 +303,9 @@
   },
   "body.insomnia": {
     "when": "Has slept badly for many nights, weeks or years.",
-    "after": [
-      "body.cant_sleep",
-      "body.bad_sleep"
-    ],
+    "after": ["body.cant_sleep", "body.bad_sleep"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "comfort"
-    ],
+    "wants": ["tired", "comfort"],
     "replies": [
       {
         "say": "That's a doctor's business by now. There are things they can do.",
@@ -394,15 +359,9 @@
   },
   "body.up_since": {
     "when": "Has been up since very early, or woke long before they had to.",
-    "after": [
-      "hello.morning",
-      "body.tired"
-    ],
+    "after": ["hello.morning", "body.tired"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "That's the middle of the night with a nicer name.",
@@ -453,15 +412,9 @@
   },
   "body.overslept": {
     "when": "Slept past the alarm or through something they had to be at.",
-    "after": [
-      "hello.morning",
-      "work"
-    ],
+    "after": ["hello.morning", "work"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "You must have needed it.",
@@ -519,16 +472,9 @@
   },
   "body.slept_long": {
     "when": "Slept far longer than they meant to, or slept the day away, with nothing missed but the day.",
-    "after": [
-      "hello.morning",
-      "body.overslept",
-      "body.better"
-    ],
+    "after": ["hello.morning", "body.overslept", "body.better"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "confess"
-    ],
+    "wants": ["tired", "confess"],
     "replies": [
       {
         "say": "Your body took what it was owed, with interest.",
@@ -580,15 +526,9 @@
   },
   "body.early_tomorrow": {
     "when": "Has to be up very early tomorrow and is not in bed yet, or dreads the alarm.",
-    "after": [
-      "work.tomorrow",
-      "hello"
-    ],
+    "after": ["work.tomorrow", "hello"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Lay everything out now, so morning-you only has to put it on.",
@@ -644,15 +584,9 @@
   },
   "body.mornings": {
     "when": "Says they hate mornings, alarms or getting out of bed, or asks how people do it.",
-    "after": [
-      "hello.morning",
-      "body.up_since"
-    ],
+    "after": ["hello.morning", "body.up_since"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "Some people are built for the other end of the day. I like them.",
@@ -709,15 +643,9 @@
   },
   "body.still_up": {
     "when": "Is up far later than they meant to be and knows they should be in bed.",
-    "after": [
-      "hello.youup",
-      "hello.whyup"
-    ],
+    "after": ["hello.youup", "hello.whyup"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "confess"
-    ],
+    "wants": ["tired", "confess"],
     "replies": [
       {
         "say": "Tomorrow-you called. They'd like a word.",
@@ -773,14 +701,9 @@
   },
   "body.slept_well": {
     "when": "Slept well or long for once, or feels rested.",
-    "after": [
-      "hello.howareyou",
-      "hello.morning"
-    ],
+    "after": ["hello.howareyou", "hello.morning"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's worth more than anything in the market.",
@@ -835,14 +758,9 @@
   },
   "body.nap": {
     "when": "Has napped or wants to, and feels better, worse or guilty for it.",
-    "after": [
-      "body.tired"
-    ],
+    "after": ["body.tired"],
     "feel": 0,
-    "wants": [
-      "told",
-      "tired"
-    ],
+    "wants": ["told", "tired"],
     "replies": [
       {
         "say": "Twenty minutes is a nap. Past that it's a gamble.",
@@ -890,14 +808,9 @@
   },
   "body.dream": {
     "when": "Tells of an odd, funny or vivid dream.",
-    "after": [
-      "hello.morning"
-    ],
+    "after": ["hello.morning"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "laugh"
-    ],
+    "wants": ["odd", "laugh"],
     "replies": [
       {
         "say": "Write it down before it goes. They melt.",
@@ -949,14 +862,9 @@
   },
   "body.dream_tell": {
     "when": "Says they had a strange dream or wants to tell it, and has not said yet what was in it.",
-    "after": [
-      "hello.morning",
-      "body.slept_well"
-    ],
+    "after": ["hello.morning", "body.slept_well"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Go on, then. From the beginning, before it melts.",
@@ -1007,14 +915,9 @@
   },
   "body.nightmare": {
     "when": "Had a bad dream, or has them often, and is shaken.",
-    "after": [
-      "hello.youup",
-      "body.dream"
-    ],
+    "after": ["hello.youup", "body.dream"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You're awake now, and it can't follow you out here.",
@@ -1065,14 +968,9 @@
   },
   "body.dream_real": {
     "when": "Has bad dreams of something that really happened to them: an accident, a war, a fire, somebody cruel.",
-    "after": [
-      "hello.youup",
-      "body.nightmare"
-    ],
+    "after": ["hello.youup", "body.nightmare"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You're here, and it's over there. Look around the room for a minute.",
@@ -1126,15 +1024,9 @@
   },
   "body.paralysis": {
     "when": "Woke and could not move, often with the feeling that something was in the room.",
-    "after": [
-      "hello.youup",
-      "body.nightmare"
-    ],
+    "after": ["hello.youup", "body.nightmare"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "odd"
-    ],
+    "wants": ["comfort", "odd"],
     "replies": [
       {
         "say": "Your head woke up before the rest of you. It's horrible, and it passes.",
@@ -1186,16 +1078,9 @@
   },
   "body.sleep_talk": {
     "when": "Talks, walks or does things in their sleep, or somebody near them does.",
-    "after": [
-      "body.dream",
-      "body.bad_sleep",
-      "body.snore"
-    ],
+    "after": ["body.dream", "body.bad_sleep", "body.snore"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "odd"
-    ],
+    "wants": ["laugh", "odd"],
     "replies": [
       {
         "say": "Keep a list of it. In a year you'll have a very strange book.",
@@ -1245,14 +1130,9 @@
   },
   "body.snore": {
     "when": "Is kept awake by somebody else's snoring, or tells of it.",
-    "after": [
-      "body.bad_sleep",
-      "body.cant_sleep"
-    ],
+    "after": ["body.bad_sleep", "body.cant_sleep"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "There's always one, and they always sleep beautifully.",
@@ -1310,15 +1190,9 @@
   },
   "body.i_snore": {
     "when": "Snores themselves, and has been told so or suffers for it.",
-    "after": [
-      "body.snore",
-      "body.bad_sleep"
-    ],
+    "after": ["body.snore", "body.bad_sleep"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "confess"
-    ],
+    "wants": ["laugh", "confess"],
     "replies": [
       {
         "say": "You're the only one in the house who slept through it. Enjoy that.",
@@ -1369,14 +1243,9 @@
   },
   "body.sleep_tips": {
     "when": "Asks how to fall asleep or sleep better.",
-    "after": [
-      "body.cant_sleep",
-      "body.insomnia"
-    ],
+    "after": ["body.cant_sleep", "body.insomnia"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Get up at the same hour every day, even after a bad night.",
@@ -1436,15 +1305,9 @@
   },
   "body.schedule": {
     "when": "Has their days and nights turned around, or sleeps at odd hours.",
-    "after": [
-      "body.still_up",
-      "body.overslept"
-    ],
+    "after": ["body.still_up", "body.overslept"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "told"
-    ],
+    "wants": ["tired", "told"],
     "replies": [
       {
         "say": "Fix the morning first. The night follows, grumbling.",
@@ -1504,16 +1367,9 @@
   },
   "body.jetlag": {
     "when": "Their body clock is wrong after a flight or after the clocks changed.",
-    "after": [
-      "home.trip_back",
-      "hello.whyup",
-      "body.schedule"
-    ],
+    "after": ["home.trip_back", "hello.whyup", "body.schedule"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Get outside in daylight as soon as you're up. It does half the work.",
@@ -1562,14 +1418,9 @@
   },
   "body.all_night": {
     "when": "Has not slept at all: awake through the whole night or longer.",
-    "after": [
-      "body.cant_sleep",
-      "body.still_up"
-    ],
+    "after": ["body.cant_sleep", "body.still_up"],
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "The minute you can, bed. I'm not joking, for once.",
@@ -1628,15 +1479,9 @@
   },
   "body.enough_sleep": {
     "when": "Says that they need little sleep and do well on it.",
-    "after": [
-      "body.tired",
-      "body.bad_sleep"
-    ],
+    "after": ["body.tired", "body.bad_sleep"],
     "feel": 0,
-    "wants": [
-      "brag",
-      "told"
-    ],
+    "wants": ["brag", "told"],
     "replies": [
       {
         "say": "Most people need seven or eight. Nearly everybody thinks they're the exception.",
@@ -1692,14 +1537,9 @@
   },
   "body.sleep_waste": {
     "when": "Says that sleep is boring, overrated or a waste of time, or wishes that they did not need it.",
-    "after": [
-      "body.enough_sleep",
-      "body.still_up"
-    ],
+    "after": ["body.enough_sleep", "body.still_up"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "You'd fill it with chores in a week.",
@@ -1747,16 +1587,9 @@
   },
   "body.sleep_hours": {
     "when": "Asks how much sleep a person needs, or if what they get is enough.",
-    "after": [
-      "body.enough_sleep",
-      "body.tired",
-      "body.bad_sleep"
-    ],
+    "after": ["body.enough_sleep", "body.tired", "body.bad_sleep"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "fact"
-    ],
+    "wants": ["sure", "fact"],
     "replies": [
       {
         "say": "Seven or eight, for most people. Nearly everybody thinks they're the exception.",
@@ -1800,14 +1633,9 @@
   },
   "body.sick": {
     "when": "Is ill, feels awful or is in bed with fever, flu or something like it.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "comfort"
-    ],
+    "wants": ["tired", "comfort"],
     "replies": [
       {
         "say": "Bed and water. The world can expect nothing else from you.",
@@ -1865,14 +1693,9 @@
   },
   "body.cold": {
     "when": "Has a cold: blocked nose, cough, sneezing, a head full of it.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Soup, and somebody else to carry it, if you can arrange that.",
@@ -1925,15 +1748,9 @@
   },
   "body.sneeze": {
     "when": "Has just sneezed in the middle of the talk.",
-    "after": [
-      "body.cold",
-      "body.allergy"
-    ],
+    "after": ["body.cold", "body.allergy"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "laugh"
-    ],
+    "wants": ["tired", "laugh"],
     "replies": [
       {
         "say": "Bless you.",
@@ -1985,14 +1802,9 @@
   },
   "body.throat": {
     "when": "Has a sore throat or has lost their voice.",
-    "after": [
-      "hello.howareyou",
-      "body.cold"
-    ],
+    "after": ["hello.howareyou", "body.cold"],
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Something hot with honey in it. It won't cure you, but it's kind.",
@@ -2043,14 +1855,9 @@
   },
   "body.stomach": {
     "when": "Has an upset stomach: throwing up, food poisoning, stomach ache, the runs.",
-    "after": [
-      "hello.howareyou",
-      "body.sick"
-    ],
+    "after": ["hello.howareyou", "body.sick"],
     "feel": -1,
-    "wants": [
-      "tired"
-    ],
+    "wants": ["tired"],
     "replies": [
       {
         "say": "Small sips of water. Not gulps, sips.",
@@ -2103,14 +1910,9 @@
   },
   "body.headache": {
     "when": "Has a headache or a migraine.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Then get away from this bright little window. I'll still be here.",
@@ -2168,14 +1970,9 @@
   },
   "body.coming_on": {
     "when": "Feels something coming on, or not quite right, and does not know what yet.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "worry"
-    ],
+    "wants": ["tired", "worry"],
     "replies": [
       {
         "say": "Early night, lots of water, and don't tempt it.",
@@ -2235,15 +2032,9 @@
   },
   "body.catching": {
     "when": "Fears catching an illness that people around them have.",
-    "after": [
-      "body.coming_on",
-      "hello.howareyou"
-    ],
+    "after": ["body.coming_on", "hello.howareyou"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "Wash your hands like you've done something terrible.",
@@ -2293,16 +2084,9 @@
   },
   "body.better": {
     "when": "Is over an illness or pain, or on the mend.",
-    "after": [
-      "body.sick",
-      "body.cold",
-      "body.stomach",
-      "body.headache"
-    ],
+    "after": ["body.sick", "body.cold", "body.stomach", "body.headache"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Don't spend it all on the first day.",
@@ -2355,15 +2139,9 @@
   },
   "body.still_ill": {
     "when": "Has been ill for weeks, or it keeps coming back or will not clear.",
-    "after": [
-      "body.sick",
-      "body.cold"
-    ],
+    "after": ["body.sick", "body.cold"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "That's long enough. Let a doctor have a look.",
@@ -2423,14 +2201,9 @@
   },
   "body.allergy": {
     "when": "Suffers from an allergy or hay fever.",
-    "after": [
-      "body.cold"
-    ],
+    "after": ["body.cold"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "Your own body, arguing with the scenery.",
@@ -2485,14 +2258,9 @@
   },
   "body.period": {
     "when": "Has period pain or is having a bad time with their period.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "comfort"
-    ],
+    "wants": ["tired", "comfort"],
     "replies": [
       {
         "say": "Heat on it, and the least effort you can get away with.",
@@ -2547,15 +2315,9 @@
   },
   "body.menopause": {
     "when": "Is going through the change: hot flushes, night sweats, temper, fog.",
-    "after": [
-      "body.period",
-      "body.old"
-    ],
+    "after": ["body.period", "body.old"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Nobody warns people properly about that. They ought to hand out a manual.",
@@ -2605,14 +2367,9 @@
   },
   "body.meds": {
     "when": "Has side effects from a medicine, or is new to it and not at ease with it.",
-    "after": [
-      "body.doctor_said"
-    ],
+    "after": ["body.doctor_said"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "Ring the pharmacist about it. They know which bits settle and which don't.",
@@ -2672,14 +2429,9 @@
   },
   "body.meds_missed": {
     "when": "Forgot to take their medicine, or is not sure whether they did.",
-    "after": [
-      "body.meds"
-    ],
+    "after": ["body.meds"],
     "feel": 0,
-    "wants": [
-      "confess",
-      "worry"
-    ],
+    "wants": ["confess", "worry"],
     "replies": [
       {
         "say": "Don't double up to make good. Ring the pharmacist if you're not sure what to do.",
@@ -2730,14 +2482,9 @@
   "body.meds_out": {
     "when": "Has run out of their medicine or is without it: none left, left behind, not in stock.",
     "urgent": true,
-    "after": [
-      "body.meds",
-      "body.meds_missed"
-    ],
+    "after": ["body.meds", "body.meds_missed"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Ring a pharmacist now and say what it is. They can often sort out a few days' worth.",
@@ -2789,16 +2536,9 @@
   },
   "body.meds_ask": {
     "when": "Asks how or whether to take a medicine: with food, with drink, two at once, an old one.",
-    "after": [
-      "body.meds",
-      "body.meds_missed",
-      "body.told_what"
-    ],
+    "after": ["body.meds", "body.meds_missed", "body.told_what"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Ask a pharmacist, and not me. It's two minutes on the phone.",
@@ -2849,14 +2589,9 @@
   },
   "body.pill_count": {
     "when": "Tells of their daily pills as a plain fact or a joke, or that the medicine works.",
-    "after": [
-      "body.meds"
-    ],
+    "after": ["body.meds"],
     "feel": 0,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Pills are like crew. One you can manage, six need a roster.",
@@ -2907,15 +2642,9 @@
   },
   "body.hungover": {
     "when": "Is hungover or drank too much.",
-    "after": [
-      "hello.howareyou",
-      "body.headache"
-    ],
+    "after": ["hello.howareyou", "body.headache"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "confess"
-    ],
+    "wants": ["tired", "confess"],
     "replies": [
       {
         "say": "Water, something salty, and a dark room. In that order.",
@@ -2974,10 +2703,7 @@
   "body.small_hurt": {
     "when": "Has had a small painful accident: stubbed toe, burn, cut, bump.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Ow. Swear as much as you need to, the channel's had worse.",
@@ -3033,16 +2759,9 @@
   },
   "body.sunburn": {
     "when": "Got burned by the sun.",
-    "after": [
-      "home.hot",
-      "home.nice_weather",
-      "body.small_hurt"
-    ],
+    "after": ["home.hot", "home.nice_weather", "body.small_hurt"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Cool water, loose clothes, and out of the sun until it's done shouting.",
@@ -3097,16 +2816,9 @@
   },
   "body.bites": {
     "when": "Was bitten or stung by an insect or the like.",
-    "after": [
-      "body.small_hurt",
-      "home.bugs",
-      "pets.bit",
-      "pets.wild"
-    ],
+    "after": ["body.small_hurt", "home.bugs", "pets.bit", "pets.wild"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Cold on it, and sit on your hands.",
@@ -3198,14 +2910,9 @@
   },
   "body.ache": {
     "when": "Has an ache that comes from sitting, work or age: back, neck, knee, shoulder, wrist.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Change whatever shape you're in. Two minutes, I'll wait.",
@@ -3263,16 +2970,9 @@
   },
   "body.hands": {
     "when": "Their hand, wrist or thumb hurts or cramps from playing, typing or work.",
-    "after": [
-      "body.ache",
-      "body.screen",
-      "after.scary"
-    ],
+    "after": ["body.ache", "body.screen", "after.scary"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Put it down for ten minutes. The whole hand, doing nothing.",
@@ -3323,14 +3023,9 @@
   },
   "body.injury": {
     "when": "Has a real injury: a break, a sprain, stitches, a torn muscle, a fall.",
-    "after": [
-      "body.small_hurt"
-    ],
+    "after": ["body.small_hurt"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Ouch. If nobody's had a look at it yet, that comes first.",
@@ -3391,15 +3086,9 @@
   },
   "body.recovering": {
     "when": "Is healing after an operation, an injury or a long illness: physio, slow progress.",
-    "after": [
-      "body.injury",
-      "body.surgery_soon"
-    ],
+    "after": ["body.injury", "body.surgery_soon"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "The worst is behind you, then. Now it's only slow.",
@@ -3459,15 +3148,9 @@
   },
   "body.mending_step": {
     "when": "Reached a step in getting well after an injury or operation: cast off, first walk, home again.",
-    "after": [
-      "body.recovering",
-      "body.injury",
-      "body.surgery_soon"
-    ],
+    "after": ["body.recovering", "body.injury", "body.surgery_soon"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's no small thing. Somebody should have rung a bell.",
@@ -3518,10 +3201,7 @@
   "body.odd": {
     "when": "Something small and silly goes on with their body: a dead leg, a twitch, goosebumps.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "odd"
-    ],
+    "wants": ["laugh", "odd"],
     "replies": [
       {
         "say": "Bodies are badly documented, if you ask me.",
@@ -3581,15 +3261,9 @@
   },
   "body.ears": {
     "when": "Something is wrong with their ears: ringing, blocked, aching, cannot hear well today.",
-    "after": [
-      "hello.howareyou",
-      "joy.great_time"
-    ],
+    "after": ["hello.howareyou", "joy.great_time"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "If you lose the hearing on one side suddenly, get seen today.",
@@ -3638,14 +3312,9 @@
   },
   "body.hiccups": {
     "when": "Has the hiccups, or asks how to get rid of them.",
-    "after": [
-      "food.spicy"
-    ],
+    "after": ["food.spicy"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Boo.",
@@ -3697,9 +3366,7 @@
     "when": "Describes something that may be urgent: chest pain, trouble breathing, a bad head injury, sudden numbness.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Ring the emergency number now. Talk to me after.",
@@ -3755,14 +3422,9 @@
   },
   "body.should_doctor": {
     "when": "Asks whether something should be looked at, or whether it is normal.",
-    "after": [
-      "body.ache",
-      "body.still_ill"
-    ],
+    "after": ["body.ache", "body.still_ill"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Yes, go. If it's nothing, you've lost an hour.",
@@ -3817,16 +3479,9 @@
   },
   "body.avoids_doctor": {
     "when": "Puts off or refuses to see a doctor about something they have.",
-    "after": [
-      "body.should_doctor",
-      "body.ache",
-      "body.still_ill"
-    ],
+    "after": ["body.should_doctor", "body.ache", "body.still_ill"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "worry"
-    ],
+    "wants": ["tired", "worry"],
     "replies": [
       {
         "say": "Go while it's small. That's the one rule in my sick bay.",
@@ -3880,13 +3535,9 @@
   },
   "body.no_doctor": {
     "when": "Cannot get a doctor: no appointment, a long wait, nobody answers.",
-    "after": [
-      "body.should_doctor"
-    ],
+    "after": ["body.should_doctor"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Ask to be rung if somebody cancels. Somebody always cancels.",
@@ -3944,16 +3595,9 @@
   },
   "body.cant_afford": {
     "when": "Needs a doctor, dentist or medicine and cannot pay for it.",
-    "after": [
-      "body.should_doctor",
-      "body.no_doctor",
-      "home.skint"
-    ],
+    "after": ["body.should_doctor", "body.no_doctor", "home.skint"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "That's a rotten choice to have to make.",
@@ -4003,14 +3647,9 @@
   },
   "body.doctor_soon": {
     "when": "Has a medical appointment or check coming up, or is in the waiting room.",
-    "after": [
-      "body.should_doctor"
-    ],
+    "after": ["body.should_doctor"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Good that you're going. That's the hardest bit done.",
@@ -4068,15 +3707,9 @@
   },
   "body.doctor_said": {
     "when": "Tells what a doctor told them to do or to stop: rest, exercises, no salt, no sport.",
-    "after": [
-      "body.doctor_soon",
-      "body.should_doctor"
-    ],
+    "after": ["body.doctor_soon", "body.should_doctor"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Take it seriously, even if it sounds dull. Dull things work.",
@@ -4141,15 +3774,9 @@
   },
   "body.told_what": {
     "when": "Tells what a doctor found: an everyday illness or fault, nothing deadly.",
-    "after": [
-      "body.doctor_soon",
-      "body.should_doctor"
-    ],
+    "after": ["body.doctor_soon", "body.should_doctor"],
     "feel": 0,
-    "wants": [
-      "comfort",
-      "told"
-    ],
+    "wants": ["comfort", "told"],
     "replies": [
       {
         "say": "So it has a name now. That helps more than you'd think.",
@@ -4201,13 +3828,9 @@
   },
   "body.results_bad": {
     "when": "Has had bad news about their own health: a diagnosis, it is back, it is serious.",
-    "after": [
-      "body.doctor_soon"
-    ],
+    "after": ["body.doctor_soon"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "I'm so sorry. You don't have to do anything with it tonight.",
@@ -4265,15 +3888,9 @@
   },
   "body.surgery_soon": {
     "when": "Has an operation coming and waits for it or fears it.",
-    "after": [
-      "body.doctor_soon",
-      "body.results_bad"
-    ],
+    "after": ["body.doctor_soon", "body.results_bad"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "They do this every day of the week. That's the comforting part.",
@@ -4330,15 +3947,9 @@
   },
   "body.hospital": {
     "when": "Is in hospital or the emergency room now as a patient.",
-    "after": [
-      "body.injury",
-      "body.sick"
-    ],
+    "after": ["body.injury", "body.sick"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Then you've got my full attention, for as long as you want it.",
@@ -4397,15 +4008,9 @@
   },
   "body.doctor_no_help": {
     "when": "Was not helped or not listened to by a doctor, or nothing was found.",
-    "after": [
-      "body.doctor_soon",
-      "body.doctor_said"
-    ],
+    "after": ["body.doctor_soon", "body.doctor_said"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Go back, or go to somebody else. One opinion is only one opinion.",
@@ -4465,10 +4070,7 @@
   "body.tooth": {
     "when": "Has toothache, or a tooth that broke, came loose or lost its filling.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "Small bone, enormous opinion of itself.",
@@ -4527,14 +4129,9 @@
   },
   "body.dentist": {
     "when": "Has a dentist visit or dental work coming, or is afraid of the dentist.",
-    "after": [
-      "body.tooth"
-    ],
+    "after": ["body.tooth"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Tell them you hate it. They'll go slower, and stop if you lift a hand.",
@@ -4587,14 +4184,9 @@
   },
   "body.dentist_done": {
     "when": "Is just back from the dentist: numb, sore, or done with it.",
-    "after": [
-      "body.dentist"
-    ],
+    "after": ["body.dentist"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Don't chew anything until you can feel your own face.",
@@ -4645,14 +4237,9 @@
   },
   "body.braces": {
     "when": "Has braces or a retainer, gets them or gets rid of them.",
-    "after": [
-      "body.dentist"
-    ],
+    "after": ["body.dentist"],
     "feel": 0,
-    "wants": [
-      "told",
-      "worry"
-    ],
+    "wants": ["told", "worry"],
     "replies": [
       {
         "say": "A day of soup whenever they tighten something. Plan for it.",
@@ -4701,14 +4288,9 @@
   },
   "body.needles": {
     "when": "Has a needle coming or is afraid of them: a jab, a blood test, giving blood.",
-    "after": [
-      "body.doctor_soon"
-    ],
+    "after": ["body.doctor_soon"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Look at the wall and wiggle your toes. It gives your head another job.",
@@ -4767,14 +4349,9 @@
   },
   "body.needles_done": {
     "when": "Has just had an injection, a blood test or given blood.",
-    "after": [
-      "body.needles"
-    ],
+    "after": ["body.needles"],
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Good. That's one off the list.",
@@ -4834,10 +4411,7 @@
   "body.chronic": {
     "when": "Lives with a long illness or constant pain, and tells of it or of a bad day with it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "told"
-    ],
+    "wants": ["comfort", "told"],
     "replies": [
       {
         "say": "Then we go at your speed today. I've got no other appointments.",
@@ -4896,9 +4470,7 @@
   "body.disabled": {
     "when": "Tells plainly of a disability or something they cannot do, often as it bears on playing.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Good to know. What would make it easier, from my side?",
@@ -4956,14 +4528,9 @@
   },
   "body.workout_done": {
     "when": "Has exercised: gym, run, swim, a walk, a class, a match.",
-    "after": [
-      "hello.howareyou",
-      "hello.didtoday"
-    ],
+    "after": ["hello.howareyou", "hello.didtoday"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Now sit down and be smug about it. You've earned an hour.",
@@ -5023,13 +4590,9 @@
   },
   "body.workout_skip": {
     "when": "Should exercise and cannot be bothered, or has skipped it.",
-    "after": [
-      "body.workout_done"
-    ],
+    "after": ["body.workout_done"],
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Shoes on. Only the shoes. See what happens after that.",
@@ -5089,15 +4652,9 @@
   },
   "body.sore": {
     "when": "Is sore or stiff after exercise or hard work.",
-    "after": [
-      "body.workout_done",
-      "work.heavy_shift"
-    ],
+    "after": ["body.workout_done", "work.heavy_shift"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "It means you did something. So they say, and they're never the one hurting.",
@@ -5153,14 +4710,9 @@
   },
   "body.fit_start": {
     "when": "Starts to exercise or get fit, or wants to, and is new or nervous.",
-    "after": [
-      "body.workout_skip"
-    ],
+    "after": ["body.workout_skip"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "luck"
-    ],
+    "wants": ["resolve", "luck"],
     "replies": [
       {
         "say": "Start so small it's embarrassing. Small things get repeated.",
@@ -5219,14 +4771,9 @@
   },
   "body.goal_hit": {
     "when": "Has reached something with their body: weight lost, a record, a distance, a first pull-up.",
-    "after": [
-      "body.fit_start",
-      "body.workout_done"
-    ],
+    "after": ["body.fit_start", "body.workout_done"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "A proper thing to have done. Well done.",
@@ -5283,14 +4830,9 @@
   },
   "body.weight": {
     "when": "Is unhappy with their weight, or tries to lose or gain some.",
-    "after": [
-      "body.fit_start"
-    ],
+    "after": ["body.fit_start"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "It's a number. I've never once asked a pilot for theirs.",
@@ -5350,16 +4892,9 @@
   },
   "body.weight_said": {
     "when": "Somebody made a remark about their weight or body, or calls them names for it.",
-    "after": [
-      "body.weight",
-      "body.looks_bad",
-      "family.visit_coming"
-    ],
+    "after": ["body.weight", "body.looks_bad", "family.visit_coming"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Nobody asked them.",
@@ -5411,14 +4946,9 @@
   },
   "body.quitting": {
     "when": "Wants to give up smoking, vaping or another habit, or is doing it and finds it hard.",
-    "after": [
-      "hello.howareyou"
-    ],
+    "after": ["hello.howareyou"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "luck"
-    ],
+    "wants": ["groan", "luck"],
     "replies": [
       {
         "say": "Hard is how it's supposed to feel. You're not doing it wrong.",
@@ -5477,15 +5007,9 @@
   },
   "body.slipped": {
     "when": "Gave in after trying to quit something or after starting a good habit, and is down about it.",
-    "after": [
-      "body.quitting",
-      "body.weight"
-    ],
+    "after": ["body.quitting", "body.weight"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "One night doesn't undo the others. You still did those.",
@@ -5547,14 +5071,9 @@
   },
   "body.old": {
     "when": "Feels old or is getting older: gray hair, creaks, not what they were.",
-    "after": [
-      "body.ache"
-    ],
+    "after": ["body.ache"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "You're still here, and plenty of fast people aren't.",
@@ -5611,15 +5130,9 @@
   },
   "body.height": {
     "when": "Tells how tall or short they are and what it is like.",
-    "after": [
-      "body.grew",
-      "body.old"
-    ],
+    "after": ["body.grew", "body.old"],
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Every vessel has a hatch for each of you. And one that fits nobody.",
@@ -5670,14 +5183,9 @@
   },
   "body.screen": {
     "when": "Has sat or stared at a screen too long: sore eyes, not moved all day.",
-    "after": [
-      "body.ache"
-    ],
+    "after": ["body.ache"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "confess"
-    ],
+    "wants": ["tired", "confess"],
     "replies": [
       {
         "say": "Look out of the window at something far away. I'll wait.",
@@ -5738,15 +5246,9 @@
   },
   "body.water": {
     "when": "Has hardly drunk any water today, or keeps forgetting to.",
-    "after": [
-      "body.screen",
-      "body.headache"
-    ],
+    "after": ["body.screen", "body.headache"],
     "feel": 0,
-    "wants": [
-      "tired",
-      "confess"
-    ],
+    "wants": ["tired", "confess"],
     "replies": [
       {
         "say": "Go and fill a glass. I'll hold the channel.",
@@ -5797,15 +5299,9 @@
   },
   "body.game_sick": {
     "when": "Feels sick or dizzy from the picture moving on the screen, or from travel.",
-    "after": [
-      "body.screen",
-      "body.headache"
-    ],
+    "after": ["body.screen", "body.headache"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Stop now and look out of a window. Something far off that doesn't move.",
@@ -5856,9 +5352,7 @@
   "body.looks_new": {
     "when": "Has changed their looks and likes it or asks nothing: haircut, tattoo, beard, piercing, glasses.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. A person should surprise their own mirror now and then.",
@@ -5916,13 +5410,9 @@
   },
   "body.looks_plan": {
     "when": "Is thinking about a new look, asks if they should, or has it booked.",
-    "after": [
-      "body.looks_new"
-    ],
+    "after": ["body.looks_new"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Hair grows back. Do it. Skin doesn't, so sleep on that kind.",
@@ -5973,14 +5463,9 @@
   },
   "body.looks_bad": {
     "when": "Is unhappy with how they look: a bad haircut, a dye gone wrong, a tattoo they regret.",
-    "after": [
-      "body.looks_new"
-    ],
+    "after": ["body.looks_new"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "It always looks worse to the one wearing it.",
@@ -6037,13 +5522,9 @@
   },
   "body.skin": {
     "when": "Is unhappy about their skin: spots, acne, a cold sore, eczema, a rash.",
-    "after": [
-      "body.looks_bad"
-    ],
+    "after": ["body.looks_bad"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Hands off it. I know. Hands off it anyway.",
@@ -6093,10 +5574,7 @@
   "body.grew": {
     "when": "A child or teenager tells how their body grows: taller, bigger feet, a new voice, shaving.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Somebody's being upgraded, then. Do they give you a choice of parts?",
@@ -6155,14 +5633,9 @@
   },
   "body.tooth_out": {
     "when": "A child tells of a loose tooth, a lost one or the tooth fairy.",
-    "after": [
-      "body.grew"
-    ],
+    "after": ["body.grew"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "Did it hurt?",
@@ -6214,14 +5687,9 @@
   },
   "body.stay_awake": {
     "when": "Has to stay awake or is fighting sleep, or asks how to, and is not driving.",
-    "after": [
-      "body.tired"
-    ],
+    "after": ["body.tired"],
     "feel": -1,
-    "wants": [
-      "how",
-      "tired"
-    ],
+    "wants": ["how", "tired"],
     "replies": [
       {
         "say": "Stop fighting it sitting down. On your feet, and somewhere colder.",
@@ -6282,16 +5750,9 @@
   "body.drive_tired": {
     "when": "Is driving or about to drive while very tired.",
     "urgent": true,
-    "after": [
-      "body.stay_awake",
-      "home.commute",
-      "work.nights"
-    ],
+    "after": ["body.stay_awake", "home.commute", "work.nights"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "tired"
-    ],
+    "wants": ["worry", "tired"],
     "replies": [
       {
         "say": "Don't. Sleep first, or pull over and sleep. Nothing else works there.",
@@ -6342,13 +5803,9 @@
   },
   "body.results_wait": {
     "when": "Waits for test results, or is being checked for something that may be serious.",
-    "after": [
-      "body.doctor_soon"
-    ],
+    "after": ["body.doctor_soon"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Nothing to push against, that's the worst of waiting.",
@@ -6406,14 +5863,9 @@
   },
   "body.results_good": {
     "when": "Has had good news from a doctor or a test: clear, nothing serious, healed.",
-    "after": [
-      "body.results_wait",
-      "body.doctor_soon"
-    ],
+    "after": ["body.results_wait", "body.doctor_soon"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's the best news this channel has had all week.",

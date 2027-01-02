@@ -2,9 +2,7 @@
   "home.got_place": {
     "when": "Got a place to live: the flat, house or room is theirs, or the offer or the lease went through.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well done. Put your name on the door before they change their mind.",
@@ -62,9 +60,7 @@
   "home.hunting": {
     "when": "Is looking for a place to live, going to viewings, filling in applications or waiting to hear.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "What's the one thing it has to have?",
@@ -124,14 +120,9 @@
   },
   "home.viewing": {
     "when": "Has a viewing of a place coming up, or has just looked at one, and tells how it was.",
-    "after": [
-      "home.hunting"
-    ],
+    "after": ["home.hunting"],
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Run the taps while you're in there. Nobody lies about water pressure, they just don't mention it.",
@@ -188,15 +179,9 @@
   },
   "home.place_wait": {
     "when": "Has applied for a home or made an offer on one, and waits for the answer.",
-    "after": [
-      "home.hunting",
-      "home.viewing"
-    ],
+    "after": ["home.hunting", "home.viewing"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Waiting's worse than looking. Looking was at least something to do.",
@@ -249,9 +234,7 @@
   "home.missed_place": {
     "when": "Did not get the place they wanted: turned down, outbid, or it fell through.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Damn. You'd already moved in, in your head.",
@@ -300,10 +283,7 @@
   "home.moving_soon": {
     "when": "Is moving house soon: the day, the van, what is still to do before it.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Pack one bag as if you were going away for two nights. You'll live out of it.",
@@ -365,13 +345,9 @@
   },
   "home.packing": {
     "when": "Is packing up their home, surrounded by boxes, tired of it or amazed at how much they own.",
-    "after": [
-      "home.moving_soon"
-    ],
+    "after": ["home.moving_soon"],
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Anything you find twice, keep one. Anything you forgot you had, let go.",
@@ -425,10 +401,7 @@
   "home.moved_in": {
     "when": "Has just moved in: first night, unpacking, settling, what the new place is like.",
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Give it a couple of weeks. You'll stop visiting and start living there.",
@@ -484,16 +457,9 @@
   },
   "home.leave_place": {
     "when": "Is sad or strange about leaving a home they have lived in for a long time, or about seeing it empty.",
-    "after": [
-      "home.moving_soon",
-      "home.packing",
-      "home.got_place"
-    ],
+    "after": ["home.moving_soon", "home.packing", "home.got_place"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "A place gets into you. I'd worry more if you felt nothing.",
@@ -536,10 +502,7 @@
   "home.parents_again": {
     "when": "Lives with their parents or moved back in with them as an adult, and has feelings about it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "No shame in it. A roof's a roof, and that one knows your name.",
@@ -597,9 +560,7 @@
   "home.roommates": {
     "when": "Complains about the people they share a home with: dishes, noise, rent, eaten food, mess.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Say it once, out loud, in daylight. Notes on the fridge only start wars.",
@@ -659,9 +620,7 @@
   "home.landlord": {
     "when": "Has trouble with a landlord or the building's office: won't fix things, comes in, keeps the deposit, is rude.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Put everything in writing from now on. Dates, photos, all of it.",
@@ -718,10 +677,7 @@
   "home.must_leave": {
     "when": "Has to get out of their home and did not choose it: notice, owner selling, lease not renewed.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "That's hard news to get. Have you got somebody in your corner on this?",
@@ -778,9 +734,7 @@
   "home.neighbor_noise": {
     "when": "The neighbors are too loud: music, drilling, parties, footsteps, a dog, a baby.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Knock once, in daylight, and be nice about it. Half of them don't know.",
@@ -837,13 +791,9 @@
   },
   "home.street_noise": {
     "when": "Noise from outside the home keeps them from sleep or peace: building site, road, garbage truck, bar, alarms, birds.",
-    "after": [
-      "home.neighbor_noise"
-    ],
+    "after": ["home.neighbor_noise"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "No day of rest for your ears, then. Is there a room on the far side?",
@@ -899,10 +849,7 @@
   "home.neighbor_odd": {
     "when": "Has any other trouble or odd story with a neighbor: parking, fence, bins, nosy, strange, stealing.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "odd"
-    ],
+    "wants": ["groan", "odd"],
     "replies": [
       {
         "say": "Every street has one. I'm sorry yours is that close.",
@@ -960,9 +907,7 @@
   "home.alone_quiet": {
     "when": "Lives alone, new to it or not, and finds it quiet, strange, empty or a little frightening.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "The quiet is odd at first. Leave a radio on low in another room.",
@@ -1016,9 +961,7 @@
   "home.alone_good": {
     "when": "Lives alone and enjoys it, or has just got free of parents or housemates and is glad.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Your rules now. That cuts both ways, mostly around the dishes.",
@@ -1074,10 +1017,7 @@
   "home.rent_up": {
     "when": "The rent or the mortgage has gone up, or they have been told that it will.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "That's a lot more work every month just to stand still.",
@@ -1137,9 +1077,7 @@
   "home.rent_high": {
     "when": "Says that rent or a home costs far too much, or that they can never buy one.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Too much money for four walls. I won't pretend there's a trick to it.",
@@ -1200,10 +1138,7 @@
   "home.chores_dont": {
     "when": "Has chores waiting and does not want to do them: dishes, laundry, vacuuming, a dirty house.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Ten minutes, one thing, then you're allowed to stop. You won't stop.",
@@ -1267,9 +1202,7 @@
   "home.chores_done": {
     "when": "Has finished cleaning or some long-delayed chore and is tired, pleased or both.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Now sit down in the middle of it and let nobody touch anything.",
@@ -1328,9 +1261,7 @@
   "home.nobody_helps": {
     "when": "Does all the housework while others in the home, partner, children or family, do nothing.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Stop for a week. Warn them first, then stop.",
@@ -1391,9 +1322,7 @@
   "home.broke_appliance": {
     "when": "An appliance or device at home has broken down or acts up: washing machine, fridge, oven, TV.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Unless it smoked, switch it off, leave it ten minutes, then try once more.",
@@ -1448,15 +1377,9 @@
   },
   "home.fix_or_new": {
     "when": "Asks whether to repair an old thing or replace it, or whether to buy now or wait.",
-    "after": [
-      "home.broke_appliance",
-      "home.repair_cost",
-      "home.car_broken"
-    ],
+    "after": ["home.broke_appliance", "home.repair_cost", "home.car_broken"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Over half the price of a new one, let it go. Under that, mend it.",
@@ -1517,10 +1440,7 @@
   "home.ruined": {
     "when": "Ruined or broke something of theirs by accident: shrank, dyed, burned, dropped, sat on it.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Ouch. Can it be saved, do you think?",
@@ -1577,10 +1497,7 @@
   "home.spill": {
     "when": "Has made a mess at home: spilled, knocked over, foam, flour, broken glass, marker on the wall.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "If it's on cloth, blot it, don't rub. Cold water, never hot.",
@@ -1640,9 +1557,7 @@
   "home.no_heat": {
     "when": "The heating, the boiler or the heater at home has broken down and it is cold.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Live in one room tonight. Shut the doors and put a towel along the bottom.",
@@ -1710,9 +1625,7 @@
       "home.wait_repair"
     ],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Go and use it for no reason at all.",
@@ -1766,10 +1679,7 @@
   "home.cold_home": {
     "when": "Is cold at home: a drafty or unheated place, saving on heating, wrapped in blankets.",
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Roll up a towel and lay it along the door. The draft is half of it.",
@@ -1831,9 +1741,7 @@
   "home.no_hot_water": {
     "when": "There is no hot water, or the shower was cold, or the water is off altogether.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Cold showers are for people who chose them.",
@@ -1895,13 +1803,9 @@
   },
   "home.no_water": {
     "when": "The water at home or in the street is off altogether, or is brown or too weak to use.",
-    "after": [
-      "home.no_hot_water"
-    ],
+    "after": ["home.no_hot_water"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Fill every pot you own the minute it comes back.",
@@ -1951,10 +1855,7 @@
   "home.leak": {
     "when": "Water is coming in or out where it should not at home: a leak, a burst pipe, a flood.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "Find the valve and shut the water off first. Everything else comes after.",
@@ -2012,9 +1913,7 @@
   "home.blocked": {
     "when": "A toilet, sink, shower or drain at home is blocked and will not run away.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "One more try with a wire hanger before you pay anybody. Bend a small hook in it.",
@@ -2075,10 +1974,7 @@
   "home.power_out": {
     "when": "The electricity is off at home or in the whole street.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Keep the fridge shut. It holds for hours if nobody opens it to look.",
@@ -2140,9 +2036,7 @@
   "home.internet_bad": {
     "when": "The internet or wifi at home is slow, cuts out, is down or has not been connected yet.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Run a cable if you can, even an ugly one down the hall.",
@@ -2202,10 +2096,7 @@
   "home.diy_doing": {
     "when": "Is in the middle of fixing, building or renovating something at home, or about to start.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Photograph every step as you take it apart. You'll be reading them backwards later.",
@@ -2266,10 +2157,7 @@
   "home.diy_done": {
     "when": "Has fixed or built something at home themselves and is pleased.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "Well done. Now walk past it a few times for no reason.",
@@ -2325,10 +2213,7 @@
   "home.diy_fail": {
     "when": "Tried to fix or put up something at home and made it worse.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "How bad is it, one to ten?",
@@ -2394,9 +2279,7 @@
   "home.wait_repair": {
     "when": "Is waiting in for a plumber, technician or delivery crew who is late, vague or never came.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Ring and ask where you are in the line. A number is harder to dodge than a time.",
@@ -2460,9 +2343,7 @@
   "home.repair_cost": {
     "when": "Has been told a high price for a repair of a home, car or device, or has just paid one.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Get a second price, if it isn't paid yet. Two if they sucked their teeth.",
@@ -2524,10 +2405,7 @@
   "home.flatpack": {
     "when": "Is putting together furniture from a box, or has done it, with the usual trouble.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Leftover screws are normal. They send spares so you never feel safe again.",
@@ -2593,9 +2471,7 @@
   "home.new_furniture": {
     "when": "Got or ordered something nice for the home: a bed, sofa, desk, appliance, rug, lamp, plant.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Something you use every day is worth getting right. Well done.",
@@ -2662,9 +2538,7 @@
   "home.get_rid": {
     "when": "Is throwing out, selling or giving away old things, or wants to own less.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Keep what you'd run back in for. The rest is only heavy.",
@@ -2725,9 +2599,7 @@
   "home.bugs": {
     "when": "Has insects, spiders or mice in the home, or something got in that should not be there.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "If it's just the one, a glass and a piece of card. Slowly, then outside with it.",
@@ -2789,10 +2661,7 @@
   "home.stolen": {
     "when": "Had something stolen or was broken into: bike, parcel, car, phone, wallet, home.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "That's a rotten feeling. It's the thing, and it's also that a stranger had hands on it.",
@@ -2854,9 +2723,7 @@
   "home.locked_out": {
     "when": "Cannot get in because they are locked out or the key is inside, gone, broken or elsewhere.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Who's got the spare?",
@@ -2918,9 +2785,7 @@
   "home.lost_thing": {
     "when": "Cannot find something of theirs: phone, remote, wallet, glasses, passport, a sock.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "When did you last have it in your hand?",
@@ -2986,9 +2851,7 @@
   "home.parcel_late": {
     "when": "Is waiting for a delivery, or a parcel is late, lost, or went to the wrong place.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Tracking only tells you where they'd like it to be.",
@@ -3050,9 +2913,7 @@
   "home.parcel_wrong": {
     "when": "A delivery or purchase came broken, wrong, the wrong size or not as shown, and may have to go back.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Take a photo of it before you touch anything else. Box as well.",
@@ -3114,9 +2975,7 @@
   "home.parcel_came": {
     "when": "A parcel or something they ordered has arrived and they are happy or curious about it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well, open it properly. Don't rush that bit.",
@@ -3183,10 +3042,7 @@
   "home.groceries": {
     "when": "Went to the shop or has to go: queues, crowds, the forgotten thing, what things cost there.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Nobody has ever come out of one of those places in a better mood.",
@@ -3247,9 +3103,7 @@
   "home.prices": {
     "when": "Complains that things in general cost too much now: food, gas, everyday things.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Everything went up but what they pay you. That's the trick of it.",
@@ -3308,10 +3162,7 @@
   "home.bought_treat": {
     "when": "Bought something for themselves, clothes, shoes, a gadget, and is happy or a little guilty.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "confess"
-    ],
+    "wants": ["cheer", "confess"],
     "replies": [
       {
         "say": "Use it. Don't save it for a better day.",
@@ -3377,9 +3228,7 @@
   "home.bills": {
     "when": "Has got a bill or has bills to pay: electricity, gas, water, phone, taxes, and groans about it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Open all of them at once, one evening, something warm to drink. Then it's over.",
@@ -3440,10 +3289,7 @@
   "home.skint": {
     "when": "Has hardly any money left in real life, is waiting for payday, or is in debt.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "That's a tight one. Have you got enough to eat till then?",
@@ -3504,10 +3350,7 @@
   "home.hot": {
     "when": "It is too hot where they are: heat wave, cannot sleep, melting, no air.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "Wet cloth on the back of your neck. Wrists too.",
@@ -3573,10 +3416,7 @@
   "home.nice_weather": {
     "when": "The weather is lovely where they are, or spring or summer has come.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "If there's any of it left, go and stand in it. I'll keep.",
@@ -3636,10 +3476,7 @@
   "home.dark_season": {
     "when": "It gets dark so early, winter drags, they see no sun, or they hate the clocks changing.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Get out at noon, even for ten minutes. Gray light still counts.",
@@ -3700,9 +3537,7 @@
   "home.should_buy": {
     "when": "Asks whether they should buy one certain real thing, or is talking themselves in or out of it.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Wait a week. If you still want it after that, it's a want worth having.",
@@ -3769,9 +3604,7 @@
   "home.which_buy": {
     "when": "Cannot choose between two or more real things to buy, or between new, used, repair and wait.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Flip a coin. While it's in the air you'll know which one you want.",
@@ -3831,10 +3664,7 @@
   "home.rain": {
     "when": "Says it is raining, gray or wet where they are.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Good weather for having a roof, and not much else.",
@@ -3892,14 +3722,9 @@
   },
   "home.weather_mad": {
     "when": "Says the weather cannot make up its mind, changes every hour, or is wrong for the season, or spited them.",
-    "after": [
-      "home.rain"
-    ],
+    "after": ["home.rain"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Carry a coat and dress for the beach. That's all I have for you.",
@@ -3951,9 +3776,7 @@
   "home.soaked": {
     "when": "Got rained on or wet: no umbrella, wet shoes, splashed by a bus.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Dry socks first. They fix more than people admit.",
@@ -4013,9 +3836,7 @@
   "home.snow": {
     "when": "It is snowing or has snowed where they are, and they are glad, struck by it or playing in it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Nothing gets as quiet as a street with snow on it, I'm told.",
@@ -4081,9 +3902,7 @@
   "home.icy": {
     "when": "It is bitterly cold or slippery outside: ice, shoveling, frozen car, a fall, numb hands.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Short steps, flat feet, hands out of your pockets.",
@@ -4145,10 +3964,7 @@
   "home.storm": {
     "when": "A storm is on them or coming: wind, thunder, lightning, hail, flood or storm warnings.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "told"
-    ],
+    "wants": ["worry", "told"],
     "replies": [
       {
         "say": "Stay off the roads till it's through. Nothing out there needs you tonight.",
@@ -4211,10 +4027,7 @@
   "home.storm_after": {
     "when": "A storm has passed and they tell what it did: fence, tree, bins, a bad night.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "told"
-    ],
+    "wants": ["loss", "told"],
     "replies": [
       {
         "say": "Everybody in one piece?",
@@ -4276,9 +4089,7 @@
   "home.weather_there": {
     "when": "Asks the commander what the weather, the temperature or the light is like where they are.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "None up here, sorry. It's the one thing I can't complain about.",
@@ -4337,9 +4148,7 @@
   "home.weather_fav": {
     "when": "Asks the commander which weather, season or temperature they like, or which planet's is best or worst.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Rain, if I get to choose. It makes everybody slow down and be civil.",
@@ -4395,13 +4204,9 @@
   },
   "home.weather_pick": {
     "when": "Gives the commander two kinds of weather, season or temperature and asks which one they would take.",
-    "after": [
-      "home.weather_fav"
-    ],
+    "after": ["home.weather_fav"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Whichever one is easier to land in. That's my whole taste in weather.",
@@ -4451,13 +4256,9 @@
   },
   "home.weather_hate": {
     "when": "Asks the commander which weather, season or planet's weather they like least.",
-    "after": [
-      "home.weather_fav"
-    ],
+    "after": ["home.weather_fav"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Ice. Every vent we own freezes shut, and some poor soul has to hit it.",
@@ -4509,9 +4310,7 @@
   "home.bus_late": {
     "when": "The bus, train or tram is late, cancelled or missed, and they are stuck waiting.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Of course it did. They only leave on time when you're running.",
@@ -4571,9 +4370,7 @@
   "home.commute": {
     "when": "Complains about the daily trip or what somebody did on the bus or train: packed, loud, smelly, long.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "All those strangers, and not one of them wants to be there. Manners go first.",
@@ -4633,9 +4430,7 @@
   "home.car_broken": {
     "when": "Their car, motorbike or bicycle has broken down, will not start, has a flat or makes a noise.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "If it's the brakes or you smell burning, don't drive it. Not even home.",
@@ -4696,9 +4491,7 @@
   "home.car_new": {
     "when": "Got or is about to get a car, motorbike or other vehicle, or loves driving theirs.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Has it got a name yet?",
@@ -4760,9 +4553,7 @@
   "home.car_crash": {
     "when": "Was in a small crash, scraped or dented a car, or was nearly hit; shaken but here.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You're here to tell me. That's the part I care about.",
@@ -4825,9 +4616,7 @@
   "home.car_fine": {
     "when": "Got a parking ticket, speeding fine, was towed or clamped, or cannot find a place to park.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "They hide round corners for that. I'm told it's a skilled job.",
@@ -4887,10 +4676,7 @@
   "home.car_dent": {
     "when": "Scratched, scraped or dented a car at low speed, or found that somebody did it to theirs.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "It's only paint. Say that a few times, it gets truer.",
@@ -4951,9 +4737,7 @@
   "home.traffic": {
     "when": "Is or was stuck in traffic, roadworks or a detour, or spent ages looking for parking.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You could have read a book. You could have written one.",
@@ -5012,9 +4796,7 @@
   "home.bad_drivers": {
     "when": "Is annoyed or scared by how somebody else drove.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Everybody else on a road is either too slow or a lunatic. It's a law of nature.",
@@ -5075,9 +4857,7 @@
   "home.flight_delay": {
     "when": "Is stuck at an airport, or a flight was late, cancelled, missed or miserable.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Find the desk with the tired person behind it. Be nice to them.",
@@ -5139,9 +4919,7 @@
   "home.trip_soon": {
     "when": "Is going on a trip or holiday soon: booked it, counting the days, packing for it, excited.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "You've earned a stretch of looking at something else.",
@@ -5205,13 +4983,9 @@
   },
   "home.trip_pack": {
     "when": "Asks what to pack or bring for a trip, or how to fit it all in a bag.",
-    "after": [
-      "home.trip_soon"
-    ],
+    "after": ["home.trip_soon"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Lay it all out on the bed. Then put half of it back.",
@@ -5266,13 +5040,9 @@
   },
   "home.trip_how": {
     "when": "Asks how to plan or arrange a trip: how early, which way to go, tickets, hotels, money, going alone.",
-    "after": [
-      "home.trip_soon"
-    ],
+    "after": ["home.trip_soon"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Keep it simple, even if it's slower. Every change is a chance to miss something.",
@@ -5330,15 +5100,9 @@
   },
   "home.trip_ride": {
     "when": "Asks how to get through a journey itself: sleeping, sitting still, children, sickness, passing the hours.",
-    "after": [
-      "home.trip_how",
-      "home.trip_soon",
-      "home.trip_pack"
-    ],
+    "after": ["home.trip_how", "home.trip_soon", "home.trip_pack"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Whatever else you do, sit where you can get up without climbing over anybody.",
@@ -5397,10 +5161,7 @@
   "home.trip_there": {
     "when": "Is away on a trip or holiday right now and tells what it is like.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "And you're in here talking to me. Flattering, but go and look at it.",
@@ -5458,9 +5219,7 @@
   "home.trip_back": {
     "when": "Is home again from a trip or holiday: tired, sad that it is over, or glad to be back.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Better bed there, or worse than yours?",
@@ -5522,9 +5281,7 @@
   "home.trip_off": {
     "when": "A trip or holiday was cancelled, fell through or cannot happen.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "That's miserable. You'd have had stories by the end of it.",
@@ -5583,9 +5340,7 @@
   "home.fear_fly": {
     "when": "Is afraid of or nervous about flying, or about going on a ferry or ship.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Tell the crew when you get on. They hear it every day, and they'll look in on you.",
@@ -5647,10 +5402,7 @@
   "home.festive_good": {
     "when": "Likes or looks forward to a holiday season: tree, lights, presents, decorations, the day itself.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "I like that somebody still goes to the trouble.",
@@ -5710,9 +5462,7 @@
   "home.festive_stress": {
     "when": "Finds the holiday season stressful, costly or annoying: presents, guests, family, crowds, hates it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It was meant to be a rest, wasn't it, once. I don't know what happened to that.",
@@ -5772,10 +5522,7 @@
   "home.festive_alone": {
     "when": "Will spend, or is spending, a holiday or birthday on their own.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "told"
-    ],
+    "wants": ["comfort", "told"],
     "replies": [
       {
         "say": "I'm glad you're on the channel tonight, then.",
@@ -5835,9 +5582,7 @@
   "home.gift_what": {
     "when": "Asks what to give somebody, or cannot find a present for them.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Something they use every day, only a better one than they'd buy themselves.",
@@ -5902,10 +5647,7 @@
   "home.cozy": {
     "when": "Is comfortable at home: blanket, tea, a quiet night in, nowhere to be.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Don't move. Whatever it is, it can be somebody else's job.",
@@ -5972,9 +5714,7 @@
   "home.homesick": {
     "when": "Misses their home, home town or country while living or staying somewhere else.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "What do you miss the most?",
@@ -6035,9 +5775,7 @@
   "home.neighbor_good": {
     "when": "Tells of a kind, helpful or sweet neighbor, or of helping one.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "People like that hold a whole street up, and you're one of them.",
@@ -6097,10 +5835,7 @@
   "home.garden_good": {
     "when": "Something grows or blooms for them, or they planted or sowed something: garden, balcony, windowsill.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "You put a thing in dirt and waited. I find that impressive.",
@@ -6160,14 +5895,9 @@
   },
   "home.garden_eaten": {
     "when": "Animals or insects ate, dug up or spoiled something in their garden.",
-    "after": [
-      "home.garden_good",
-      "home.garden_bad"
-    ],
+    "after": ["home.garden_good", "home.garden_bad"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Everything in a garden is somebody's dinner. You only get what's left.",
@@ -6220,10 +5950,7 @@
   "home.garden_bad": {
     "when": "A plant died or is dying, something ate the garden, or nothing will grow.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "How much water has it been getting?",
@@ -6281,9 +6008,7 @@
   "home.movers_who": {
     "when": "Asks whether to pay movers or a pro or do a move with friends or alone.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Depends on stairs. Ground floor, do it yourself. Three flights up, pay people.",
@@ -6343,9 +6068,7 @@
   "home.move_heavy": {
     "when": "Asks how to shift something heavy or awkward: sofa, fridge, washing machine, piano, wardrobe.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Measure the door, then the thing, then the stairs. Most trouble is found there.",
@@ -6407,9 +6130,7 @@
   "home.move_tips": {
     "when": "Asks for general advice on moving house or packing: where to start, when, in what order.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Whatever else you do, begin with what you never use. Box it today.",
@@ -6468,9 +6189,7 @@
   "home.paint_pick": {
     "when": "Cannot choose, or asks about, a color, a wallpaper or a look for a room.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Look at the color at night before you decide. That's when you'll be living with it.",
@@ -6533,10 +6252,7 @@
   "home.decorate": {
     "when": "Is painting, wallpapering or decorating at home now, or has just done it.",
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "There'll be paint on something you love by the end of it. Accept that now.",
@@ -6596,9 +6312,7 @@
   "home.alarm_beep": {
     "when": "A smoke, fire, gas or other alarm at home beeps or goes off.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Is it one chirp now and then, or a proper alarm?",
@@ -6656,10 +6370,7 @@
   "home.house_noise": {
     "when": "Something at home creaks, hums, knocks or moves, and they cannot find it, explain it or sleep.",
     "feel": 0,
-    "wants": [
-      "odd",
-      "worry"
-    ],
+    "wants": ["odd", "worry"],
     "replies": [
       {
         "say": "Houses talk when they cool down. Wood and pipes, mostly.",
@@ -6719,9 +6430,7 @@
   "home.day_off": {
     "when": "Tells of a free day or weekend: did nothing, wasted it, enjoyed it, it went too fast.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Nothing is a perfectly good thing to do with one. I'd do more of it if I knew how.",
@@ -6780,10 +6489,7 @@
   "home.day_off_what": {
     "when": "Has free time in real life and asks what to do with it, or has no idea.",
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Go somewhere you can walk to and haven't been. There's always one street.",
@@ -6845,10 +6551,7 @@
   "home.where_go": {
     "when": "Asks where to go on a trip or holiday, or wants ideas for one.",
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Somewhere with water to look at and nobody you work with.",
@@ -6911,10 +6614,7 @@
   "home.luggage_lost": {
     "when": "Their suitcase or bag was lost, late, damaged or sent elsewhere on a journey.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "If you haven't got a report number yet, get one. Without it you were never there.",
@@ -6976,9 +6676,7 @@
   "home.parcel_soon": {
     "when": "Is looking forward to a parcel that is on its way or comes today or soon.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Stand by the door and look casual. They can sense it.",
@@ -7032,10 +6730,7 @@
   "home.weather_guess": {
     "when": "Asks whether it will rain, snow, clear up or stay as it is, or what the forecast says, where the player lives.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "I can't see your sky from here. Take the coat.",
@@ -7088,10 +6783,7 @@
     "when": "Smells gas or smoke at home, or a gas or carbon monoxide alarm has gone off, or something at home is burning.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry",
-      "should"
-    ],
+    "wants": ["worry", "should"],
     "replies": [
       {
         "say": "Get everybody out now and ring the emergency line from outside. Talk to me after.",
@@ -7146,10 +6838,7 @@
   "home.should_move": {
     "when": "Is wondering whether to move house, town or country, or stay, and asks what the commander thinks.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Picture a wet Tuesday in each. Anywhere's nice on a holiday.",
@@ -7210,9 +6899,7 @@
   "home.left_on": {
     "when": "Is worried that they left something on, open or unlocked at home, or forgot to do some small chore there.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "If it's something hot, go back or send somebody with a key. Otherwise let it be.",
@@ -7266,9 +6953,7 @@
   "home.roommate_good": {
     "when": "Gets on well with the people they share a home with, or tells something nice or new about them.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "That's rarer than a good apartment. Hang on to it.",
@@ -7321,10 +7006,7 @@
   "home.selling_home": {
     "when": "Is selling their house or flat, or getting it ready to sell, with strangers looking round it.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "They're judging the curtains, not you. It only feels like you.",

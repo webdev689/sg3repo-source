@@ -1,13 +1,8 @@
 {
   "quiz.sum": {
     "when": "Asks what some sum comes to: adding, taking away, times or divided.",
-    "after": [
-      "quiz.carry",
-      "quiz.check"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.carry", "quiz.check"],
+    "wants": ["fact"],
     "by": "quiz.sum",
     "replies": [
       {
@@ -57,12 +52,8 @@
   },
   "quiz.need": {
     "when": "Asks how many more runs, days or wins they need to reach a goal, or how far short they are.",
-    "after": [
-      "quiz.left"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.left"],
+    "wants": ["fact"],
     "by": "quiz.need",
     "replies": [
       {
@@ -114,13 +105,8 @@
   },
   "quiz.left": {
     "when": "Asks how many or how much is left after some has been used, lost, spent or given.",
-    "after": [
-      "quiz.total",
-      "quiz.sum"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.total", "quiz.sum"],
+    "wants": ["fact"],
     "by": "quiz.left",
     "replies": [
       {
@@ -169,13 +155,8 @@
   },
   "quiz.total": {
     "when": "Asks what so many things at so much each come to in all, or how many a sum of money buys.",
-    "after": [
-      "quiz.sum",
-      "quiz.left"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.left"],
+    "wants": ["fact"],
     "by": "quiz.total",
     "replies": [
       {
@@ -218,13 +199,8 @@
   },
   "quiz.share": {
     "when": "Asks how to split something evenly, or how much each person gets.",
-    "after": [
-      "quiz.total",
-      "quiz.sum"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.total", "quiz.sum"],
+    "wants": ["fact"],
     "by": "quiz.share",
     "replies": [
       {
@@ -269,13 +245,8 @@
   },
   "quiz.percent": {
     "when": "Asks for a percentage, a discount, a tip, or what part one number is of another.",
-    "after": [
-      "quiz.sum",
-      "quiz.share"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.share"],
+    "wants": ["fact"],
     "by": "quiz.percent",
     "replies": [
       {
@@ -323,13 +294,8 @@
   },
   "quiz.root": {
     "when": "Asks for a square root, a square, a cube or a power of a number.",
-    "after": [
-      "quiz.sum",
-      "quiz.number"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.number"],
+    "wants": ["fact"],
     "by": "quiz.root",
     "replies": [
       {
@@ -374,13 +340,8 @@
   },
   "quiz.number": {
     "when": "Asks something about a number: prime, odd or even, bigger or smaller, an average, factors, binary or Roman numerals.",
-    "after": [
-      "quiz.sum",
-      "quiz.check"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.check"],
+    "wants": ["fact"],
     "by": "quiz.number",
     "replies": [
       {
@@ -425,13 +386,8 @@
   },
   "quiz.check": {
     "when": "Says what a sum comes to and asks if that is right.",
-    "after": [
-      "quiz.sum",
-      "quiz.doubt"
-    ],
-    "wants": [
-      "sure"
-    ],
+    "after": ["quiz.sum", "quiz.doubt"],
+    "wants": ["sure"],
     "by": "quiz.check",
     "replies": [
       {
@@ -476,13 +432,8 @@
   },
   "quiz.carry": {
     "when": "Wants something more done to the number that was just worked out: double it, add to it, take some off.",
-    "after": [
-      "quiz.sum",
-      "quiz.percent"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.percent"],
+    "wants": ["fact"],
     "by": "quiz.carry",
     "replies": [
       {
@@ -527,13 +478,8 @@
   },
   "quiz.clock_span": {
     "when": "Asks how long it is between two times, such as how much sleep they got or how long a shift is.",
-    "after": [
-      "quiz.clock_end",
-      "home"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.clock_end", "home"],
+    "wants": ["fact"],
     "by": "quiz.clock_span",
     "replies": [
       {
@@ -577,13 +523,8 @@
   },
   "quiz.clock_end": {
     "when": "Asks what time it will be after so long, when to start or stop, or how a time is written the other way.",
-    "after": [
-      "quiz.clock_span",
-      "quiz.today"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.clock_span", "quiz.today"],
+    "wants": ["fact"],
     "by": "quiz.clock_end",
     "replies": [
       {
@@ -628,13 +569,8 @@
   },
   "quiz.date_span": {
     "when": "Asks how many days or weeks until or since a date, what day a date falls on, or how old somebody is.",
-    "after": [
-      "quiz.calendar",
-      "quiz.today"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.calendar", "quiz.today"],
+    "wants": ["fact"],
     "by": "quiz.date_span",
     "replies": [
       {
@@ -680,13 +616,8 @@
   },
   "quiz.today": {
     "when": "Asks what day, date, month, year or time it is now.",
-    "after": [
-      "quiz.date_span",
-      "quiz.calendar"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.date_span", "quiz.calendar"],
+    "wants": ["fact"],
     "by": "quiz.today",
     "replies": [
       {
@@ -731,13 +662,8 @@
   },
   "quiz.calendar": {
     "when": "Asks about days and months themselves: what comes after one, how many days it has, leap years.",
-    "after": [
-      "quiz.date_span",
-      "quiz.today"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.date_span", "quiz.today"],
+    "wants": ["fact"],
     "by": "quiz.calendar",
     "replies": [
       {
@@ -784,13 +710,8 @@
   },
   "quiz.unit": {
     "when": "Wants one measure turned into another: miles, kilos, degrees, hours, liters.",
-    "after": [
-      "quiz.sum",
-      "quiz.number"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sum", "quiz.number"],
+    "wants": ["fact"],
     "by": "quiz.unit",
     "replies": [
       {
@@ -836,13 +757,8 @@
   },
   "quiz.letters": {
     "when": "Asks how many letters a word has, how often a letter is in it, or where a letter stands in the alphabet.",
-    "after": [
-      "quiz.spell",
-      "quiz.words"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.spell", "quiz.words"],
+    "wants": ["fact"],
     "by": "quiz.letters",
     "replies": [
       {
@@ -887,13 +803,8 @@
   },
   "quiz.spell": {
     "when": "Asks how a word is spelled, how it reads backwards, or if it reads the same both ways.",
-    "after": [
-      "quiz.letters",
-      "quiz.words"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.letters", "quiz.words"],
+    "wants": ["fact"],
     "by": "quiz.spell",
     "replies": [
       {
@@ -939,13 +850,8 @@
   },
   "quiz.logic": {
     "when": "Puts a small logic puzzle: if this and that are true, what follows, who is tallest, which way do they face.",
-    "after": [
-      "quiz.sequence",
-      "play.riddle_told"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.sequence", "play.riddle_told"],
+    "wants": ["fact"],
     "by": "quiz.logic",
     "replies": [
       {
@@ -991,13 +897,8 @@
   },
   "quiz.sequence": {
     "when": "Gives a row of numbers and asks what comes next.",
-    "after": [
-      "quiz.logic",
-      "quiz.number"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.logic", "quiz.number"],
+    "wants": ["fact"],
     "by": "quiz.sequence",
     "replies": [
       {
@@ -1042,13 +943,8 @@
   },
   "quiz.capital": {
     "when": "Asks for the capital of a country or a state.",
-    "after": [
-      "quiz.country",
-      "quiz.earth"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.country", "quiz.earth"],
+    "wants": ["fact"],
     "by": "quiz.capital",
     "replies": [
       {
@@ -1094,13 +990,8 @@
   },
   "quiz.country": {
     "when": "Asks where a city or a country is, what they speak there, or what money they use.",
-    "after": [
-      "quiz.capital",
-      "quiz.earth"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.capital", "quiz.earth"],
+    "wants": ["fact"],
     "by": "quiz.country",
     "replies": [
       {
@@ -1143,13 +1034,8 @@
   },
   "quiz.space": {
     "when": "Asks about planets, moons, stars or how things work in space, as a question of fact.",
-    "after": [
-      "quiz.science",
-      "quiz.earth"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.science", "quiz.earth"],
+    "wants": ["fact"],
     "by": "quiz.space",
     "replies": [
       {
@@ -1192,13 +1078,8 @@
   },
   "quiz.animal": {
     "when": "Asks a question of fact about animals: what is fastest, what the young are called, how many legs.",
-    "after": [
-      "quiz.science",
-      "quiz.trivia"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.science", "quiz.trivia"],
+    "wants": ["fact"],
     "by": "quiz.animal",
     "replies": [
       {
@@ -1244,13 +1125,8 @@
   },
   "quiz.science": {
     "when": "Asks a question of fact about science: elements, the body, water, color, who invented what.",
-    "after": [
-      "quiz.space",
-      "quiz.animal"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.space", "quiz.animal"],
+    "wants": ["fact"],
     "by": "quiz.science",
     "replies": [
       {
@@ -1296,13 +1172,8 @@
   },
   "quiz.history": {
     "when": "Asks a question of fact about history: when something happened, who did it, who somebody was.",
-    "after": [
-      "quiz.trivia",
-      "quiz.earth"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.trivia", "quiz.earth"],
+    "wants": ["fact"],
     "by": "quiz.history",
     "replies": [
       {
@@ -1348,13 +1219,8 @@
   },
   "quiz.arts": {
     "when": "Asks who wrote, painted or composed something, or another question of fact about books, music and pictures.",
-    "after": [
-      "quiz.history",
-      "quiz.trivia"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.history", "quiz.trivia"],
+    "wants": ["fact"],
     "by": "quiz.arts",
     "replies": [
       {
@@ -1400,13 +1266,8 @@
   },
   "quiz.earth": {
     "when": "Asks a question of fact about the Earth: longest, highest, biggest, how many, where a landmark is.",
-    "after": [
-      "quiz.country",
-      "quiz.capital"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.country", "quiz.capital"],
+    "wants": ["fact"],
     "by": "quiz.earth",
     "replies": [
       {
@@ -1452,13 +1313,8 @@
   },
   "quiz.trivia": {
     "when": "Asks some other question of general knowledge: sports rules, myths, games, seasons, food, what letters stand for.",
-    "after": [
-      "quiz.ask_me",
-      "quiz.history"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.ask_me", "quiz.history"],
+    "wants": ["fact"],
     "by": "quiz.trivia",
     "replies": [
       {
@@ -1506,13 +1362,8 @@
   },
   "quiz.words": {
     "when": "Asks what a word means.",
-    "after": [
-      "quiz.spell",
-      "quiz.letters"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["quiz.spell", "quiz.letters"],
+    "wants": ["fact"],
     "by": "quiz.words",
     "replies": [
       {
@@ -1558,12 +1409,8 @@
   },
   "quiz.ask_me": {
     "when": "Wants the commander to ask them a quiz or trivia question.",
-    "after": [
-      "quiz.trivia"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["quiz.trivia"],
+    "wants": ["tell"],
     "by": "quiz.ask_me",
     "replies": [
       {
@@ -1618,15 +1465,8 @@
   },
   "quiz.doubt": {
     "when": "Doubts an answer the commander gave, says it is something else, or asks if they are sure.",
-    "after": [
-      "quiz.sum",
-      "quiz.trivia",
-      "quiz.capital"
-    ],
-    "wants": [
-      "blame",
-      "sure"
-    ],
+    "after": ["quiz.sum", "quiz.trivia", "quiz.capital"],
+    "wants": ["blame", "sure"],
     "by": "quiz.doubt",
     "replies": [
       {
@@ -1673,12 +1513,8 @@
   },
   "quiz.random": {
     "when": "Asks for a random number or the roll of a die.",
-    "after": [
-      "play.coin"
-    ],
-    "wants": [
-      "tell"
-    ],
+    "after": ["play.coin"],
+    "wants": ["tell"],
     "by": "quiz.random",
     "replies": [
       {
@@ -1721,13 +1557,8 @@
   },
   "quiz.good_at": {
     "when": "Asks whether the commander is any good at sums, trivia, spelling or other school things, or how they know it all.",
-    "after": [
-      "quiz.trivia",
-      "quiz.sum"
-    ],
-    "wants": [
-      "you"
-    ],
+    "after": ["quiz.trivia", "quiz.sum"],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Sums came with me. Small talk I had to learn.",
@@ -1771,14 +1602,8 @@
   },
   "quiz.test_you": {
     "when": "Says they are about to ask the commander something hard, or to test them.",
-    "after": [
-      "quiz.good_at",
-      "quiz.trivia",
-      "quiz.logic"
-    ],
-    "wants": [
-      "telling"
-    ],
+    "after": ["quiz.good_at", "quiz.trivia", "quiz.logic"],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Go on, then.",

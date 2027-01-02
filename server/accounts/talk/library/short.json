@@ -2,9 +2,7 @@
   "short.why": {
     "when": "Asks why the commander said it or why it is so.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -69,9 +67,7 @@
   "short.why_not": {
     "when": "Asks why not, or what would be wrong with it.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -129,9 +125,7 @@
   "short.no_reason": {
     "when": "Gives no reason, or says just because.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "That's reason enough.",
@@ -190,9 +184,7 @@
   "short.ok": {
     "when": "Takes in what was just said and adds nothing to it.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Good. Anything else on your mind?",
@@ -259,9 +251,7 @@
   "short.yes": {
     "when": "Says a bare yes.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Thought as much.",
@@ -321,9 +311,7 @@
   "short.no": {
     "when": "Says a bare no.",
     "feel": 0,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "Then I had it wrong. Wouldn't be the first time.",
@@ -386,18 +374,9 @@
   },
   "short.lol": {
     "when": "Laughs a little at what was just said.",
-    "after": [
-      "play",
-      "short",
-      "self",
-      "tales",
-      "people"
-    ],
+    "after": ["play", "short", "self", "tales", "people"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "laugh"
-    ],
+    "wants": ["praise", "laugh"],
     "replies": [
       {
         "say": "There it is. I was waiting for that one.",
@@ -465,9 +444,7 @@
   "short.thanks": {
     "when": "Says thanks, and no more than that.",
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       "Any time.",
       {
@@ -530,9 +507,7 @@
   "short.cool": {
     "when": "Likes or approves of what was just said.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "I thought you'd like that.",
@@ -592,9 +567,7 @@
   "short.true": {
     "when": "Agrees with what was just said.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Good. I was ready for a fight about that.",
@@ -655,9 +628,7 @@
   "short.what": {
     "when": "Did not catch or follow the last line and wants it again.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -705,9 +676,7 @@
   "short.no_thanks": {
     "when": "Turns down something the commander offered or suggested.",
     "feel": 0,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "Suit yourself. I won't take it personally.",
@@ -761,10 +730,7 @@
   "short.really": {
     "when": "Asks if the last thing was truly so, out of surprise more than doubt.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "odd"
-    ],
+    "wants": ["sure", "odd"],
     "by": "follow",
     "replies": [
       {
@@ -819,10 +785,7 @@
   "short.wow": {
     "when": "Is struck or surprised by what was just said.",
     "feel": 1,
-    "wants": [
-      "agree",
-      "odd"
-    ],
+    "wants": ["agree", "odd"],
     "replies": [
       {
         "say": "I know. I had to say it twice before I believed it.",
@@ -879,9 +842,7 @@
   "short.same": {
     "when": "Says it is the same with them.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Then we can both stop pretending it's just us.",
@@ -937,9 +898,7 @@
   "short.fair": {
     "when": "Accepts what was just said, a little against their will.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "I'll take that, and I won't be smug about it.",
@@ -995,10 +954,7 @@
   "short.good_point": {
     "when": "Says the commander made a point they had not thought of.",
     "feel": 1,
-    "wants": [
-      "agree",
-      "praise"
-    ],
+    "wants": ["agree", "praise"],
     "replies": [
       {
         "say": "I have about one a week. You caught it.",
@@ -1053,10 +1009,7 @@
   "short.maybe": {
     "when": "Says maybe, neither yes nor no.",
     "feel": 0,
-    "wants": [
-      "agree",
-      "refuse"
-    ],
+    "wants": ["agree", "refuse"],
     "replies": [
       {
         "say": "Maybe is a perfectly good place to stand.",
@@ -1111,9 +1064,7 @@
   "short.dunno": {
     "when": "Says they do not know.",
     "feel": 0,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "That's an honest answer. I get fewer of those than you'd think.",
@@ -1169,9 +1120,7 @@
   "short.hmm": {
     "when": "Thinks it over out loud and has not made up their mind.",
     "feel": 0,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "Take your time. Nothing's on fire here.",
@@ -1225,9 +1174,7 @@
   "short.oh": {
     "when": "Takes in something they had not expected, perhaps let down.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "That's a small word with a lot in it. Good oh or bad oh?",
@@ -1285,9 +1232,7 @@
   "short.sorry": {
     "when": "Says sorry to the commander for something small.",
     "feel": -1,
-    "wants": [
-      "sorry"
-    ],
+    "wants": ["sorry"],
     "replies": [
       {
         "say": "Nothing to forgive.",
@@ -1344,9 +1289,7 @@
   "short.no_worries": {
     "when": "Waves off a thanks or an apology from the commander.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Good of you.",
@@ -1403,9 +1346,7 @@
   "short.nevermind": {
     "when": "Takes back what they were about to say or ask.",
     "feel": 0,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "As you like. It can come back later.",
@@ -1463,9 +1404,7 @@
   "short.what_mean": {
     "when": "Asks what the commander meant by it.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -1517,9 +1456,7 @@
   "short.simpler": {
     "when": "Did not understand and wants it in plainer words.",
     "feel": -1,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -1572,9 +1509,7 @@
   "short.how_to": {
     "when": "Asks how they could do what was just suggested, or how to begin.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "A bit at a time. Which bit worries you most?",
@@ -1634,10 +1569,7 @@
   "short.how_so": {
     "when": "Asks how that can be, how it works or how it came about.",
     "feel": 0,
-    "wants": [
-      "mean",
-      "how"
-    ],
+    "wants": ["mean", "how"],
     "replies": [
       {
         "say": "Less neatly than I made it sound.",
@@ -1692,9 +1624,7 @@
   "short.more": {
     "when": "Wants the commander to go on with what they were saying.",
     "feel": 1,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "That was the good part, I'm afraid. The rest is paperwork.",
@@ -1751,9 +1681,7 @@
   "short.like_what": {
     "when": "Asks for an example of what was just said.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "You want one on the spot and now they've all gone.",
@@ -1813,10 +1741,7 @@
   "short.and_then": {
     "when": "Asks what comes next in what was being said.",
     "feel": 0,
-    "wants": [
-      "tell",
-      "mean"
-    ],
+    "wants": ["tell", "mean"],
     "replies": [
       {
         "say": "Then it's over, and somebody has to clean up.",
@@ -1869,10 +1794,7 @@
   "short.so_what": {
     "when": "Says so what, or asks what the point is.",
     "feel": -1,
-    "wants": [
-      "mean",
-      "blame"
-    ],
+    "wants": ["mean", "blame"],
     "replies": [
       {
         "say": "So nothing, maybe. It seemed worth saying a minute ago.",
@@ -1928,9 +1850,7 @@
   "short.and_you": {
     "when": "Turns the question or the subject back to the commander.",
     "feel": 1,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Much the same, with more paperwork.",
@@ -1986,9 +1906,7 @@
   "short.what_think": {
     "when": "Asks what the commander makes of it.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I think you've half decided and want somebody to say it out loud.",
@@ -2042,10 +1960,7 @@
   "short.would_you_do": {
     "when": "Asks what the commander would do in their place.",
     "feel": 0,
-    "wants": [
-      "should",
-      "would"
-    ],
+    "wants": ["should", "would"],
     "replies": [
       {
         "say": "Whatever I'd regret least in a week.",
@@ -2104,9 +2019,7 @@
   "short.should_i": {
     "when": "Asks whether they should do it, or if it is worth it.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "If you'd be annoyed tomorrow that you didn't, yes.",
@@ -2220,9 +2133,7 @@
   "short.sure": {
     "when": "Asks if the commander is certain of it.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "by": "follow",
     "replies": [
       {
@@ -2281,10 +2192,7 @@
   "short.how_know": {
     "when": "Asks how the commander knows, or wants proof.",
     "feel": 0,
-    "wants": [
-      "mean",
-      "sure"
-    ],
+    "wants": ["mean", "sure"],
     "replies": [
       {
         "say": "Partly seen, partly worked out. I won't pretend it's all the first.",
@@ -2343,9 +2251,7 @@
   "short.dont_believe": {
     "when": "Says they do not believe it.",
     "feel": -1,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "You don't have to. It stays the same either way.",
@@ -2406,10 +2312,7 @@
   "short.joking": {
     "when": "Asks if the commander is joking.",
     "feel": 0,
-    "wants": [
-      "mean",
-      "sure"
-    ],
+    "wants": ["mean", "sure"],
     "replies": [
       {
         "say": "No. I know it's hard to tell with me.",
@@ -2468,10 +2371,7 @@
   "short.whatever": {
     "when": "Waves the last line away, or lets it stand without agreeing.",
     "feel": -1,
-    "wants": [
-      "refuse",
-      "agree"
-    ],
+    "wants": ["refuse", "agree"],
     "replies": [
       {
         "say": "That's a whatever with teeth in it. Did I get something wrong?",
@@ -2533,10 +2433,7 @@
   "short.wrong": {
     "when": "Says the commander got something wrong.",
     "feel": -1,
-    "wants": [
-      "blame",
-      "fix"
-    ],
+    "wants": ["blame", "fix"],
     "replies": [
       {
         "say": "Could well be. What's the right of it?",
@@ -2596,10 +2493,7 @@
   "short.disagree": {
     "when": "Holds another opinion than the commander's.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "blame"
-    ],
+    "wants": ["taste", "blame"],
     "replies": [
       {
         "say": "Good, now it's a conversation. What's your side?",
@@ -2656,10 +2550,7 @@
   "short.misread": {
     "when": "Says that is not what they meant.",
     "feel": -1,
-    "wants": [
-      "fix",
-      "blame"
-    ],
+    "wants": ["fix", "blame"],
     "replies": [
       {
         "say": "Then I ran off in the wrong direction. Where were you headed?",
@@ -2718,9 +2609,7 @@
   "short.not_asked": {
     "when": "Says the commander did not answer what was asked.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "You're right, I walked around it. Ask me straight and I'll answer straight.",
@@ -2773,9 +2662,7 @@
   "short.said_already": {
     "when": "Says the commander is repeating themselves.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "That's the watch talking. What haven't we covered?",
@@ -2832,9 +2719,7 @@
   "short.contradict": {
     "when": "Says the commander contradicts what they said before.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "Hold me to whichever one you liked. Which was it?",
@@ -2894,10 +2779,7 @@
   "short.i_was_wrong": {
     "when": "Admits they had something wrong themselves.",
     "feel": 0,
-    "wants": [
-      "fix",
-      "confess"
-    ],
+    "wants": ["fix", "confess"],
     "replies": [
       {
         "say": "Easily done. I do it before the first watch is over.",
@@ -2955,10 +2837,7 @@
   "short.typo": {
     "when": "Puts right a slip of the keys or of autocorrect.",
     "feel": 0,
-    "wants": [
-      "sorry",
-      "fix"
-    ],
+    "wants": ["sorry", "fix"],
     "replies": [
       {
         "say": "Read it the way you meant it. Mostly.",
@@ -3020,9 +2899,7 @@
   "short.told_you": {
     "when": "Says they were right all along.",
     "feel": 1,
-    "wants": [
-      "brag"
-    ],
+    "wants": ["brag"],
     "replies": [
       {
         "say": "So you did. Enjoy it, I'll be quiet for a minute.",
@@ -3080,10 +2957,7 @@
   "short.changed_mind": {
     "when": "Takes back what they said or decided and goes another way.",
     "feel": 0,
-    "wants": [
-      "fix",
-      "resolve"
-    ],
+    "wants": ["fix", "resolve"],
     "replies": [
       {
         "say": "Allowed as often as you like.",
@@ -3145,17 +3019,9 @@
   },
   "short.thanks_helped": {
     "when": "Says the talk or the answer helped them.",
-    "after": [
-      "hard",
-      "family",
-      "work",
-      "people",
-      "body"
-    ],
+    "after": ["hard", "family", "work", "people", "body"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Good. That's the best thing I've heard on this channel today.",
@@ -3213,16 +3079,9 @@
   },
   "short.glad": {
     "when": "Is glad about something of the commander's.",
-    "after": [
-      "self",
-      "after",
-      "hello"
-    ],
+    "after": ["self", "after", "hello"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "fond"
-    ],
+    "wants": ["praise", "fond"],
     "replies": [
       {
         "say": "Thank you. I'll pass that round the deck.",
@@ -3281,16 +3140,9 @@
   },
   "short.sorry_for_you": {
     "when": "Feels for the commander over something of theirs.",
-    "after": [
-      "self",
-      "real",
-      "after",
-      "hello"
-    ],
+    "after": ["self", "real", "after", "hello"],
     "feel": -1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Thank you. It's good of you to say.",
@@ -3352,16 +3204,9 @@
   },
   "short.praise_words": {
     "when": "Says the commander put something well or wisely.",
-    "after": [
-      "hard",
-      "people",
-      "work",
-      "family"
-    ],
+    "after": ["hard", "people", "work", "family"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Forget who said it and it'll sound even better.",
@@ -3422,9 +3267,7 @@
   "short.praise_you": {
     "when": "Says they like the commander, or that it was sweet of them.",
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "Keep that between us. I have a reputation to look after.",
@@ -3489,10 +3332,7 @@
   "short.good_joke": {
     "when": "Says the commander is funny, or is laughing hard.",
     "feel": 1,
-    "wants": [
-      "praise",
-      "laugh"
-    ],
+    "wants": ["praise", "laugh"],
     "replies": [
       {
         "say": "I've been waiting all watch to use that one.",
@@ -3556,9 +3396,7 @@
   "short.tease": {
     "when": "Teases the commander in good fun over how they talk.",
     "feel": 1,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I've been called worse, and by people I pay.",
@@ -3624,9 +3462,7 @@
   "short.rude": {
     "when": "Plays at being wounded by something the commander said.",
     "feel": 1,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I'd say sorry, but you were smiling. I think.",
@@ -3687,9 +3523,7 @@
   "short.hurt": {
     "when": "Is truly hurt by something the commander said.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "Then I'm sorry. I misjudged it.",
@@ -3750,9 +3584,7 @@
   "short.insult": {
     "when": "Insults the commander or tells them to shut up.",
     "feel": -1,
-    "wants": [
-      "hostile"
-    ],
+    "wants": ["hostile"],
     "replies": [
       {
         "say": "Noted. Who's really annoyed you today?",
@@ -3813,10 +3645,7 @@
   "short.boring": {
     "when": "Says the commander or the talk is dull.",
     "feel": -1,
-    "wants": [
-      "blame",
-      "tease"
-    ],
+    "wants": ["blame", "tease"],
     "replies": [
       {
         "say": "That was my exciting voice.",
@@ -3877,9 +3706,7 @@
   "short.weird": {
     "when": "Says the commander or what they said is odd.",
     "feel": 0,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "Too long out here. It shows.",
@@ -3940,9 +3767,7 @@
   "short.corny": {
     "when": "Groans at a joke or a line as bad or cheesy.",
     "feel": -1,
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I know. I heard it as it left.",
@@ -4003,9 +3828,7 @@
   "short.mad_at_me": {
     "when": "Asks if the commander is annoyed or if they said something wrong.",
     "feel": -1,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "No. This is just what my voice does.",
@@ -4067,16 +3890,9 @@
   },
   "short.drop_it": {
     "when": "Does not want to talk about this, or wants it left alone.",
-    "after": [
-      "hard",
-      "family",
-      "work",
-      "people"
-    ],
+    "after": ["hard", "family", "work", "people"],
     "feel": -1,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "Then we won't.",
@@ -4135,10 +3951,7 @@
   "short.new_subject": {
     "when": "Wants to talk about something else.",
     "feel": 0,
-    "wants": [
-      "refuse",
-      "telling"
-    ],
+    "wants": ["refuse", "telling"],
     "replies": [
       {
         "say": "Gladly. Where to?",
@@ -4198,9 +4011,7 @@
   "short.can_i_ask": {
     "when": "Asks leave to ask the commander something.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Ask. The worst I can do is not know.",
@@ -4259,10 +4070,7 @@
   "short.jk": {
     "when": "Says they were only joking.",
     "feel": 1,
-    "wants": [
-      "tease",
-      "laugh"
-    ],
+    "wants": ["tease", "laugh"],
     "replies": [
       {
         "say": "You had me for a second.",
@@ -4323,10 +4131,7 @@
   "short.serious": {
     "when": "Says they mean it, or wants the joking to stop.",
     "feel": -1,
-    "wants": [
-      "fix",
-      "blame"
-    ],
+    "wants": ["fix", "blame"],
     "replies": [
       {
         "say": "Then I am too. Go on.",
@@ -4382,19 +4187,9 @@
   },
   "short.easier_said": {
     "when": "Says the advice is easier said than done.",
-    "after": [
-      "hard",
-      "work",
-      "body",
-      "family",
-      "people",
-      "home"
-    ],
+    "after": ["hard", "work", "body", "family", "people", "home"],
     "feel": -1,
-    "wants": [
-      "refuse",
-      "groan"
-    ],
+    "wants": ["refuse", "groan"],
     "replies": [
       {
         "say": "True. I said it from a comfortable distance.",
@@ -4456,19 +4251,9 @@
   },
   "short.tried_that": {
     "when": "Says they already tried or did what was suggested.",
-    "after": [
-      "hard",
-      "work",
-      "body",
-      "home",
-      "gear",
-      "fight"
-    ],
+    "after": ["hard", "work", "body", "home", "gear", "fight"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "refuse"
-    ],
+    "wants": ["groan", "refuse"],
     "replies": [
       {
         "say": "Then I'm a step behind you. What happened when you did?",
@@ -4526,9 +4311,7 @@
   "short.cant": {
     "when": "Says it cannot be done or is no option for them.",
     "feel": -1,
-    "wants": [
-      "refuse"
-    ],
+    "wants": ["refuse"],
     "replies": [
       {
         "say": "Then it's off the table.",
@@ -4587,10 +4370,7 @@
   "short.later": {
     "when": "Puts it off until later.",
     "feel": 0,
-    "wants": [
-      "refuse",
-      "away"
-    ],
+    "wants": ["refuse", "away"],
     "replies": [
       {
         "say": "It'll keep. Most things do.",
@@ -4651,10 +4431,7 @@
   "short.will_do": {
     "when": "Says they will do what the commander said.",
     "feel": 1,
-    "wants": [
-      "agree",
-      "resolve"
-    ],
+    "wants": ["agree", "resolve"],
     "replies": [
       {
         "say": "Good. Tell me how it goes, if you feel like it.",
@@ -4714,9 +4491,7 @@
   "short.sounds_good": {
     "when": "Takes up an offer or a plan gladly.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Good. That was easier than I expected.",
@@ -4779,9 +4554,7 @@
   "short.dont_mind": {
     "when": "Leaves the choice to the commander.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Then the first one. I won't agonize over it.",
@@ -4841,9 +4614,7 @@
   "short.i_know": {
     "when": "Says they knew that already.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Of course you do. I said it for my own sake.",
@@ -4901,9 +4672,7 @@
   "short.get_it": {
     "when": "Says they understand it now.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Good. I was running out of other ways to say it.",
@@ -4963,9 +4732,7 @@
   "short.too_long": {
     "when": "Says it was too much or too fast, and wants it shorter.",
     "feel": -1,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "by": "follow",
     "replies": [
       {
@@ -5023,9 +4790,7 @@
   "short.word": {
     "when": "Asks what a word the commander used means, or how to say one.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "I'll swap it for a plainer one. Which was it?",
@@ -5084,9 +4849,7 @@
   "short.who_mean": {
     "when": "Asks whom the commander was talking about.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "Left that out, didn't I. Who did you take it to be?",
@@ -5142,15 +4905,9 @@
   },
   "short.lucky_you": {
     "when": "Envies the commander, or says it must be nice.",
-    "after": [
-      "self",
-      "real"
-    ],
+    "after": ["self", "real"],
     "feel": 0,
-    "wants": [
-      "tease",
-      "want"
-    ],
+    "wants": ["tease", "want"],
     "replies": [
       {
         "say": "It has its days. You'd want the others explained first.",
@@ -5210,9 +4967,7 @@
   "short.ugh": {
     "when": "Groans, swears or sighs with nothing else said.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That came from deep down. What's done it?",
@@ -5272,9 +5027,7 @@
   "short.yay": {
     "when": "Is happy, with nothing else said.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Look at you. That's a good noise.",
@@ -5335,9 +5088,7 @@
   "short.interesting": {
     "when": "Finds what was said interesting or had not known it.",
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "It is, or I've been alone with it too long.",
@@ -5397,10 +5148,7 @@
   "short.stop_asking": {
     "when": "Wants fewer questions or less talk from the commander.",
     "feel": -1,
-    "wants": [
-      "blame",
-      "refuse"
-    ],
+    "wants": ["blame", "refuse"],
     "replies": [
       {
         "say": "Fair. I'll say things instead.",
@@ -5459,9 +5207,7 @@
   "short.no_help": {
     "when": "Says the answer was no help, often with sarcasm.",
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "No, it wasn't much. What would help?",
@@ -5520,10 +5266,7 @@
   "short.what_else": {
     "when": "Asks if there is anything more.",
     "feel": 0,
-    "wants": [
-      "tell",
-      "mean"
-    ],
+    "wants": ["tell", "mean"],
     "replies": [
       {
         "say": "That's the lot. I'd only be padding.",
@@ -5584,18 +5327,9 @@
   },
   "short.thanks_kind": {
     "when": "Thanks the commander for a kind word about something that matters to them.",
-    "after": [
-      "hard",
-      "pets",
-      "family",
-      "body",
-      "people",
-      "work"
-    ],
+    "after": ["hard", "pets", "family", "body", "people", "work"],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       {
         "say": "You don't owe me a thank you for that.",
@@ -5656,9 +5390,7 @@
   "short.which_mean": {
     "when": "Asks which thing the commander meant.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "I should have been clearer. Which one did you take it for?",
@@ -5711,10 +5443,7 @@
   "short.where_when": {
     "when": "Asks where or when the thing the commander spoke of was.",
     "feel": 0,
-    "wants": [
-      "mean",
-      "fact"
-    ],
+    "wants": ["mean", "fact"],
     "replies": [
       {
         "say": "I couldn't put a pin in it for you.",
@@ -5768,9 +5497,7 @@
   "short.did_that": {
     "when": "Says it is done already, or that they do it anyway.",
     "feel": 0,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       {
         "say": "Then you're a step ahead of me.",
@@ -5828,9 +5555,7 @@
   "short.why_ask": {
     "when": "Asks why the commander wants to know.",
     "feel": 0,
-    "wants": [
-      "mean"
-    ],
+    "wants": ["mean"],
     "replies": [
       {
         "say": "No reason but wanting to know. You can leave it lying there.",
@@ -5885,10 +5610,7 @@
   "short.have_to": {
     "when": "Asks if they really must, or if it is all right not to.",
     "feel": 0,
-    "wants": [
-      "should",
-      "sure"
-    ],
+    "wants": ["should", "sure"],
     "replies": [
       {
         "say": "No. Nobody's standing over you.",
@@ -5944,10 +5666,7 @@
   "short.good_question": {
     "when": "Says that was a good question, or that they must think about it.",
     "feel": 1,
-    "wants": [
-      "agree",
-      "muse"
-    ],
+    "wants": ["agree", "muse"],
     "replies": [
       {
         "say": "I get one a day. You had it.",
@@ -6003,16 +5722,9 @@
   },
   "short.you_dont_get_it": {
     "when": "Says the commander does not or cannot understand.",
-    "after": [
-      "hard",
-      "family",
-      "work",
-      "people"
-    ],
+    "after": ["hard", "family", "work", "people"],
     "feel": -1,
-    "wants": [
-      "blame"
-    ],
+    "wants": ["blame"],
     "replies": [
       {
         "say": "No, maybe I don't. What am I missing?",
@@ -6038,9 +5750,7 @@
       },
       {
         "say": "We've lost people here, so I know that part. I don't know this.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "dry"
       },
       {
@@ -6073,9 +5783,7 @@
   "short.figures": {
     "when": "Is not surprised, in a tired way, that it went as it did.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You sound like you had it on a calendar.",
@@ -6132,10 +5840,7 @@
   "short.hope_so": {
     "when": "Hopes that it will be so.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "agree"
-    ],
+    "wants": ["luck", "agree"],
     "replies": [
       {
         "say": "So do I.",
@@ -6188,10 +5893,7 @@
   "short.doubt_it": {
     "when": "Thinks it is not likely.",
     "feel": -1,
-    "wants": [
-      "refuse",
-      "agree"
-    ],
+    "wants": ["refuse", "agree"],
     "replies": [
       {
         "say": "You may be right. I'd leave the door open a crack.",

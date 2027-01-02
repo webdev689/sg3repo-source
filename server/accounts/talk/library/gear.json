@@ -2,9 +2,7 @@
   "gear.which_gun": {
     "when": "Asks what gun to take or use, and says nothing of how they play, no enemy and no two guns.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Carbine. It does nothing badly, and you can change your mind later.",
@@ -64,10 +62,7 @@
   "gear.like_gun": {
     "when": "Says how much they like a gun or a weapon they use.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "taste"
-    ],
+    "wants": ["fond", "taste"],
     "replies": [
       {
         "say": "Good. Keep it, and stop looking at the other ones.",
@@ -122,10 +117,7 @@
   "gear.old_gun": {
     "when": "Says they still use a first, free, plain or old gun, and asks or wonders whether to change it.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fond"
-    ],
+    "wants": ["should", "fond"],
     "replies": [
       {
         "say": "Base numbers are the same at every grade. Yours is plain, it's not weak.",
@@ -183,9 +175,7 @@
   "gear.hate_gun": {
     "when": "Complains that a gun or weapon feels wrong: clumsy, slow, too much kick, not for them.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "What's the worst thing about it?",
@@ -242,9 +232,7 @@
   "gear.new_gun": {
     "when": "Says they just bought, got or were given a new gun, or show one off.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Take it somewhere easy first. Get to know it before it has to matter.",
@@ -304,9 +292,7 @@
   "gear.rare_find": {
     "when": "Found something very good on a mission: a Legendary, an Isotope, a great drop.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Did you get it home?",
@@ -356,9 +342,7 @@
       },
       {
         "say": "Get behind us with that. We'll walk you to the ring like royalty.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "playful"
       }
     ]
@@ -366,9 +350,7 @@
   "gear.bad_luck": {
     "when": "Complains that they never find anything good, or that the loot was bad.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "One good one wipes out the whole streak. Bad luck only feels like a pattern.",
@@ -420,10 +402,7 @@
   "gear.name_gun": {
     "when": "Tells the name they or somebody gave a gun, a blade or a vehicle.",
     "feel": 1,
-    "wants": [
-      "laugh",
-      "fond"
-    ],
+    "wants": ["laugh", "fond"],
     "replies": [
       {
         "say": "The name has to work when you shout it across a landing pad. That one passes.",
@@ -480,9 +459,7 @@
   "gear.rarity_mean": {
     "when": "Asks what a grade gives, what one of its words means, or how to tell if a gun is good.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It's how many perks a gun can carry. Common has none, and every step up adds one.",
@@ -535,15 +512,9 @@
   },
   "gear.rarity_worth": {
     "when": "Doubts whether a higher grade is worth its price, or is any better at all.",
-    "after": [
-      "gear.rarity_mean",
-      "gear.old_gun"
-    ],
+    "after": ["gear.rarity_mean", "gear.old_gun"],
     "feel": 0,
-    "wants": [
-      "think",
-      "sure"
-    ],
+    "wants": ["think", "sure"],
     "replies": [
       {
         "say": "Rare is where I'd stop and think. Past that you're paying for the last little bit.",
@@ -597,16 +568,9 @@
   },
   "gear.fire_type": {
     "when": "Asks or argues about slow, medium or fast fire, or one big round against many small ones.",
-    "after": [
-      "gear.which_gun",
-      "facts.gun_rate",
-      "facts.gun_damage"
-    ],
+    "after": ["gear.which_gun", "facts.gun_rate", "facts.gun_damage"],
     "feel": 0,
-    "wants": [
-      "think",
-      "taste"
-    ],
+    "wants": ["think", "taste"],
     "replies": [
       {
         "say": "Slow if you hit what you aim at. Fast if you hit near it.",
@@ -659,14 +623,9 @@
   },
   "gear.vent": {
     "when": "Keeps overheating a Crimson gun, complains of the heat, or asks how to stop it or when to vent.",
-    "after": [
-      "facts.gun_reload"
-    ],
+    "after": ["facts.gun_reload"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Vent in the quiet bits, before it makes you.",
@@ -720,10 +679,7 @@
   "gear.ammo_out": {
     "when": "Ran out of ammo, or keeps running out.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "Blade. It never runs out, and the small ones don't expect it.",
@@ -777,9 +733,7 @@
       },
       {
         "say": "Get behind us, then. Shout if anything comes from your side.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "blunt"
       },
       {
@@ -790,14 +744,9 @@
   },
   "gear.ammo_where": {
     "when": "Asks how or where to get more ammo on a mission.",
-    "after": [
-      "gear.ammo_out"
-    ],
+    "after": ["gear.ammo_out"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Open your orbitals and throw the Field supplies. Stand by the crate and everybody fills up.",
@@ -853,10 +802,7 @@
   "gear.hoard": {
     "when": "Hoards: saves grenades, patches, strikes or good gear and never uses them.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "The worst fight of the day was probably the one you just had. Use it.",
@@ -908,9 +854,7 @@
   "gear.keep_gear": {
     "when": "Asks what becomes of a soldier's gun and armor when that soldier dies, goes down or is left behind.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It hangs on the body. Get the soldier out, even carried, and the gear comes with them.",
@@ -964,9 +908,7 @@
       },
       {
         "say": "We lost {lost}, and I didn't think about the gun for days. Carry people first.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "warm"
       }
     ]
@@ -974,10 +916,7 @@
   "gear.sell_where": {
     "when": "Asks where or how to sell things, or whether it can be done.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Any of the four envoys in Sol Court. Pick the thing from your storage and they'll name a price.",
@@ -1030,14 +969,9 @@
   },
   "gear.sell_keep": {
     "when": "Asks whether to sell, break down or keep a gun or a piece of gear they do not use.",
-    "after": [
-      "gear.sell_where",
-      "gear.bad_luck"
-    ],
+    "after": ["gear.sell_where", "gear.bad_luck"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Keep one spare that you'd be happy to carry. The rest can go.",
@@ -1096,9 +1030,7 @@
   "gear.pricey": {
     "when": "Complains that guns or gear cost too much.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "A recruit's 100 and comes with a gun. I know which of those I'd call expensive.",
@@ -1150,15 +1082,9 @@
   },
   "gear.saving": {
     "when": "Says they are saving up for something, or how far they are from it.",
-    "after": [
-      "gear.pricey",
-      "gear.worth_buy"
-    ],
+    "after": ["gear.pricey", "gear.worth_buy"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "want"
-    ],
+    "wants": ["resolve", "want"],
     "replies": [
       {
         "say": "One thing in mind, that's the way. What do you want it for?",
@@ -1215,10 +1141,7 @@
   "gear.worth_buy": {
     "when": "Asks whether one certain item or supply is worth buying.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Buy the one you'd use every single mission. The exciting one can wait.",
@@ -1280,15 +1203,9 @@
   },
   "gear.sold_wrong": {
     "when": "Sold, broke down or threw away something they now miss.",
-    "after": [
-      "gear.sell_where",
-      "gear.sell_keep"
-    ],
+    "after": ["gear.sell_where", "gear.sell_keep"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "confess"
-    ],
+    "wants": ["loss", "confess"],
     "replies": [
       {
         "say": "Ouch. That one will come back to you at odd hours.",
@@ -1342,14 +1259,9 @@
   },
   "gear.shop_stock": {
     "when": "The shop does not have what they want, or will not sell them the better things yet.",
-    "after": [
-      "start"
-    ],
+    "after": ["start"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "It comes around again. Usually the day after you've spent the money.",
@@ -1396,14 +1308,9 @@
   },
   "gear.sell_low": {
     "when": "Complains that selling pays too little.",
-    "after": [
-      "gear.sell_where",
-      "gear.sell_keep"
-    ],
+    "after": ["gear.sell_where", "gear.sell_keep"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "A fifth for a gun, a quarter for the rest. They've never been ashamed of it.",
@@ -1452,14 +1359,9 @@
   },
   "gear.armor_which": {
     "when": "Asks or argues which armor to wear: scout, field or siege, speed or health.",
-    "after": [
-      "facts.armor_worth"
-    ],
+    "after": ["facts.armor_worth"],
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Field, unless you know why you want something else. A bit more health, and it takes nothing away.",
@@ -1511,9 +1413,7 @@
   "gear.who_gets": {
     "when": "Asks who in the squad should get the good gun, vest or supplies.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Whoever you send in first. They're the one who finds out if it's any good.",
@@ -1565,10 +1465,7 @@
   "gear.looks": {
     "when": "Shows off, loves or laughs at how their gear or soldier looks.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "laugh"
-    ],
+    "wants": ["taste", "laugh"],
     "replies": [
       {
         "say": "Looking right is worth something. People stand up straighter.",
@@ -1623,9 +1520,7 @@
   "gear.utility_which": {
     "when": "Asks which utility to bring, or compares Medpatches, an Ammo Box and the Repair Tool, for one or for the squad.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Medpatches for most of you. An Ammo Box for whoever empties their gun first.",
@@ -1682,10 +1577,7 @@
   "gear.medpatch_out": {
     "when": "Has used up all their Medpatches, never has enough, or has none when they need one.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "Field supplies. They mend everybody who stands by the crate.",
@@ -1731,9 +1623,7 @@
       },
       {
         "say": "Slow down and let us take the front for a while.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "warm"
       }
     ]
@@ -1741,10 +1631,7 @@
   "gear.grenade_oops": {
     "when": "Hurt or downed themselves or a friend with their own grenade, strike or fire.",
     "feel": -1,
-    "wants": [
-      "laugh",
-      "confess"
-    ],
+    "wants": ["laugh", "confess"],
     "replies": [
       {
         "say": "Everybody does it once. The good ones do it twice and say they meant it.",
@@ -1799,9 +1686,7 @@
   "gear.repair_tool": {
     "when": "Asks how to repair a vehicle or how the Repair Tool works, or whether a damaged one can be saved.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Get out, press F for the Repair Tool and hold fire on the hull. It never runs out.",
@@ -1855,14 +1740,9 @@
   },
   "gear.parts_which": {
     "when": "Asks which attachments, sight or magazine to fit on a gun.",
-    "after": [
-      "facts.part_worth",
-      "gear.new_gun"
-    ],
+    "after": ["facts.part_worth", "gear.new_gun"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Sight first. You can't use the rest until you can see what you're doing.",
@@ -1918,10 +1798,7 @@
   "gear.medpatch_wont": {
     "when": "Their Medpatch does nothing or is refused, or they have patches and cannot use them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Look at the utility slot. An Ammo Box or a drone in there means no patch.",
@@ -1975,10 +1852,7 @@
   "gear.grenade_which": {
     "when": "Asks which kind of grenade to take, or compares Frags, Infernos and Vortexes.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Vortex to bunch them up, then somebody shoots the bunch. It's a two person trick.",
@@ -2030,15 +1904,9 @@
   },
   "gear.drone_love": {
     "when": "Likes, praises or is amused by a drone, a grenade, a Boost pack or another gadget they use.",
-    "after": [
-      "gear.utility_which",
-      "gear.hoard"
-    ],
+    "after": ["gear.utility_which", "gear.hoard"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "Some things in the locker are just fun. Nobody puts that on the label, and they should.",
@@ -2093,10 +1961,7 @@
   "gear.blade": {
     "when": "Talks about how they like, boast of or wonder at fighting with a sword.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "brag"
-    ],
+    "wants": ["taste", "brag"],
     "replies": [
       {
         "say": "For small things that get too close. Two quick strikes do for a Skitterling.",
@@ -2153,9 +2018,7 @@
   "gear.ordnance_what": {
     "when": "Asks what orbitals or ordnance are, or what the four slots before a mission are for.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Things your ship drops for you down there. Supplies, strikes, a vehicle. You pick four before you go.",
@@ -2210,13 +2073,9 @@
   },
   "gear.ordnance_pick": {
     "when": "Asks which four pieces of ordnance to bring, or what to put in one slot.",
-    "after": [
-      "gear.ordnance_what"
-    ],
+    "after": ["gear.ordnance_what"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Supplies, then a strike, then whatever makes you happy twice.",
@@ -2269,10 +2128,7 @@
   "gear.strike_love": {
     "when": "Delighted by a strike, an explosion or a heavy weapon.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "I heard about it up here. I think everybody did.",
@@ -2323,9 +2179,7 @@
       },
       {
         "say": "Saw it. So did everything else on this planet, so keep moving.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "dry"
       }
     ]
@@ -2333,9 +2187,7 @@
   "gear.strike_wait": {
     "when": "Annoyed that a strike, supplies or a vehicle takes too long to come back, missed, or came too late.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Call it early, while it still feels like a waste. It'll be back sooner too.",
@@ -2385,14 +2237,9 @@
   },
   "gear.strike_blocked": {
     "when": "Cannot call a strike, supplies or a vehicle here and asks why.",
-    "after": [
-      "gear.ordnance_what"
-    ],
+    "after": ["gear.ordnance_what"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Roof over you? Then that's why. Out in the open, check your hands and the timer.",
@@ -2446,9 +2293,7 @@
   "gear.alloy_spend": {
     "when": "Asks what to unlock with Alloy, or whether to save it.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Wheels first, if you hate walking. A Panther's twenty, and it changes the whole map.",
@@ -2502,14 +2347,9 @@
   },
   "gear.heavy_weapon": {
     "when": "Asks about or compares the Gatling, the Flamethrower, the Lobber and the Ordnance Pack.",
-    "after": [
-      "gear.ordnance_pick"
-    ],
+    "after": ["gear.ordnance_pick"],
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Gatling for a lane, fire for a doorway, Lobber for whatever's hiding behind something.",
@@ -2564,9 +2404,7 @@
   "gear.vehicle_when": {
     "when": "Asks when to call the vehicle: straight away or saved for later.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Early. The first one's for the distance, and you get more than one.",
@@ -2618,10 +2456,7 @@
   "gear.vehicle_love": {
     "when": "Excited about or fond of a vehicle: the Panther, a Meerkat, the Mastiff, driving.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "It does something to people, an engine. My quietest soldier sings in there.",
@@ -2677,14 +2512,9 @@
   },
   "gear.vehicle_which": {
     "when": "Asks which vehicle is best or how they differ, without saying how many they are.",
-    "after": [
-      "gear.vehicle_when",
-      "gear.alloy_spend"
-    ],
+    "after": ["gear.vehicle_when", "gear.alloy_spend"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Panther, for most things. Everybody rides, and somebody gets the roof gun.",
@@ -2736,10 +2566,7 @@
   "gear.vehicle_wreck": {
     "when": "Crashed, flipped, sank or lost a vehicle, or says somebody drives badly.",
     "feel": -1,
-    "wants": [
-      "laugh",
-      "loss"
-    ],
+    "wants": ["laugh", "loss"],
     "replies": [
       {
         "say": "Well, it was a good vehicle. Briefly.",
@@ -2799,13 +2626,9 @@
   },
   "gear.vehicle_ammo": {
     "when": "Asks or says what to spend a vehicle's rounds on, and what to save them for.",
-    "after": [
-      "gear.vehicle_when"
-    ],
+    "after": ["gear.vehicle_when"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Pick your targets, biggest first. Once it's dry, only a fresh one comes with more.",
@@ -2853,13 +2676,9 @@
   },
   "gear.vehicle_empty": {
     "when": "Asks what to do with a vehicle that is empty or nearly dead: leave it, use it as cover, ride on, swap it.",
-    "after": [
-      "gear.vehicle_ammo"
-    ],
+    "after": ["gear.vehicle_ammo"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Keep driving it while it drives. Empty is only a taxi, and taxis are lovely.",
@@ -2909,14 +2728,9 @@
   },
   "gear.points_first": {
     "when": "Asks which stat of a gun to raise first when they upgrade it.",
-    "after": [
-      "facts.gun_level",
-      "gear.new_gun"
-    ],
+    "after": ["facts.gun_level", "gear.new_gun"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Damage first. It's the only one that helps with every single round.",
@@ -2968,14 +2782,9 @@
   },
   "gear.points_split": {
     "when": "Offers their own split of upgrade points and asks what the commander thinks.",
-    "after": [
-      "gear.points_first"
-    ],
+    "after": ["gear.points_first"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "think"
-    ],
+    "wants": ["resolve", "think"],
     "replies": [
       {
         "say": "I could live with that. Say out loud what it's for, and see if it still sounds right.",
@@ -3028,15 +2837,9 @@
   },
   "gear.points_mistake": {
     "when": "Asks what mistake people usually make when they build a gun.",
-    "after": [
-      "gear.points_first",
-      "gear.points_split"
-    ],
+    "after": ["gear.points_first", "gear.points_split"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Spending them all on the first night. That's the one I see most.",
@@ -3088,15 +2891,9 @@
   },
   "gear.setup": {
     "when": "Lists the gear they or a soldier carry, or says they have a new build.",
-    "after": [
-      "gear.which_gun",
-      "gear.armor_which"
-    ],
+    "after": ["gear.which_gun", "gear.armor_which"],
     "feel": 0,
-    "wants": [
-      "told",
-      "think"
-    ],
+    "wants": ["told", "think"],
     "replies": [
       {
         "say": "There's an idea behind that. Most kits are just a pile.",
@@ -3153,10 +2950,7 @@
   "gear.envy": {
     "when": "Feels behind because others have better gear than they do.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "They've got more gear. I've seen some of them use it. Don't feel too bad.",
@@ -3204,24 +2998,16 @@
       },
       {
         "say": "{friend} has better gear than I do. I just make sure to fly with {friend}.",
-        "if": [
-          "friend"
-        ],
+        "if": ["friend"],
         "tone": "dry"
       }
     ]
   },
   "gear.gear_or_skill": {
     "when": "Asks or argues whether gear matters more than skill.",
-    "after": [
-      "gear.rarity_worth",
-      "gear.envy"
-    ],
+    "after": ["gear.rarity_worth", "gear.envy"],
     "feel": 0,
-    "wants": [
-      "think",
-      "taste"
-    ],
+    "wants": ["think", "taste"],
     "replies": [
       {
         "say": "Gear gives you one more mistake. Skill's not needing it.",
@@ -3272,10 +3058,7 @@
   "gear.confused": {
     "when": "Is overwhelmed or confused by all the gear, numbers and screens.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "You can ignore nearly all of it. One gun, one vest, Medpatches. Go.",
@@ -3325,15 +3108,9 @@
   },
   "gear.perks": {
     "when": "Asks which perks are good, which to look for, or whether perks matter.",
-    "after": [
-      "gear.new_gun",
-      "gear.rarity_worth"
-    ],
+    "after": ["gear.new_gun", "gear.rarity_worth"],
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "One that works without you thinking about it. Scavenger's a good dull one.",
@@ -3386,10 +3163,7 @@
   "gear.junk": {
     "when": "Asks what to do with odd finds, trinkets, scrap or materials, or what they are for.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "Break down the scrap, sell the trinkets, keep the materials. That's the whole system.",
@@ -3441,14 +3215,9 @@
   },
   "gear.pack_full": {
     "when": "Has no room in their pack or storage, or cannot pick something up.",
-    "after": [
-      "gear.junk"
-    ],
+    "after": ["gear.junk"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "should"
-    ],
+    "wants": ["groan", "should"],
     "replies": [
       {
         "say": "Drop the small change first. Tins and motors, out.",
@@ -3500,9 +3269,7 @@
   "gear.give_friend": {
     "when": "Asks whether they can give, lend or trade gear to another player or to the commander.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Can't be done, as far as I've ever seen. You keep what you find, and so do they.",
@@ -3555,10 +3322,7 @@
   "gear.find_loot": {
     "when": "Asks where or how to find cases, crates and other loot on a mission.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Cases and crates, off the path, in the corners. If it gives you something to hold E on, hold it.",
@@ -3611,14 +3375,9 @@
   },
   "gear.shop_locked": {
     "when": "Asks why an envoy will not sell them better grades yet, or how to raise their standing.",
-    "after": [
-      "gear.shop_stock"
-    ],
+    "after": ["gear.shop_stock"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Do their requests. Two a day, and each one moves your standing up.",
@@ -3673,13 +3432,9 @@
   },
   "gear.sight_which": {
     "when": "Asks which sight to put on a gun, without naming a gun a scope will not fit.",
-    "after": [
-      "gear.parts_which"
-    ],
+    "after": ["gear.parts_which"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A dot for close and busy, an optic for a bit of reach. The long scope only fits snipers.",
@@ -3733,13 +3488,9 @@
   },
   "gear.ordnance_how": {
     "when": "Asks how to call a strike, supplies or a vehicle: the keys, the beacon, the steps.",
-    "after": [
-      "gear.ordnance_what"
-    ],
+    "after": ["gear.ordnance_what"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Press Q, hold the number you want, let go to throw. Then step back.",
@@ -3791,14 +3542,9 @@
   },
   "gear.strike_missed": {
     "when": "A strike missed, hit nothing or the wrong thing, or they never hit with them.",
-    "after": [
-      "gear.ordnance_how"
-    ],
+    "after": ["gear.ordnance_how"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "They always move. Throw it at the place they've got to come through.",
@@ -3849,14 +3595,9 @@
   },
   "gear.heavy_refill": {
     "when": "Their Gatling, Flamethrower or Lobber is empty, or they ask how to refill it.",
-    "after": [
-      "gear.heavy_weapon"
-    ],
+    "after": ["gear.heavy_weapon"],
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Only the Ordnance Pack fills those. Supplies and Ammo Boxes won't touch them.",
@@ -3908,14 +3649,9 @@
   },
   "gear.vehicle_flipped": {
     "when": "The vehicle is upside down or stuck and they ask how to get it loose.",
-    "after": [
-      "gear.vehicle_wreck"
-    ],
+    "after": ["gear.vehicle_wreck"],
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Press R. It sets it back on its wheels.",
@@ -3963,14 +3699,9 @@
   },
   "gear.vehicle_refill": {
     "when": "The vehicle's gun is empty, or they ask whether and how it can be filled again.",
-    "after": [
-      "gear.vehicle_ammo"
-    ],
+    "after": ["gear.vehicle_ammo"],
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "They don't refill. A fresh one from the ship comes full, and that's the only way.",
@@ -4019,14 +3750,9 @@
   },
   "gear.points_reset": {
     "when": "Spent upgrade points wrong, or asks whether upgrades can be undone.",
-    "after": [
-      "gear.points_first"
-    ],
+    "after": ["gear.points_first"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "fact"
-    ],
+    "wants": ["loss", "fact"],
     "replies": [
       {
         "say": "They stay in for good. But it's still a better gun than it was this morning.",
@@ -4076,14 +3802,9 @@
   },
   "gear.perk_change": {
     "when": "Asks whether the perks of a gun can be changed, rolled again, swapped or bought.",
-    "after": [
-      "gear.perks"
-    ],
+    "after": ["gear.perks"],
     "feel": -1,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "They never change. What a gun came with is what it keeps.",
@@ -4137,10 +3858,7 @@
   "gear.give_me": {
     "when": "Asks the commander to give, lend or swap them a gun or other gear.",
     "feel": 0,
-    "wants": [
-      "want",
-      "would"
-    ],
+    "wants": ["want", "would"],
     "replies": [
       {
         "say": "I can't hand gear across, even if I liked you more than I do.",
@@ -4190,13 +3908,9 @@
   },
   "gear.loot_open": {
     "when": "Asks how to open, search or mine something, or why they cannot.",
-    "after": [
-      "gear.find_loot"
-    ],
+    "after": ["gear.find_loot"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Keep E held down. It opens first, then it packs what fits.",
@@ -4247,13 +3961,9 @@
   },
   "gear.loot_share": {
     "when": "Asks whether loot is shared or split, or whether somebody else can take it.",
-    "after": [
-      "gear.find_loot"
-    ],
+    "after": ["gear.find_loot"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Everybody opens the same case and gets their own. It doesn't empty for anybody else.",
@@ -4305,13 +4015,9 @@
   },
   "gear.mine_how": {
     "when": "Asks how to mine Alloy, or why the rock gives them nothing.",
-    "after": [
-      "gear.find_loot"
-    ],
+    "after": ["gear.find_loot"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Stand right up against it and hold E. The rock cracks, then it goes in your pack.",
@@ -4363,13 +4069,9 @@
   },
   "gear.gun_close": {
     "when": "Says they play up close or rush in, and asks or wonders what gun fits that.",
-    "after": [
-      "gear.which_gun"
-    ],
+    "after": ["gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Shotgun, no contest. Get inside ten meters and it ends the argument.",
@@ -4422,13 +4124,9 @@
   },
   "gear.gun_far": {
     "when": "Says they like to keep back, play slowly or shoot from far, and asks or wonders what gun fits that.",
-    "after": [
-      "gear.which_gun"
-    ],
+    "after": ["gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A sniper. Slow, heavy, and it reaches further than anything that wants to eat you.",
@@ -4480,13 +4178,9 @@
   },
   "gear.gun_easy": {
     "when": "Says they are new, slow, old, young or bad at aiming, and asks what gun is easy for them.",
-    "after": [
-      "gear.which_gun"
-    ],
+    "after": ["gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A carbine with the fast fire. You can miss a few and nobody has to know.",
@@ -4539,14 +4233,9 @@
   },
   "gear.gun_weak": {
     "when": "Complains that a gun does no damage or takes too many rounds to kill.",
-    "after": [
-      "gear.which_gun",
-      "fight"
-    ],
+    "after": ["gear.which_gun", "fight"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "How far off were they? Past its range a gun loses most of its bite.",
@@ -4598,14 +4287,9 @@
   },
   "gear.name_ask": {
     "when": "Asks the commander for a name for a gun, a blade or a vehicle.",
-    "after": [
-      "gear.name_gun",
-      "gear.new_gun"
-    ],
+    "after": ["gear.name_gun", "gear.new_gun"],
     "feel": 1,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Doorbell. Everybody knows you've arrived, and nobody's happy about it.",
@@ -4658,14 +4342,9 @@
   },
   "gear.name_yours": {
     "when": "Asks whether the commander, their crew or people in general name their guns, or whether it is odd to.",
-    "after": [
-      "gear.name_gun"
-    ],
+    "after": ["gear.name_gun"],
     "feel": 0,
-    "wants": [
-      "you",
-      "sure"
-    ],
+    "wants": ["you", "sure"],
     "replies": [
       {
         "say": "Everybody here does it. Nobody admits who started.",
@@ -4715,13 +4394,9 @@
   },
   "gear.rarity_color": {
     "when": "Asks which grade or color is higher, what color a grade is, or how the grades are ordered.",
-    "after": [
-      "gear.rarity_mean"
-    ],
+    "after": ["gear.rarity_mean"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "White, green, blue, gold, violet. That's Common up to Isotope, worst to best.",
@@ -4774,14 +4449,9 @@
   },
   "gear.buy_wait": {
     "when": "Asks whether to buy a cheaper gun now or save for a better grade.",
-    "after": [
-      "gear.rarity_worth",
-      "gear.saving"
-    ],
+    "after": ["gear.rarity_worth", "gear.saving"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "If what you have works, wait. If it doesn't, buy today.",
@@ -4832,15 +4502,9 @@
   },
   "gear.grade_enough": {
     "when": "Asks whether plain or middling gear is good enough for a mission or a difficulty.",
-    "after": [
-      "gear.old_gun",
-      "gear.rarity_worth"
-    ],
+    "after": ["gear.old_gun", "gear.rarity_worth"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "fact"
-    ],
+    "wants": ["sure", "fact"],
     "replies": [
       {
         "say": "On Easy and Normal, plain is plenty. Above that, four people matter more than four colors.",
@@ -4893,14 +4557,9 @@
   },
   "gear.burst": {
     "when": "Talks or asks about burst fire.",
-    "after": [
-      "gear.fire_type"
-    ],
+    "after": ["gear.fire_type"],
     "feel": 0,
-    "wants": [
-      "think",
-      "how"
-    ],
+    "wants": ["think", "how"],
     "replies": [
       {
         "say": "It's a slow gun for people with quick fingers. Lovely in the right ones.",
@@ -4953,15 +4612,9 @@
   },
   "gear.vent_what": {
     "when": "Asks what heat and venting are, or why a Crimson gun has no magazine.",
-    "after": [
-      "start.crimson",
-      "facts.gun_reload"
-    ],
+    "after": ["start.crimson", "facts.gun_reload"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Crimson guns get hot instead of empty. Press reload to let the heat out, before it locks up.",
@@ -5015,14 +4668,9 @@
   },
   "gear.used_up": {
     "when": "Asks whether a supply, a grenade, a drone or a strike is gone for good once it is used.",
-    "after": [
-      "gear.hoard",
-      "gear.worth_buy"
-    ],
+    "after": ["gear.hoard", "gear.worth_buy"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They come back. You're issued a fresh set every mission, for nothing.",
@@ -5075,15 +4723,9 @@
   },
   "gear.keep_fail": {
     "when": "Asks whether finds and gear are kept when the mission fails or nobody gets out, or when a find is really theirs.",
-    "after": [
-      "gear.keep_gear",
-      "gear.rare_find"
-    ],
+    "after": ["gear.keep_gear", "gear.rare_find"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "Finds are yours once you're through the ring. Until then you're only minding them.",
@@ -5137,15 +4779,9 @@
   },
   "gear.buy_regret": {
     "when": "Regrets something they bought, or found a better one right after paying.",
-    "after": [
-      "gear.new_gun",
-      "gear.worth_buy"
-    ],
+    "after": ["gear.new_gun", "gear.worth_buy"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "confess"
-    ],
+    "wants": ["loss", "confess"],
     "replies": [
       {
         "say": "That's how the envoys stay in business.",
@@ -5196,14 +4832,9 @@
   },
   "gear.new_kit": {
     "when": "Says they just got a vest, a helm, a supply or a piece of ordnance, and is pleased.",
-    "after": [
-      "gear.saving",
-      "gear.worth_buy"
-    ],
+    "after": ["gear.saving", "gear.worth_buy"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. That's money that comes back to you in people.",
@@ -5253,13 +4884,9 @@
   },
   "gear.shop_reset": {
     "when": "Asks when the shop changes what it sells, or whether and when something comes back.",
-    "after": [
-      "gear.shop_stock"
-    ],
+    "after": ["gear.shop_stock"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Every day at midnight, UTC. All four envoys turn over together.",
@@ -5311,14 +4938,9 @@
   },
   "gear.armor_slow": {
     "when": "Asks or complains that heavy armor tires or slows them, or that light armor leaves them weak.",
-    "after": [
-      "gear.armor_which"
-    ],
+    "after": ["gear.armor_which"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "It's only a few points either way. You'll feel it at the end of a long run, not before.",
@@ -5369,14 +4991,9 @@
   },
   "gear.looks_buy": {
     "when": "Asks whether or on what to spend Shards, or which finish, outfit or glyph to get.",
-    "after": [
-      "gear.looks",
-      "facts.price_looks"
-    ],
+    "after": ["gear.looks", "facts.price_looks"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Shards buy looks and nothing else. So get whatever makes you smile.",
@@ -5429,14 +5046,9 @@
   },
   "gear.drone_which": {
     "when": "Asks about the Med Drone or the Support Drone: which, whether it is any good, or what it does.",
-    "after": [
-      "gear.utility_which"
-    ],
+    "after": ["gear.utility_which"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "Patches for most people. A drone for somebody who knows they'll need it all at once.",
@@ -5533,14 +5145,9 @@
   },
   "gear.bionic_patch": {
     "when": "Asks or complains that a soldier with a bionic arm cannot use Medpatches.",
-    "after": [
-      "gear.medpatch_wont"
-    ],
+    "after": ["gear.medpatch_wont"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "The arm can't work a patch. Give them a Med Drone, it doesn't care what they're made of.",
@@ -5593,14 +5200,9 @@
   },
   "gear.vortex": {
     "when": "Asks what the Vortex grenade does, how to use it, or whether it is any good.",
-    "after": [
-      "gear.grenade_which"
-    ],
+    "after": ["gear.grenade_which"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "It pulls a crowd into one spot. Then somebody else makes that spot very unpleasant.",
@@ -5651,14 +5253,9 @@
   },
   "gear.inferno": {
     "when": "Asks what the Inferno grenade does, how to use it, or whether it is any good.",
-    "after": [
-      "gear.grenade_which"
-    ],
+    "after": ["gear.grenade_which"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "It sets a patch of ground on fire, and it burns for a while. Use it on doorways.",
@@ -5710,14 +5307,9 @@
   },
   "gear.boost_pack": {
     "when": "Asks how the Boost pack works, which key it is, or why it will not jump or is not there.",
-    "after": [
-      "gear.ordnance_what",
-      "gear.ordnance_pick"
-    ],
+    "after": ["gear.ordnance_what", "gear.ordnance_pick"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Put it on from the crate, jump, then jump again in the air. That's the whole machine.",
@@ -5769,14 +5361,9 @@
   },
   "gear.strike_which": {
     "when": "Asks which strike is best, compares two strikes, or asks whether one is any good.",
-    "after": [
-      "gear.ordnance_pick"
-    ],
+    "after": ["gear.ordnance_pick"],
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Artillery, if you can only learn one. It's free, it's quick to land, and it's back in a few minutes.",
@@ -5828,13 +5415,9 @@
   },
   "gear.strike_indoors": {
     "when": "Asks whether or why orbital support does not work indoors or on an Expedition.",
-    "after": [
-      "gear.strike_blocked"
-    ],
+    "after": ["gear.strike_blocked"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "There's a roof in the way. On an Expedition you have what you carry.",
@@ -5886,13 +5469,9 @@
   },
   "gear.alloy_ship": {
     "when": "Asks whether Alloy should go to the ship's modules, to ranks, or to new pieces.",
-    "after": [
-      "gear.alloy_spend"
-    ],
+    "after": ["gear.alloy_spend"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "New pieces until you have four you like. Ranks after that.",
@@ -5943,13 +5522,9 @@
   },
   "gear.heavy_when": {
     "when": "Asks when to call or use a heavy weapon, or whether one is worth a slot.",
-    "after": [
-      "gear.heavy_weapon"
-    ],
+    "after": ["gear.heavy_weapon"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Call it for a place, not for a moment. Somewhere you'll be standing for a while.",
@@ -6001,14 +5576,9 @@
   },
   "gear.vehicle_people": {
     "when": "Says they are two or more, and asks which vehicle suits that or how many fit in one.",
-    "after": [
-      "gear.vehicle_which"
-    ],
+    "after": ["gear.vehicle_which"],
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "More than two, a Panther. It seats four, and one of you gets the roof gun.",
@@ -6058,13 +5628,9 @@
   },
   "gear.vehicle_seats": {
     "when": "Asks how to get into or out of a vehicle.",
-    "after": [
-      "gear.vehicle_which"
-    ],
+    "after": ["gear.vehicle_which"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Stand beside it and hold E. Hold E again to get out.",
@@ -6116,14 +5682,9 @@
   },
   "gear.vehicle_swap": {
     "when": "Asks whether they can call another vehicle, how many they get, or what becomes of the old one.",
-    "after": [
-      "gear.vehicle_empty",
-      "gear.vehicle_wreck"
-    ],
+    "after": ["gear.vehicle_empty", "gear.vehicle_wreck"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Three calls each a mission, unless you've ranked it up. The old one doesn't have to be dead first.",
@@ -6173,14 +5734,9 @@
   },
   "gear.points_worth": {
     "when": "Asks whether one certain stat of a gun is worth points.",
-    "after": [
-      "gear.points_first"
-    ],
+    "after": ["gear.points_first"],
     "feel": 0,
-    "wants": [
-      "think",
-      "should"
-    ],
+    "wants": ["think", "should"],
     "replies": [
       {
         "say": "Worth it if you'd notice it in a bad moment. Otherwise it's a number.",
@@ -6233,15 +5789,9 @@
   },
   "gear.points_scared": {
     "when": "Is nervous about spending upgrades that cannot be undone, or asks for a last check before they do.",
-    "after": [
-      "gear.points_first",
-      "gear.points_split"
-    ],
+    "after": ["gear.points_first", "gear.points_split"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "worry"
-    ],
+    "wants": ["sure", "worry"],
     "replies": [
       {
         "say": "Go on. The worst that can happen is a slightly odd gun that still shoots.",
@@ -6293,13 +5843,9 @@
   },
   "gear.gun_leveled": {
     "when": "Is pleased that a gun gained a level, woke a perk or reached its highest level.",
-    "after": [
-      "facts.gun_level"
-    ],
+    "after": ["facts.gun_level"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well earned. That's a lot of missions somebody came home from.",
@@ -6352,15 +5898,9 @@
   },
   "gear.push_failed": {
     "when": "Complains that an attempt to push a gun past its highest level failed and cost materials.",
-    "after": [
-      "gear.gun_leveled",
-      "facts.gun_level"
-    ],
+    "after": ["gear.gun_leveled", "facts.gun_level"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "The gun didn't lose anything. Every miss makes the next try likelier, and the fifth always lands.",
@@ -6412,13 +5952,9 @@
   },
   "gear.setup_ask": {
     "when": "Asks the commander to look at or judge their gear without having said what it is.",
-    "after": [
-      "gear.setup"
-    ],
+    "after": ["gear.setup"],
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Go on, then. What's in it?",
@@ -6483,14 +6019,9 @@
   },
   "gear.perk_named": {
     "when": "Asks about, praises or runs down one perk by its name.",
-    "after": [
-      "gear.perks"
-    ],
+    "after": ["gear.perks"],
     "feel": 0,
-    "wants": [
-      "think",
-      "taste"
-    ],
+    "wants": ["think", "taste"],
     "replies": [
       {
         "say": "Good if it fires off in the fights you usually have. Otherwise it's decoration.",
@@ -6542,14 +6073,9 @@
   },
   "gear.perk_bad": {
     "when": "Is unhappy with the perks a gun came with.",
-    "after": [
-      "gear.perks",
-      "gear.rare_find"
-    ],
+    "after": ["gear.perks", "gear.rare_find"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Annoying, when the rest of it's right. Something's always off on the good ones.",
@@ -6601,15 +6127,9 @@
   },
   "gear.find_alloy": {
     "when": "Asks where or how to find Alloy.",
-    "after": [
-      "gear.mine_how",
-      "facts.alloy_found"
-    ],
+    "after": ["gear.mine_how", "facts.alloy_found"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Hold up your codex and walk. It marks Alloy near you with little silver hexagons.",
@@ -6661,14 +6181,9 @@
   },
   "gear.scope_fit": {
     "when": "Asks whether a scope can go on a gun that is not a sniper, or why it will not fit.",
-    "after": [
-      "gear.sight_which"
-    ],
+    "after": ["gear.sight_which"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "Only a sniper takes the long scope. Anything else, put an optic on it.",
@@ -6720,13 +6235,9 @@
   },
   "gear.sight_opinion": {
     "when": "Gives an opinion on sights: loves, hates or never uses them.",
-    "after": [
-      "gear.sight_which"
-    ],
+    "after": ["gear.sight_which"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Whatever you stop noticing is the right one. You should look through it, not at it.",
@@ -6777,14 +6288,9 @@
   },
   "gear.other_foundry": {
     "when": "Asks whether they can use, buy or find guns from a Foundry that is not theirs.",
-    "after": [
-      "start.faction_guns",
-      "gear.which_gun"
-    ],
+    "after": ["start.faction_guns", "gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "No. Guns come from your own Foundry, in the shop and out in the cases.",
@@ -6834,14 +6340,9 @@
   },
   "gear.two_guns": {
     "when": "Asks whether a soldier can carry two guns, or how to get a second one.",
-    "after": [
-      "gear.which_gun"
-    ],
+    "after": ["gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "One gun each, unless the soldier's Cross-Trained. Those can carry two.",
@@ -6893,14 +6394,9 @@
   },
   "gear.forgot_kit": {
     "when": "Landed or launched and noticed they forgot to bring or equip something.",
-    "after": [
-      "gear.utility_which"
-    ],
+    "after": ["gear.utility_which"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "We've done that. We've all done that. Nobody tells the envoys.",
@@ -6952,14 +6448,9 @@
   },
   "gear.trying_gun": {
     "when": "Asks whether or where they can try a gun before using or buying it.",
-    "after": [
-      "gear.which_gun",
-      "gear.worth_buy"
-    ],
+    "after": ["gear.which_gun", "gear.worth_buy"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "There's a firing range on your own ship. One lane hands out your Foundry's guns for free.",
@@ -7011,15 +6502,9 @@
   },
   "gear.find_unused": {
     "when": "Found a good gun or piece of gear of a kind they or their crew do not use.",
-    "after": [
-      "gear.rare_find",
-      "gear.sell_keep"
-    ],
+    "after": ["gear.rare_find", "gear.sell_keep"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "Hand it to somebody in your crew and watch who stops putting it down.",
@@ -7071,15 +6556,9 @@
   },
   "gear.materials_get": {
     "when": "Asks how to get Materials, or complains of never having enough for the workshop.",
-    "after": [
-      "gear.sell_keep",
-      "gear.gun_leveled"
-    ],
+    "after": ["gear.sell_keep", "gear.gun_leveled"],
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Break down guns you don't use. Scrap, motors and pumps too. Vests only sell.",
@@ -7130,14 +6609,9 @@
   },
   "gear.gun_good": {
     "when": "Asks how to tell whether a gun or a find is good, or which numbers to look at.",
-    "after": [
-      "gear.rarity_mean",
-      "gear.which_gun"
-    ],
+    "after": ["gear.rarity_mean", "gear.which_gun"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Range first, then magazine, then reload. Damage is the number everybody reads, and it lies a bit.",
@@ -7188,14 +6662,9 @@
   },
   "gear.alloy_share": {
     "when": "Asks whether Alloy or Shards are shared by the squad or go only to whoever picks them up.",
-    "after": [
-      "gear.loot_share",
-      "gear.mine_how"
-    ],
+    "after": ["gear.loot_share", "gear.mine_how"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Everybody gets it. One of you digs and all of you are paid. Somebody just has to get out.",
@@ -7247,14 +6716,9 @@
   },
   "gear.looks_rules": {
     "when": "Asks whether looks give any advantage, or whether a finish can be moved, removed or lost.",
-    "after": [
-      "gear.looks_buy",
-      "gear.looks"
-    ],
+    "after": ["gear.looks_buy", "gear.looks"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Looks only, no numbers. Outfits are yours for good. A finish stays on the gun you put it on.",
@@ -7307,14 +6771,9 @@
   },
   "gear.bionic_worth": {
     "when": "Worries whether a soldier with a bionic arm or leg is still worth taking, or is sad about it.",
-    "after": [
-      "gear.bionic_patch"
-    ],
+    "after": ["gear.bionic_patch"],
     "feel": -1,
-    "wants": [
-      "should",
-      "fond"
-    ],
+    "wants": ["should", "fond"],
     "replies": [
       {
         "say": "Still the same soldier. They need healing some other way now, and that's all it is.",
@@ -7366,15 +6825,9 @@
   },
   "gear.boost_worth": {
     "when": "Asks whether the Boost pack is worth bringing, or compares it with other ordnance.",
-    "after": [
-      "gear.boost_pack",
-      "gear.ordnance_pick"
-    ],
+    "after": ["gear.boost_pack", "gear.ordnance_pick"],
     "feel": 0,
-    "wants": [
-      "think",
-      "should"
-    ],
+    "wants": ["think", "should"],
     "replies": [
       {
         "say": "Worth it if you keep getting cornered. If you don't, give the slot to a strike.",
@@ -7424,15 +6877,9 @@
   },
   "gear.rank_how": {
     "when": "Asks how ordnance ranks and the ship's modules work, or what they give.",
-    "after": [
-      "gear.alloy_ship",
-      "gear.alloy_spend"
-    ],
+    "after": ["gear.alloy_ship", "gear.alloy_spend"],
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Build the ship's module for it, then pay Alloy aboard. Each rank mostly makes it come back sooner.",
@@ -7482,14 +6929,9 @@
   },
   "gear.heavy_who": {
     "when": "Asks who should carry a heavy weapon, or whether it suits them.",
-    "after": [
-      "gear.heavy_weapon",
-      "gear.heavy_when"
-    ],
+    "after": ["gear.heavy_weapon", "gear.heavy_when"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Whoever stands still best. They keep their own gun as well, so it costs them nothing.",
@@ -7539,14 +6981,9 @@
   },
   "gear.vehicle_solo": {
     "when": "Says they are alone or only with recruits, and asks which vehicle suits that.",
-    "after": [
-      "gear.vehicle_which",
-      "gear.vehicle_people"
-    ],
+    "after": ["gear.vehicle_which", "gear.vehicle_people"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A Meerkat or a Mastiff. You drive and shoot both of those by yourself.",
@@ -7596,13 +7033,9 @@
   },
   "gear.vehicle_gun": {
     "when": "Asks how to change seats in a vehicle or how to use its gun.",
-    "after": [
-      "gear.vehicle_seats"
-    ],
+    "after": ["gear.vehicle_seats"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Beside it, G's for the gun, and J or K for the back. To change seats, get out first.",
@@ -7655,15 +7088,9 @@
   },
   "gear.heavy_swap": {
     "when": "Asks whether a heavy weapon can be carried with their own gun, or how to switch and what becomes of the gun.",
-    "after": [
-      "gear.heavy_who",
-      "gear.heavy_when"
-    ],
+    "after": ["gear.heavy_who", "gear.heavy_when"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "You keep both. It sits beside your own gun, and you swap between them.",

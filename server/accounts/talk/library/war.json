@@ -2,9 +2,7 @@
   "war.lost_planet": {
     "when": "Tells that a region or a planet of theirs was lost, or that one fell.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Lost isn't the same as gone. Anybody can help take it back.",
@@ -70,9 +68,7 @@
   "war.own_side": {
     "when": "Complains about or blames their own side: nobody defends, nobody helps, who was asleep.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Somebody was busy, somebody was asleep, and everybody thought somebody else had it.",
@@ -135,9 +131,7 @@
   "war.won_planet": {
     "when": "Tells that their side took or held a region or a planet.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. That corner of the map was bothering me.",
@@ -203,10 +197,7 @@
   "war.losing": {
     "when": "Says the war goes badly for their side, or looks hopeless.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "It's been a bad stretch. Maps turn, though.",
@@ -273,10 +264,7 @@
   },
   "war.comeback": {
     "when": "Asks whether their side as a whole can still turn the war around.",
-    "wants": [
-      "sure",
-      "worry"
-    ],
+    "wants": ["sure", "worry"],
     "replies": [
       {
         "say": "It can be turned. Not by tonight, but it can.",
@@ -342,10 +330,7 @@
   "war.winning": {
     "when": "Boasts or is glad that their side is winning or strong in the war.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "Enjoy it. Maps have a short memory.",
@@ -408,10 +393,7 @@
   "war.back_forth": {
     "when": "Says the same ground keeps changing hands.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "report"
-    ],
+    "wants": ["groan", "report"],
     "replies": [
       {
         "say": "They should fit a revolving door and be done with it.",
@@ -474,10 +456,7 @@
   },
   "war.whom_attack": {
     "when": "Asks whom or what their side should attack next, or where the next push should go.",
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "The Lattice, if you're asking me. Nobody sulks at you afterward.",
@@ -540,10 +519,7 @@
   },
   "war.hold_or_take": {
     "when": "Asks or argues whether it is better to defend what they hold or to attack new ground.",
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Hold first. Ground you keep is worth more than ground you visited.",
@@ -601,9 +577,7 @@
   },
   "war.which_save": {
     "when": "Asks which of two or more places under attack to help first, or which to give up.",
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "The one that's closest to falling, if it can still be held.",
@@ -661,10 +635,7 @@
   },
   "war.strategy": {
     "when": "Puts forward their own idea or plan for how their side should fight the war.",
-    "wants": [
-      "taste",
-      "think"
-    ],
+    "wants": ["taste", "think"],
     "replies": [
       {
         "say": "Not bad. It only needs about forty people to agree with you.",
@@ -720,9 +691,7 @@
   "war.outnumbered": {
     "when": "Complains that the other side has more people or an unfair edge in the war.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "The short side counts for more out there. Up to four times as much.",
@@ -780,10 +749,7 @@
   },
   "war.truce": {
     "when": "Wishes the factions would make peace or stop fighting each other, or asks why they don't unite against the Lattice.",
-    "wants": [
-      "taste",
-      "muse"
-    ],
+    "wants": ["taste", "muse"],
     "replies": [
       {
         "say": "Peace sounds lovely to all of them. So does Ember.",
@@ -847,10 +813,7 @@
   },
   "war.how_ends": {
     "when": "Asks when or how the war ends, or whether it ever can.",
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Nobody's told me how it ends, and I've asked.",
@@ -906,10 +869,7 @@
   "war.matters": {
     "when": "Doubts that their own part in the war makes any difference, or asks whether it does.",
     "feel": -1,
-    "wants": [
-      "sure",
-      "worry"
-    ],
+    "wants": ["sure", "worry"],
     "replies": [
       {
         "say": "To the map, a little. To the four people you brought home, quite a lot.",
@@ -969,10 +929,7 @@
   "war.tired": {
     "when": "Is tired of the war or the endless fighting, or needs a break from it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Then put it down for a while. It'll be exactly as messy when you're back.",
@@ -1030,10 +987,7 @@
   "war.cost": {
     "when": "Is sad about what the war costs: the dead, the empty places, the waste of it.",
     "feel": -1,
-    "wants": [
-      "muse",
-      "grief"
-    ],
+    "wants": ["muse", "grief"],
     "replies": [
       {
         "say": "I've nothing clever to put on top of that. I think about it too.",
@@ -1059,9 +1013,7 @@
       },
       {
         "say": "{lost} is one of those names for me.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "warm",
         "why": "I'd rather say the name than a number."
       },
@@ -1098,9 +1050,7 @@
   },
   "war.why_war": {
     "when": "Asks how the war started, why the factions fight or what it is about.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Four groups fled the same ending and never agreed on what comes next.",
@@ -1159,10 +1109,7 @@
   },
   "war.good_guys": {
     "when": "Asks or argues who the good or bad ones are in the war, or whether any side is right.",
-    "wants": [
-      "think",
-      "taste"
-    ],
+    "wants": ["think", "taste"],
     "replies": [
       {
         "say": "Good people on all four sides. I've yet to find a good side.",
@@ -1224,10 +1171,7 @@
   },
   "war.trash_faction": {
     "when": "Insults, mocks or complains about another faction.",
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       {
         "say": "Don't hold back on my account.",
@@ -1286,10 +1230,7 @@
   "war.proud_side": {
     "when": "Cheers for their own faction, quotes its motto or says how loyal they are to it.",
     "feel": 1,
-    "wants": [
-      "brag",
-      "taste"
-    ],
+    "wants": ["brag", "taste"],
     "replies": [
       {
         "say": "There it is. I can practically hear the boots.",
@@ -1344,10 +1285,7 @@
   "war.respect": {
     "when": "Says something good about another faction, its fighting, its people or its ways.",
     "feel": 1,
-    "wants": [
-      "taste",
-      "fond"
-    ],
+    "wants": ["taste", "fond"],
     "replies": [
       {
         "say": "Credit to them, then. I don't mind saying it.",
@@ -1399,10 +1337,7 @@
   },
   "war.your_side": {
     "when": "Blames or challenges the commander over something the commander's own faction did or is like.",
-    "wants": [
-      "blame",
-      "tease"
-    ],
+    "wants": ["blame", "tease"],
     "replies": [
       {
         "say": "I can't pretend they aren't mine. It's painted on the ship.",
@@ -1460,9 +1395,7 @@
   },
   "war.of_faction": {
     "when": "Asks what the commander thinks of a faction, or which of them they like, trust or hate the most.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I judge them one ship at a time. It takes longer and it's fairer.",
@@ -1517,10 +1450,7 @@
   },
   "war.court_peace": {
     "when": "Finds it odd, or asks why, people from factions at war share Sol Court in peace.",
-    "wants": [
-      "muse",
-      "odd"
-    ],
+    "wants": ["muse", "odd"],
     "replies": [
       {
         "say": "There's nowhere else. Crystal starts right outside the walls.",
@@ -1577,9 +1507,7 @@
   },
   "war.dorset_intro": {
     "when": "Asks why Dorset attacked at the start of their story.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Never heard a reason that held up. I've asked around, and everyone changes the subject.",
@@ -1638,9 +1566,7 @@
   "war.hale": {
     "when": "Is sad or guilty about those who died in their own opening story: Hale, Kovac, Adair, Moss and the rest.",
     "feel": -1,
-    "wants": [
-      "grief"
-    ],
+    "wants": ["grief"],
     "replies": [
       {
         "say": "There was no saving them. I'd want you to know that first.",
@@ -1695,10 +1621,7 @@
   },
   "war.missed": {
     "when": "Says the war went on or changed while they were away, asleep or busy, or that they missed a big fight.",
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Every hour it moves, whether we look or not. Rude of it.",
@@ -1759,10 +1682,7 @@
   "war.big_night": {
     "when": "Says a big fight, a push or the Axis is coming soon, and they are excited, nervous or getting ready.",
     "feel": 1,
-    "wants": [
-      "luck",
-      "cheer"
-    ],
+    "wants": ["luck", "cheer"],
     "replies": [
       {
         "say": "Then get the dull jobs done now. Medpatches first, and a glass of water for you.",
@@ -1820,9 +1740,7 @@
   },
   "war.axis_what": {
     "when": "Asks what the Axis is.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A mountain of dark crystal with a red light in it. Past that, nobody knows.",
@@ -1878,10 +1796,7 @@
   "war.axis_dread": {
     "when": "Says the Axis frightens or disturbs them, or how it felt to see it.",
     "feel": -1,
-    "wants": [
-      "odd",
-      "worry"
-    ],
+    "wants": ["odd", "worry"],
     "replies": [
       {
         "say": "Same here. I keep the shutters down when the Axis is overhead.",
@@ -1937,9 +1852,7 @@
   },
   "war.lattice_what": {
     "when": "Asks what the Lattice are, where they come from or how they are made.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "What's left after the wave goes through. Plants, other creatures, people.",
@@ -1998,10 +1911,7 @@
   "war.lattice_people": {
     "when": "Is troubled to learn or think that the Lattice were once people.",
     "feel": -1,
-    "wants": [
-      "muse",
-      "grief"
-    ],
+    "wants": ["muse", "grief"],
     "replies": [
       {
         "say": "It bothers me every time. We still do it, and quickly.",
@@ -2056,10 +1966,7 @@
   },
   "war.lattice_cure": {
     "when": "Asks or hopes that those turned into Lattice can be healed or brought back.",
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "I've never heard of a cure. I'd have carried it myself.",
@@ -2115,10 +2022,7 @@
   },
   "war.lattice_beat": {
     "when": "Asks whether the Lattice can be beaten or wiped out for good.",
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "I've never heard of it being done for good. For a while, yes.",
@@ -2173,9 +2077,7 @@
   },
   "war.earth": {
     "when": "Asks what happened to Earth, Mars or Sol.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Earth's shield went, the rich ones left, and most people died. Mars went later.",
@@ -2229,10 +2131,7 @@
   "war.earth_back": {
     "when": "Asks whether Earth or Sol is still there, or whether anybody can go back or visit it.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "want"
-    ],
+    "wants": ["fact", "want"],
     "replies": [
       {
         "say": "There's nothing to go back to. Everybody looks over their shoulder anyway.",
@@ -2286,9 +2185,7 @@
   },
   "war.mateo": {
     "when": "Asks who Mateo Raum was, what he was like, or why the planet carries his name.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "He ran Mars when Mars was the strongest. Then it was gone, and so was he.",
@@ -2342,9 +2239,7 @@
   },
   "war.deep_reach": {
     "when": "Asks or wonders who Deep Reach were or what they believed.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Uranus was theirs, and they thought the end of Earth was a punishment.",
@@ -2394,10 +2289,7 @@
   },
   "war.empty_cities": {
     "when": "Wonders about or is unsettled by the empty walled cities on the Crystal planets.",
-    "wants": [
-      "muse",
-      "odd"
-    ],
+    "wants": ["muse", "odd"],
     "replies": [
       {
         "say": "I don't know who lived there. I'd have liked to meet whoever left the lights on.",
@@ -2451,10 +2343,7 @@
   },
   "war.theory": {
     "when": "Tells their own theory or hunch about the war's mysteries, the Axis, the old days or a plot behind it all.",
-    "wants": [
-      "taste",
-      "muse"
-    ],
+    "wants": ["taste", "muse"],
     "replies": [
       {
         "say": "I can't prove you wrong, and I've nothing better.",
@@ -2511,9 +2400,7 @@
   },
   "war.your_theory": {
     "when": "Asks what the commander itself believes or guesses about the Axis, the wrecks or what is behind it all.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "The wrecks and the Axis belong together, if you want my guess.",
@@ -2566,10 +2453,7 @@
   },
   "war.lore_tell": {
     "when": "Asks to hear the story of this galaxy, its history or its secrets in general.",
-    "wants": [
-      "tell",
-      "fact"
-    ],
+    "wants": ["tell", "fact"],
     "replies": [
       {
         "say": "Sol died, a few foundries ran, and they settled here. Then something followed.",
@@ -2622,9 +2506,7 @@
   },
   "war.lore_lost": {
     "when": "Says they do not know, follow or care about the story of the game.",
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "You know which way to shoot and who to carry. That's most of it.",
@@ -2677,10 +2559,7 @@
   "war.last_shift": {
     "when": "Is moved by, or thinks back on, what happened to the people in the Expeditions: the hospital ship, the mine, the ice house.",
     "feel": -1,
-    "wants": [
-      "grief",
-      "muse"
-    ],
+    "wants": ["grief", "muse"],
     "replies": [
       {
         "say": "They were all in the middle of an ordinary shift. That's what gets me.",
@@ -2731,10 +2610,7 @@
   },
   "war.raum_safe": {
     "when": "Asks whether Raum, Sol Court or the people there are safe, or whether the city can be attacked or lost.",
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "The war can't take Raum. Nobody gets to fight over it, not even the Lattice.",
@@ -2787,9 +2663,7 @@
   },
   "war.last_shift_ask": {
     "when": "Asks what happened in one of the Expedition places, who somebody there was, or why the clocks stopped.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They were at work when the wave came, and none of them got out.",
@@ -2840,9 +2714,7 @@
   },
   "war.union_join": {
     "when": "Asks whether they should join a Union, or whether they need one.",
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Yes, if you like the people. No, if you only like the name.",
@@ -2892,10 +2764,7 @@
   },
   "war.union_start": {
     "when": "Is thinking of founding a Union, or asks how to start one.",
-    "wants": [
-      "want",
-      "how"
-    ],
+    "wants": ["want", "how"],
     "replies": [
       {
         "say": "Start with people you already like. Strangers come later, or they don't.",
@@ -2946,10 +2815,7 @@
   "war.union_dead": {
     "when": "Complains that their Union has gone quiet, is losing people or nobody turns up.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "The ones who turn up are the Union. The rest are a list.",
@@ -3002,10 +2868,7 @@
   "war.union_row": {
     "when": "Tells of a quarrel, unfairness or drama in their Union or between its members.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "All that over a banner. People are strange.",
@@ -3062,10 +2925,7 @@
   "war.union_leave": {
     "when": "Is thinking of leaving their Union, or has just left it.",
     "feel": -1,
-    "wants": [
-      "should",
-      "resolve"
-    ],
+    "wants": ["should", "resolve"],
     "replies": [
       {
         "say": "Leave the Union and keep the people.",
@@ -3118,9 +2978,7 @@
   "war.union_good": {
     "when": "Says how much they like their Union, or tells of something good it did.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Keep them. People like that are harder to find than a good gun.",
@@ -3179,10 +3037,7 @@
   "war.union_invite": {
     "when": "Invites the commander into their Union, or asks whether it would join or could be in one.",
     "feel": 1,
-    "wants": [
-      "come",
-      "would"
-    ],
+    "wants": ["come", "would"],
     "replies": [
       {
         "say": "That's kind. I don't sign up to things in one evening, though.",
@@ -3231,9 +3086,7 @@
       },
       {
         "say": "I've already got a tag on my name. {union} would want a word with you.",
-        "if": [
-          "union"
-        ],
+        "if": ["union"],
         "tone": "dry",
         "why": "I like them. They know what I'm like and they kept me."
       },
@@ -3246,9 +3099,7 @@
   },
   "war.council_what": {
     "when": "Asks what the War Council is, does or decides.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The Council picks where your faction opens its next Conquest front. Players vote on it.",
@@ -3299,10 +3150,7 @@
   },
   "war.council_vote": {
     "when": "Asks the commander what to vote for in the Council, or how the commander voted or would vote.",
-    "wants": [
-      "should",
-      "would"
-    ],
+    "wants": ["should", "would"],
     "replies": [
       {
         "say": "Free advice from somebody without a vote: pick the one you could hold afterward.",
@@ -3353,9 +3201,7 @@
   "war.council_moan": {
     "when": "Complains about the Council, its votes or how it decides, or says voting is pointless.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Votes are easy, and turning up is the part they forget.",
@@ -3406,10 +3252,7 @@
   "war.planet_hate": {
     "when": "Says they dislike a planet or a region: its look, weather, ground or what happens there.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       {
         "say": "Then give it a miss. There are thirty others to get shot at on.",
@@ -3463,10 +3306,7 @@
   "war.planet_love": {
     "when": "Says they love or enjoy a planet or a region, or that it is beautiful.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "taste"
-    ],
+    "wants": ["fond", "taste"],
     "replies": [
       {
         "say": "Good taste. Shame about the gunfire.",
@@ -3519,10 +3359,7 @@
   "war.crossed": {
     "when": "Tells that somebody from another faction helped them, flew with them or was friendly.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "odd"
-    ],
+    "wants": ["fond", "odd"],
     "replies": [
       {
         "say": "That happens more than people let on.",
@@ -3578,10 +3415,7 @@
   },
   "war.lattice_mind": {
     "when": "Asks whether the Lattice think, plan, feel anything about us or can be talked to.",
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "I can't tell if there's anybody home.",
@@ -3637,10 +3471,7 @@
   },
   "war.deep_ships": {
     "when": "Asks or wonders about the empty Deep Reach ships: where the crews went, why they came and crashed.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "Nobody knows. Not where the crews went, and not what's humming.",
@@ -3690,10 +3521,7 @@
   },
   "war.mercy": {
     "when": "Asks about or talks about the hospital ship Mercy of Kestrel, Orr, the lights or the nine patients.",
-    "wants": [
-      "fact",
-      "grief"
-    ],
+    "wants": ["fact", "grief"],
     "replies": [
       {
         "say": "Orr was a fitter who gave up a seat to fix the ward lights. The lights came on, and nobody got out.",
@@ -3748,10 +3576,7 @@
   },
   "war.mine": {
     "when": "Asks about or talks about Nine Bell Mine, Mick Saye, the cage brake or the brother.",
-    "wants": [
-      "fact",
-      "grief"
-    ],
+    "wants": ["fact", "grief"],
     "replies": [
       {
         "say": "Mick Saye held the cage brake for eight people, and nobody came back up.",
@@ -3803,10 +3628,7 @@
   },
   "war.ice_house": {
     "when": "Asks about or talks about the Ice House, the food ship, Ren, the locked door or the child's shoes.",
-    "wants": [
-      "fact",
-      "grief"
-    ],
+    "wants": ["fact", "grief"],
     "replies": [
       {
         "say": "To keep the other five safe, Ren locked them in the cold store. It didn't hold.",
@@ -3856,9 +3678,7 @@
   },
   "war.union_what": {
     "when": "Asks what a Union is, what it is for, what you get from it or how it works.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It's a club. Same faction, up to two dozen of you, with a name and a banner.",
@@ -3910,10 +3730,7 @@
   },
   "war.union_lead": {
     "when": "Leads a Union and asks how to run it, grow it or keep it going.",
-    "wants": [
-      "how",
-      "worry"
-    ],
+    "wants": ["how", "worry"],
     "replies": [
       {
         "say": "Lead by being there early and leaving last. The rest is paperwork.",
@@ -3967,9 +3784,7 @@
   },
   "war.council_how": {
     "when": "Asks how, where or when to vote in the Council.",
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Choose a target on the galaxy map. Then win a mission and get home. That's your vote.",
@@ -4023,9 +3838,7 @@
   },
   "war.council_you": {
     "when": "Asks whether the commander votes in the Council, or what it voted for.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "I don't get one, and neither does any other AI commander.",
@@ -4077,10 +3890,7 @@
   },
   "war.union_grow": {
     "when": "Asks how to get more members for their Union, or looks for people to join it.",
-    "wants": [
-      "want",
-      "how"
-    ],
+    "wants": ["want", "how"],
     "replies": [
       {
         "say": "Fly with people first and ask them after. Nobody says no to a good night.",
@@ -4135,9 +3945,7 @@
   "war.lost_fought": {
     "when": "Tells that they fought for a region themselves, for hours or days, and it was lost all the same.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Hours like that do count. They had to pay for every bit of it.",
@@ -4194,10 +4002,7 @@
   "war.lost_lattice": {
     "when": "Says the Lattice is spreading, took a region or is taking over the map.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "worry"
-    ],
+    "wants": ["loss", "worry"],
     "replies": [
       {
         "say": "Anybody can help take it back, from any faction, on any day.",
@@ -4250,9 +4055,7 @@
   "war.axis_off": {
     "when": "Tells that the Axis was driven off or left without getting what it came for.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Three days of that. Everybody who turned up has earned a quiet week.",
@@ -4308,10 +4111,7 @@
   "war.wiped_out": {
     "when": "Asks whether a faction can lose everything or be wiped out, and what happens then.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "No. Each faction's last eight regions can't be taken.",
@@ -4358,10 +4158,7 @@
   },
   "war.front_chance": {
     "when": "Asks whether one front or region can still be held or won, or whether it is worth going.",
-    "wants": [
-      "think",
-      "should"
-    ],
+    "wants": ["think", "should"],
     "replies": [
       {
         "say": "If the front's still open, it isn't lost. Go and push.",
@@ -4413,10 +4210,7 @@
   "war.stalemate": {
     "when": "Says a front or the war is stuck and the bar does not move.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "report"
-    ],
+    "wants": ["groan", "report"],
     "replies": [
       {
         "say": "Go up a difficulty. That's what shifts a stuck bar.",
@@ -4468,10 +4262,7 @@
   },
   "war.one_or_many": {
     "when": "Asks or argues whether their side should put everybody on one front or spread out.",
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "One. Win it, then look up.",
@@ -4525,9 +4316,7 @@
   },
   "war.alliance": {
     "when": "Asks whether factions or Unions of different factions can ally or make a deal with each other.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Against the Lattice, yes. Anybody can help there. Otherwise it's each side for itself.",
@@ -4576,10 +4365,7 @@
   "war.shoot_people": {
     "when": "Feels bad or uneasy about fighting the human soldiers of other factions, or asks whether that is right.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "taste"
-    ],
+    "wants": ["confess", "taste"],
     "replies": [
       {
         "say": "It should feel different. I'd worry if it didn't.",
@@ -4631,10 +4417,7 @@
   },
   "war.help_other": {
     "when": "Asks or talks about helping another faction against the Lattice, and who keeps the region afterward.",
-    "wants": [
-      "should",
-      "groan"
-    ],
+    "wants": ["should", "groan"],
     "replies": [
       {
         "say": "Help them. Against the Lattice, anybody may, and nobody minds the color.",
@@ -4687,10 +4470,7 @@
   "war.revenge": {
     "when": "Wants to get back at a faction or take something back from it out of anger.",
     "feel": -1,
-    "wants": [
-      "resolve",
-      "groan"
-    ],
+    "wants": ["resolve", "groan"],
     "replies": [
       {
         "say": "I'd go for what's useful, and let it annoy them on the side.",
@@ -4741,9 +4521,7 @@
   },
   "war.who_would_win": {
     "when": "Asks which faction would win if two or all of them fought, or which is the toughest.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "On paper, nobody. The soldiers are as good on all four sides.",
@@ -4794,9 +4572,7 @@
   },
   "war.leaders": {
     "when": "Asks who leads a faction or the war, or who gives the orders.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "I don't know of a name at the top. The envoy in each hall is as close as I've got.",
@@ -4848,10 +4624,7 @@
   },
   "war.join_us": {
     "when": "Tells the commander to switch to their faction, or asks if it would join their side.",
-    "wants": [
-      "come",
-      "would"
-    ],
+    "wants": ["come", "would"],
     "replies": [
       {
         "say": "That's not open to me. A pledge is for good, the same as yours is.",
@@ -4897,10 +4670,7 @@
   },
   "war.beat_you": {
     "when": "Teases the commander because their faction has just beaten the commander's.",
-    "wants": [
-      "tease",
-      "brag"
-    ],
+    "wants": ["tease", "brag"],
     "replies": [
       {
         "say": "Enjoy it. I'll be insufferable when it's our turn.",
@@ -4952,10 +4722,7 @@
   },
   "war.enemies_us": {
     "when": "Points out that they and the commander are on different sides, or asks whether they should talk or be friends.",
-    "wants": [
-      "sure",
-      "tease"
-    ],
+    "wants": ["sure", "tease"],
     "replies": [
       {
         "say": "The map says so. I don't feel like agreeing with it tonight.",
@@ -5008,10 +4775,7 @@
   "war.fun": {
     "when": "Says they love the war or a kind of fight in it, or are hooked on it.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "That comes through. It's good to hear somebody enjoy it.",
@@ -5056,9 +4820,7 @@
   },
   "war.predict": {
     "when": "Asks what will happen next in the war, or which faction will be ahead later.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I'm bad at this. Last time I was sure, I was sure about the wrong planet.",
@@ -5104,9 +4866,7 @@
   },
   "war.fleets": {
     "when": "Asks what the factions' fleets do, where they go, or whether they help on the ground.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Each faction has one. A flagship and two escorts, and they go where two factions are fighting.",
@@ -5152,10 +4912,7 @@
   },
   "war.axis_want": {
     "when": "Asks what the Axis wants, why it comes, whether it thinks or hates them.",
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Nobody knows. It's never asked for anything, and it's never explained itself.",
@@ -5207,9 +4964,7 @@
   },
   "war.axis_lattice": {
     "when": "Asks how the Axis and the Lattice belong together.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The Axis is the one in the sky. The Lattice is what its wave makes of whatever it touches.",
@@ -5257,9 +5012,7 @@
   },
   "war.axis_kill": {
     "when": "Asks whether the Axis itself can be fought, shot, blown up or killed.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Nobody's ever put a mark on it that I know of.",
@@ -5311,10 +5064,7 @@
   },
   "war.axis_seen": {
     "when": "Asks whether the commander has seen the Axis or the wave, or what it looks and is like from their ship.",
-    "wants": [
-      "ever",
-      "you"
-    ],
+    "wants": ["ever", "you"],
     "replies": [
       {
         "say": "From up here? Big, quiet, and lit red from inside. I keep the shutters half down.",
@@ -5367,10 +5117,7 @@
   "war.taken": {
     "when": "Asks what becomes of those the Axis takes, or whether Kovac, Adair and Moss or others it took are dead.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "Nobody knows. I've never heard of one coming back.",
@@ -5421,10 +5168,7 @@
   "war.lattice_dread": {
     "when": "Says the Lattice's creatures frighten or disgust them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "odd"
-    ],
+    "wants": ["groan", "odd"],
     "replies": [
       {
         "say": "They get under everybody's skin. My crew's got a whole list of noises they hate.",
@@ -5474,9 +5218,7 @@
   },
   "war.lattice_kind": {
     "when": "Asks whether the Lattice or one of its creatures is some particular kind of thing: zombies, aliens, robots, animals, a disease.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Somewhere near that, but not quite. They were alive, then the wave went over them.",
@@ -5526,10 +5268,7 @@
   },
   "war.lattice_left": {
     "when": "Asks whether anything of the person is left inside one of the Lattice: memory, pain, knowing what it does.",
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "I don't know. I hope it's nothing. I've never been able to prove it.",
@@ -5581,9 +5320,7 @@
   },
   "war.lattice_boss": {
     "when": "Asks whether the Lattice have a leader, a queen or one mind that steers them all.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A Tyrant pushes the others about. Who pushes the Tyrant, I've no idea.",
@@ -5636,9 +5373,7 @@
   },
   "war.came_here": {
     "when": "Asks how people got away from Sol and ended up in Andromeda or on Raum.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The foundries that were left ran when Mars went. This is where they stopped.",
@@ -5683,10 +5418,7 @@
   },
   "war.last_humans": {
     "when": "Asks whether any other people survived, or whether the factions are all that is left of humankind.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "As far as I know, we're what's left. I'd love to be told I'm wrong.",
@@ -5737,10 +5469,7 @@
   "war.earth_like": {
     "when": "Wonders what Earth was like, misses it, or is sad that it is gone.",
     "feel": -1,
-    "wants": [
-      "muse",
-      "fact"
-    ],
+    "wants": ["muse", "fact"],
     "replies": [
       {
         "say": "You'd know better than anybody here. I only have the stories.",
@@ -5790,10 +5519,7 @@
   },
   "war.hill": {
     "when": "Asks or wonders who killed Francis Hill, the leader of Terra, or why.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "Nobody knows. He led Terra, somebody killed him, and then Mars was gone.",
@@ -5843,10 +5569,7 @@
   },
   "war.black_hole": {
     "when": "Asks or wonders what made the black hole inside Mars, or whether somebody did it on purpose.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "Nobody knows. The proof went down with the planet.",
@@ -5896,10 +5619,7 @@
   },
   "war.mateo_gone": {
     "when": "Asks or wonders what became of Mateo Raum, or whether he is still alive.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "Nobody knows. He disappeared with Mars, and that's all there is.",
@@ -5947,10 +5667,7 @@
   },
   "war.hum": {
     "when": "Asks or wonders what hums in the Deep Reach wrecks, or why touching them makes people sick.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "Nobody knows. It was humming when they came down, and it never stopped.",
@@ -6000,10 +5717,7 @@
   },
   "war.which_mystery": {
     "when": "Asks which of the unsolved things the commander would most like to know.",
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "Where the Deep Reach crews went, because I've a crew of my own.",
@@ -6048,9 +5762,7 @@
   },
   "war.rumor": {
     "when": "Asks for an odd, little-known or interesting bit about this galaxy, or for a rumor or wild theory the commander has heard.",
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Thorn has whole cities with the lights on and nobody home. Nobody knows who pays.",
@@ -6101,9 +5813,7 @@
   },
   "war.how_old": {
     "when": "Asks how long ago something in the history was, what year it is, or how long the war has been going.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "I don't know. Nobody's ever given me a year that two people agreed on.",
@@ -6149,9 +5859,7 @@
   },
   "war.outside": {
     "when": "Asks what lies outside Sol Court's walls, or what happened to the rest of Raum.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Crystal and flesh, mostly. It starts where the wall stops.",
@@ -6203,9 +5911,7 @@
   },
   "war.who_lives": {
     "when": "Asks whether ordinary people live on the other planets, or who the farms and villages there belonged to.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Who had those places, I don't know. You find the buildings and not the people.",
@@ -6256,9 +5962,7 @@
   "war.dorset_grudge": {
     "when": "Still holds it against Dorset that they attacked at the start of the player's story.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That one's worth holding on to. You'd done nothing to them.",
@@ -6310,10 +6014,7 @@
   },
   "war.hale_ask": {
     "when": "Asks whether Hale or the others in their opening story can be saved, or whether it was their fault.",
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "No. Nobody gets Hale out of there, however quick they are.",
@@ -6366,10 +6067,7 @@
   "war.big_now": {
     "when": "Says a big fight is going on right now, or is about to be decided.",
     "feel": 1,
-    "wants": [
-      "report",
-      "cheer"
-    ],
+    "wants": ["report", "cheer"],
     "replies": [
       {
         "say": "Then go. Tell me after.",
@@ -6421,10 +6119,7 @@
   },
   "war.union_find": {
     "when": "Asks how to find or choose a good Union, or is looking for one.",
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Fly one mission with them before you say yes. You'll know by the way out.",
@@ -6475,9 +6170,7 @@
   "war.union_new": {
     "when": "Tells that they have just founded a Union, or will in the next days.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Look at you. That's the hard part done, and hardly anybody does it.",
@@ -6528,9 +6221,7 @@
   "war.union_carry": {
     "when": "Complains that they do all the work in their Union, or that a few carry it, with no thanks.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Somebody in there owes you a thank you. Have mine until they send it.",
@@ -6583,10 +6274,7 @@
   "war.union_kicked": {
     "when": "Tells that they were thrown out of their Union, lost their rank in it or were shut out.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "That's a cold way to do it. You should've had a word from somebody, at least.",
@@ -6640,10 +6328,7 @@
   "war.union_kick": {
     "when": "Had to throw somebody out of their Union, or wonders whether they should.",
     "feel": -1,
-    "wants": [
-      "should",
-      "worry"
-    ],
+    "wants": ["should", "worry"],
     "replies": [
       {
         "say": "If somebody makes the others dread coming, they go.",
@@ -6696,10 +6381,7 @@
   "war.union_officer": {
     "when": "Tells that they got a rank or a job in their Union, or were trusted to lead something.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "Well deserved. They wouldn't hand that to somebody they didn't trust.",
@@ -6749,10 +6431,7 @@
   },
   "war.union_rival": {
     "when": "Talks about a rival Union: one that beat them, annoys them or that they compete with.",
-    "wants": [
-      "groan",
-      "report"
-    ],
+    "wants": ["groan", "report"],
     "replies": [
       {
         "say": "Every good Union needs somebody to be annoyed at. Look after them.",
@@ -6800,10 +6479,7 @@
   "war.union_ship": {
     "when": "Talks about the Union's shared frigate: saving for it, buying it, showing it off or whether it is worth it.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "There's something about a ship that belongs to all of you.",
@@ -6850,10 +6526,7 @@
   "war.union_night": {
     "when": "Says their Union is meeting, flying or planning something together.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Good. Those are the nights people remember afterward.",
@@ -6898,10 +6571,7 @@
   },
   "war.union_solo": {
     "when": "Says they like being without a Union or flying alone, or do not want to join one.",
-    "wants": [
-      "taste",
-      "told"
-    ],
+    "wants": ["taste", "told"],
     "replies": [
       {
         "say": "Nothing wrong with that. Quiet's a good enough reason.",
@@ -6949,9 +6619,7 @@
   "war.council_won": {
     "when": "Is glad that the target they voted for was chosen, or that the vote went well.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Now go and fight for it, or it was only a nice list.",
@@ -7003,10 +6671,7 @@
   },
   "war.council_count": {
     "when": "Asks whether their vote has gone in, or why it shows as waiting or did not count.",
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "It counts once you've won on a live front and come home. Until then it's only a wish.",
@@ -7054,9 +6719,7 @@
   "war.axis_won": {
     "when": "Tells that the Axis got the regions it came for, or that they could not drive it off.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Three days is a long time to hold anything. I'm sorry it went that way.",
@@ -7103,9 +6766,7 @@
   },
   "war.axis_fear": {
     "when": "Asks whether the Axis scares the commander or their crew, or how they cope with it.",
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Yes, and I fly more carefully whenever it's about.",
@@ -7152,10 +6813,7 @@
   },
   "war.red_ground": {
     "when": "Asks or talks about what happens to the ground the Lattice or the Axis takes: red crystal, flesh, and whether it ever goes back to normal.",
-    "wants": [
-      "fact",
-      "odd"
-    ],
+    "wants": ["fact", "odd"],
     "replies": [
       {
         "say": "Red crystal and flesh all over, until somebody takes the place back. Then it clears.",
@@ -7202,10 +6860,7 @@
   },
   "war.lattice_catch": {
     "when": "Asks whether a person or a soldier can turn into Lattice from a bite, a wound, the crystal or from being left behind.",
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "A bite's only a bite. It's the wave that does the turning, as far as anybody knows.",
@@ -7250,10 +6905,7 @@
   },
   "war.ever_know": {
     "when": "Asks whether anybody knows the truth, hides it or will ever find it out, or is frustrated by not knowing.",
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "It's a lot of shrugging, I know. I'd give you better if I had it.",
@@ -7301,9 +6953,7 @@
   },
   "war.threat": {
     "when": "Teases that their faction is about to attack or take something from the commander's.",
-    "wants": [
-      "tease"
-    ],
+    "wants": ["tease"],
     "replies": [
       {
         "say": "I'll leave the lights on for you. Wipe your feet.",
@@ -7353,10 +7003,7 @@
   },
   "war.aliens": {
     "when": "Asks whether there is or was other life, aliens or intelligent beings besides people.",
-    "wants": [
-      "fact",
-      "muse"
-    ],
+    "wants": ["fact", "muse"],
     "replies": [
       {
         "say": "There were other living things out here once. The wave got to a lot of them.",
@@ -7402,10 +7049,7 @@
   "war.fleet_seen": {
     "when": "Tells of seeing the big ships or fleets over a fight, or of one being damaged, late or beaten.",
     "feel": 1,
-    "wants": [
-      "odd",
-      "report"
-    ],
+    "wants": ["odd", "report"],
     "replies": [
       {
         "say": "They get me every time too. I lose half a minute just looking.",
@@ -7457,9 +7101,7 @@
   },
   "war.union_cross": {
     "when": "Asks whether players of different factions can share a Union, or whether joining one touches their faction.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "No, a Union is all one faction.",
@@ -7507,9 +7149,7 @@
   },
   "war.union_free": {
     "when": "Asks whether they can leave a Union freely, or what a Union demands of them: time, voice, money or certain missions.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Your name's on a list, and you can take it off again.",
@@ -7554,9 +7194,7 @@
   },
   "war.union_have": {
     "when": "Asks what a Union can own, hold or have: land, a home, a ship, allies, rivals.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "No land. A Union can have a home port, a shared frigate, allies and rivals.",
@@ -7601,9 +7239,7 @@
   },
   "war.council_when": {
     "when": "Asks when the Council vote opens, closes, resets or is decided, or whether they are too late.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It closes at midnight UTC, every day, and then it starts over.",
@@ -7650,9 +7286,7 @@
   },
   "war.council_many": {
     "when": "Asks how many votes they get, whether they can vote twice or with each of their commanders.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "One a day for each player, however many commanders you keep.",
@@ -7700,10 +7334,7 @@
   },
   "war.council_change": {
     "when": "Asks whether they can change or take back a vote, or says they picked the wrong target.",
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "You can change it until a mission counts it. After that it's sealed for the day.",
@@ -7750,10 +7381,7 @@
   },
   "war.fleet_command": {
     "when": "Asks whether they can fly, join, command or send the fleet or flagship, or who does.",
-    "wants": [
-      "fact",
-      "want"
-    ],
+    "wants": ["fact", "want"],
     "replies": [
       {
         "say": "You can't fly it and neither can I.",
@@ -7798,10 +7426,7 @@
   },
   "war.fleet_lost": {
     "when": "Asks or tells what happens when a fleet or flagship is beaten, damaged or gone.",
-    "wants": [
-      "loss",
-      "fact"
-    ],
+    "wants": ["loss", "fact"],
     "replies": [
       {
         "say": "It goes off for repairs, and then it comes back. It always has.",
@@ -7848,9 +7473,7 @@
   },
   "war.council_needs": {
     "when": "Asks what sort of mission makes a vote count: which kind, how hard, lost, left early or without getting out.",
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Any mission on a live front will do. Be there for half of it, win it, get out.",

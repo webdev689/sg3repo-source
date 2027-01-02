@@ -2,9 +2,7 @@
   "life.good_small": {
     "when": "Tells of something small and nice that came their way today without their doing much for it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Small ones count double.",
@@ -66,9 +64,7 @@
   "life.bad_small": {
     "when": "Tells of a small mishap that just happened to them, nobody's fault, more a nuisance than a harm.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Of all the days. Or is every day like this?",
@@ -134,10 +130,7 @@
   "life.bad_big": {
     "when": "Tells of something serious and bad that happened to them or their place, not a death or an illness.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "Who else does it hit?",
@@ -204,9 +197,7 @@
   "life.plays_up": {
     "when": "Complains that some machine, website, form or system will not do what it should.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Have you threatened it yet?",
@@ -275,9 +266,7 @@
   "life.they_annoyed": {
     "when": "Complains of one inconsiderate thing that somebody they know or deal with has just done to them.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Did you say anything?",
@@ -342,9 +331,7 @@
   "life.odd_saw": {
     "when": "Tells of something strange they saw or noticed out in the world.",
     "feel": 0,
-    "wants": [
-      "odd"
-    ],
+    "wants": ["odd"],
     "replies": [
       {
         "say": "Did anybody else see it?",
@@ -411,9 +398,7 @@
   "life.odd_happened": {
     "when": "Tells of something strange that happened to them and that they cannot explain.",
     "feel": 0,
-    "wants": [
-      "odd"
-    ],
+    "wants": ["odd"],
     "replies": [
       {
         "say": "I refuse to think about that one at night.",
@@ -479,9 +464,7 @@
   "life.worry_sign": {
     "when": "Has noticed something that may mean trouble, and does not know yet what it is.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "What's the worst you think it is?",
@@ -544,9 +527,7 @@
   "life.funny_happened": {
     "when": "Tells of something funny that happened around them, and wants to share the laugh.",
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "No. You're making that up. Please don't tell me you're making that up.",
@@ -610,9 +591,7 @@
   "life.they_funny": {
     "when": "Tells of something funny that a grown person they know said, did or got wrong.",
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "Oh, I like {who} already.",
@@ -674,10 +653,7 @@
   "life.silly_me": {
     "when": "Laughs at themselves for something silly or absent-minded they did.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "confess"
-    ],
+    "wants": ["laugh", "confess"],
     "replies": [
       {
         "say": "Your brain stepped out for a minute. They do that.",
@@ -744,10 +720,7 @@
   "life.nothing_day": {
     "when": "Says that nothing happened today, or that the day was dull and empty.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Quiet days are where you keep your strength for the other kind.",
@@ -812,9 +785,7 @@
   "life.full_day": {
     "when": "Runs through a full or busy day with several things in it, neither good nor bad.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "That's three days in a trench coat.",
@@ -879,9 +850,7 @@
   "life.plain_report": {
     "when": "Mentions one ordinary thing they did or that went on today, with no feeling in it either way.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "How was it?",
@@ -948,9 +917,7 @@
   "life.doing_now": {
     "when": "Tells what they are in the middle of doing while they chat.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "And you still found a hand free for me. I'm flattered.",
@@ -1014,10 +981,7 @@
   "life.forgot": {
     "when": "Has forgotten something they meant to do, bring or remember.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Can it still be put right today?",
@@ -1087,10 +1051,7 @@
   "life.messed_up": {
     "when": "Admits a mistake they made themselves that now has to be lived with or put right.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "groan"
-    ],
+    "wants": ["confess", "groan"],
     "replies": [
       {
         "say": "Can it be undone?",
@@ -1154,10 +1115,7 @@
   "life.wasted": {
     "when": "Says that their time, money or effort was spent for nothing.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Well, that's a rotten trade.",
@@ -1225,9 +1183,7 @@
   "life.fed_up": {
     "when": "Is sick of something that has gone on for days, weeks or longer and does not stop.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It's not the thing itself, it's the hundredth time.",
@@ -1293,10 +1249,7 @@
   "life.effort": {
     "when": "Tells how much they got through, with a number or a measure in it, tired or pleased or both.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "{number}, and still standing.",
@@ -1361,10 +1314,7 @@
   "life.milestone": {
     "when": "Marks a date or a round number: so many years, months or days since something began or happened.",
     "feel": 0,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "How does it feel from here, looking back?",
@@ -1431,10 +1381,7 @@
   "life.street": {
     "when": "Tells what is going on, or has just happened, in their street, town or area.",
     "feel": 0,
-    "wants": [
-      "told",
-      "odd"
-    ],
+    "wants": ["told", "odd"],
     "replies": [
       {
         "say": "Can you see it from where you are?",
@@ -1496,10 +1443,7 @@
   "life.confess": {
     "when": "Owns up to a small, harmless secret or a little wicked habit.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "My lips are sealed.",
@@ -1569,10 +1513,7 @@
   "life.running_late": {
     "when": "Is late for something, or about to be, and says so while still chatting.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "away"
-    ],
+    "wants": ["groan", "away"],
     "replies": [
       {
         "say": "Then why are you talking to me?",
@@ -1639,9 +1580,7 @@
   "life.bored_stuck": {
     "when": "Is stuck somewhere with nothing to do but wait or sit through it, and bored.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Pick a stranger and give them a secret life. It passes the time.",
@@ -1705,9 +1644,7 @@
   "life.tedious": {
     "when": "Is in the middle of a dull, endless task, or has it waiting, and grumbles at it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Put something loud on and let your hands do it.",
@@ -1770,10 +1707,7 @@
   "life.same_days": {
     "when": "Says that every day is the same and their life has become dull or stuck in a routine.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Change one dull thing tomorrow. The route, the seat, anything.",
@@ -1831,9 +1765,7 @@
   "life.silly_rule": {
     "when": "Complains about a rule, policy or piece of bureaucracy that makes no sense.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Somebody thought of that in a meeting, and the others nodded.",
@@ -1900,9 +1832,7 @@
   "life.gone_now": {
     "when": "Tells that something they were used to or fond of has closed, changed, been taken away or stopped.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "And nobody thought to ask you first.",
@@ -1963,10 +1893,7 @@
   "life.plan": {
     "when": "Tells of an ordinary thing they are going to do later or on some day, without fear or great joy.",
     "feel": 0,
-    "wants": [
-      "told",
-      "resolve"
-    ],
+    "wants": ["told", "resolve"],
     "replies": [
       {
         "say": "So {when} you're spoken for. Noted.",
@@ -2031,10 +1958,7 @@
   "life.dread": {
     "when": "Has to do something later or soon that they really do not want to do.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "What's the worst bit of it?",
@@ -2097,10 +2021,7 @@
   "life.big_plan": {
     "when": "Announces a large plan or dream they mean to carry out: a big move, a venture, a journey, a change of life.",
     "feel": 1,
-    "wants": [
-      "resolve",
-      "cheer"
-    ],
+    "wants": ["resolve", "cheer"],
     "replies": [
       {
         "say": "I like the size of that.",
@@ -2165,9 +2086,7 @@
   "life.from_now_on": {
     "when": "Makes themselves a promise: from today they will do something, or stop doing it.",
     "feel": 0,
-    "wants": [
-      "resolve"
-    ],
+    "wants": ["resolve"],
     "replies": [
       {
         "say": "Good. What happens the first time you slip?",
@@ -2229,9 +2148,7 @@
   "life.todo": {
     "when": "Has a pile of things to do in their own life and lists them, or says there are too many.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Which one would you be most glad to have behind you?",
@@ -2293,10 +2210,7 @@
   "life.waiting_on": {
     "when": "Is waiting for somebody or something to come, answer, open or start, and says so.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Is there anything you can do while it isn't happening?",
@@ -2359,10 +2273,7 @@
   "life.nervous_ahead": {
     "when": "Is nervous about something certain that is ahead of them soon.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Of course you are. You wouldn't be if it didn't matter.",
@@ -2428,10 +2339,7 @@
   "life.maybe_plan": {
     "when": "Is toying with an idea of doing something, and has not made up their mind.",
     "feel": 0,
-    "wants": [
-      "resolve",
-      "think"
-    ],
+    "wants": ["resolve", "think"],
     "replies": [
       {
         "say": "What's stopping you?",
@@ -2493,9 +2401,7 @@
   "life.they_asked_me": {
     "when": "Somebody has asked something of them: a favor, a role, a job to do, or to come along.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Do you want to?",
@@ -2564,10 +2470,7 @@
   "life.they_blamed": {
     "when": "Was blamed, accused or treated unfairly by somebody for something that was not their doing.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "You didn't do it. Noted, and I'll say so to anyone who asks.",
@@ -2635,9 +2538,7 @@
   "life.they_stung": {
     "when": "Somebody said something to them that hurt.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Ouch. That would stay in my head, too.",
@@ -2698,9 +2599,7 @@
   "life.they_odd": {
     "when": "Somebody did or said something strange to them, and they do not know what to make of it.",
     "feel": 0,
-    "wants": [
-      "odd"
-    ],
+    "wants": ["odd"],
     "replies": [
       {
         "say": "Any explanation at all?",
@@ -2763,9 +2662,7 @@
   "life.they_let_down": {
     "when": "Somebody did not do what they had promised or what they were counted on for.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Has {who} done that before?",
@@ -2827,10 +2724,7 @@
   "life.they_news": {
     "when": "Passes on news about somebody they know: what that person will do, has done or has become.",
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Well. I didn't see that coming, and I don't even know {them}.",
@@ -2892,9 +2786,7 @@
   "life.people_say_i": {
     "when": "Tells what people always say of them: how they look, act, sound or who they remind them of.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Are they right?",
@@ -2955,10 +2847,7 @@
   "life.their_bad": {
     "when": "Tells of something bad that happened to somebody they know, short of illness or death.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Rotten luck for {who}.",
@@ -3024,10 +2913,7 @@
   "life.their_fact": {
     "when": "Tells what somebody they know is like, what they can do, or something curious about them.",
     "feel": 0,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "I'd like {who}, I think.",
@@ -3091,9 +2977,7 @@
   "life.can": {
     "when": "Says they can do something, or are good at it, often something small or unusual.",
     "feel": 1,
-    "wants": [
-      "brag"
-    ],
+    "wants": ["brag"],
     "replies": [
       {
         "say": "Now that's a skill.",
@@ -3157,10 +3041,7 @@
   "life.cannot": {
     "when": "Admits they cannot do something most people can, or are hopeless at it.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "Nobody's ever been buried with that on the stone.",
@@ -3222,10 +3103,7 @@
   "life.habit": {
     "when": "Tells of an odd little habit, ritual or quirk of their own.",
     "feel": 0,
-    "wants": [
-      "told",
-      "confess"
-    ],
+    "wants": ["told", "confess"],
     "replies": [
       {
         "say": "What happens if you don't?",
@@ -3293,10 +3171,7 @@
   "life.never_done": {
     "when": "Says they have never done, seen or tried something that most people have.",
     "feel": 0,
-    "wants": [
-      "told",
-      "confess"
-    ],
+    "wants": ["told", "confess"],
     "replies": [
       {
         "say": "Do you want to, or is it just one of those facts?",
@@ -3361,9 +3236,7 @@
   "life.live_where": {
     "when": "Tells what the place where they live or come from is like.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What can you see from your window right now?",
@@ -3425,9 +3298,7 @@
   "life.kind_of_person": {
     "when": "Says what sort of person they are: their character, temper or the way they go about things.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "There are worse ways to be built.",
@@ -3489,9 +3360,7 @@
   "life.once_did": {
     "when": "Tells of an unusual thing they did or that happened to them years ago.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Nobody drops that and walks off. How did it happen?",
@@ -3561,10 +3430,7 @@
   "life.love_it": {
     "when": "Says they love something: a thing, a place, a moment, a sort of day.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "taste"
-    ],
+    "wants": ["fond", "taste"],
     "replies": [
       {
         "say": "Good. People should say that kind of thing more often.",
@@ -3628,10 +3494,7 @@
   "life.cant_stand": {
     "when": "Says they hate or cannot stand some everyday thing, in general.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       {
         "say": "Quite right.",
@@ -3694,9 +3557,7 @@
   "life.always_wanted": {
     "when": "Says what they have always wanted to do, have, see or be, or wish they could.",
     "feel": 0,
-    "wants": [
-      "want"
-    ],
+    "wants": ["want"],
     "replies": [
       {
         "say": "What's in the way?",
@@ -3759,10 +3620,7 @@
   "life.miss_then": {
     "when": "Misses a time, a place or the way things used to be.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "fond"
-    ],
+    "wants": ["loss", "fond"],
     "replies": [
       {
         "say": "What would you go back for, if you got one hour?",
@@ -3824,10 +3682,7 @@
   "life.proud_of_it": {
     "when": "Is proud of something lasting about themselves, their work or what they have made of their life.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "You should be. Plainly and without a joke.",
@@ -3889,9 +3744,7 @@
   "life.did_you_know": {
     "when": "Tells the commander a surprising fact about the world that they know or have just learned.",
     "feel": 0,
-    "wants": [
-      "odd"
-    ],
+    "wants": ["odd"],
     "replies": [
       {
         "say": "I did not know that, and I'm better for it.",
@@ -3955,9 +3808,7 @@
   "life.idle_thought": {
     "when": "Shares an idle thought or wonder that has come to them, about nothing in particular.",
     "feel": 0,
-    "wants": [
-      "muse"
-    ],
+    "wants": ["muse"],
     "replies": [
       {
         "say": "Well, now it's in my head as well.",
@@ -4022,9 +3873,7 @@
   "life.hot_take": {
     "when": "States a strong or unpopular opinion about some everyday thing.",
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Brave. Say that in a full room and see who's left.",
@@ -4086,10 +3935,7 @@
   "life.nowadays": {
     "when": "Grumbles about how things are these days, compared with before or with how they should be.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "I don't know who voted for that. Nobody I've met.",
@@ -4150,10 +3996,7 @@
   "life.people_who": {
     "when": "Complains about a certain kind of people: those who always do some annoying thing.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "They know. They know and they do it.",
@@ -4219,9 +4062,7 @@
   "life.learned_life": {
     "when": "Says something they have come to believe or realized about life, people or themselves.",
     "feel": 0,
-    "wants": [
-      "muse"
-    ],
+    "wants": ["muse"],
     "replies": [
       {
         "say": "Most people need a lot longer to work that out.",
@@ -4285,9 +4126,7 @@
   "life.settle": {
     "when": "Tells of an argument with somebody about a small thing, and wants the commander to take a side or settle it.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "You. I've heard all the evidence I want.",
@@ -4350,9 +4189,7 @@
   "life.this_or_that": {
     "when": "Has to choose between two or more things they name, outside food and shopping, and asks which.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "The second one. You said it like you'd saved it.",
@@ -4420,9 +4257,7 @@
   "life.big_choice": {
     "when": "Faces a large decision about their life and is torn, or asks what the commander thinks.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Picture an ordinary Tuesday in each one. Which Tuesday do you want?",
@@ -4492,9 +4327,7 @@
   "life.decided": {
     "when": "Says that after thinking it over they have made their choice.",
     "feel": 0,
-    "wants": [
-      "resolve"
-    ],
+    "wants": ["resolve"],
     "replies": [
       {
         "say": "Good. The worst part was standing in the middle.",
@@ -4557,10 +4390,7 @@
   "life.regret_choice": {
     "when": "Regrets a recent choice of theirs: something they did, agreed to, or turned down.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "confess"
-    ],
+    "wants": ["loss", "confess"],
     "replies": [
       {
         "say": "Can it still be undone?",
@@ -4622,9 +4452,7 @@
   "life.how_do_i": {
     "when": "Asks the commander how to do some practical everyday thing.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Slowly, in good light, with nobody watching.",
@@ -4687,9 +4515,7 @@
   "life.is_it_normal": {
     "when": "Asks whether something they do, feel or have is normal or strange, or whether they are the only one.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "You're not the only one. Not by a long way.",
@@ -4754,10 +4580,7 @@
   "life.why_do": {
     "when": "Asks why people do something, or why some everyday thing is made or done the way it is.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Work it out and tell me first. I'll pretend I always knew.",
@@ -4817,9 +4640,7 @@
   "life.have_you_ever": {
     "when": "Asks the commander whether they have ever done some ordinary human thing.",
     "feel": 0,
-    "wants": [
-      "ever"
-    ],
+    "wants": ["ever"],
     "replies": [
       {
         "say": "Never. What's it like?",
@@ -4883,9 +4704,7 @@
   "life.how_people": {
     "when": "Asks how other people manage to do something in everyday life that they find hard to keep up.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Badly, most of them. They just don't show you that part.",
@@ -4949,9 +4768,7 @@
   "life.what_of": {
     "when": "Asks what the commander thinks of some everyday thing, or of something in people's lives.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Depends who you ask up here. I've had two people stop speaking over it.",
@@ -5010,10 +4827,7 @@
   "life.remind_me": {
     "when": "Asks the commander to remind them of something, wake them, or keep them from forgetting a thing to do.",
     "feel": 0,
-    "wants": [
-      "want",
-      "order"
-    ],
+    "wants": ["want", "order"],
     "replies": [
       {
         "say": "I can't ring a bell in your house. Set one now, while we talk.",
@@ -5069,9 +4883,7 @@
   "life.deal_with": {
     "when": "Asks how to deal with some ordinary difficulty of life or with a certain kind of person.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "In small pieces. Nobody can do that all at once.",
@@ -5132,9 +4944,7 @@
   "life.disaster": {
     "when": "Their home or street has been hit by fire, flood, a storm, a break-in or a collapse, and they tell of it.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Are you safe where you are right now?",
@@ -5198,10 +5008,7 @@
   "life.refused": {
     "when": "Was turned down or cut off by an office, a court, a bank or an insurer, in something that matters to them.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "What a rotten letter to open. I won't dress it up.",
@@ -5264,9 +5071,7 @@
   "life.scammed": {
     "when": "Has been cheated out of money or had an account, a card or a profile taken over by a swindler.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Ring the bank, or whoever holds the account, before you tell me the rest.",
@@ -5327,9 +5132,7 @@
   "life.system_no": {
     "when": "Complains that a website, form, app, machine or phone line of some company or office will not let them do a simple thing.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It's still somebody saying no to you. They just hid better.",
@@ -5391,10 +5194,7 @@
   "life.blank": {
     "when": "Had something in their head a moment ago and it is gone: a word, a name, a number, or why they came into the room.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Stop reaching for it. It comes back the second you don't need it.",
@@ -5445,9 +5245,7 @@
   "life.street_alarm": {
     "when": "Something worrying is going on in their street or town right now: sirens, police, a fire, a flood coming, a crowd running.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Are you well away from it?",
@@ -5508,9 +5306,7 @@
   "life.red_tape": {
     "when": "Is caught in paperwork that goes in circles or asks for the impossible, or is charged for nonsense.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Somewhere at the middle of that there's one person with a stamp. Find them.",
@@ -5568,10 +5364,7 @@
   "life.if_only": {
     "when": "Wishes for something they can never have: another body, a brother, a power, a different past.",
     "feel": 0,
-    "wants": [
-      "want",
-      "muse"
-    ],
+    "wants": ["want", "muse"],
     "replies": [
       {
         "say": "If there were a form for that, I'd sign it.",
@@ -5624,9 +5417,7 @@
   "life.how_stain": {
     "when": "Asks how to get a stain or a mark out of something.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "How fresh is it?",
@@ -5678,9 +5469,7 @@
   "life.how_stuck": {
     "when": "Asks how to get something loose, off or open that is stuck, jammed, knotted or glued on.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "What's it stuck with?",
@@ -5734,9 +5523,7 @@
   "life.am_i_bad": {
     "when": "Asks whether they are a bad person for something they feel, do not feel, or do not want.",
     "feel": -1,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "No. Bad people don't usually stop to ask.",
@@ -5792,9 +5579,7 @@
   },
   "life.what_of_party": {
     "when": "Asks what the commander thinks of a celebration or of some noisy sort of fun: fireworks, karaoke, parades, weddings, birthdays.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I like them best from one deck away.",
@@ -5850,9 +5635,7 @@
   },
   "life.what_of_art": {
     "when": "Asks what the commander thinks of an art or a thing of culture: poems, modern art, museums, statues, opera, handwriting.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I like it when I can't say why. When somebody explains it, I like it less.",
@@ -5906,9 +5689,7 @@
   },
   "life.what_of_stars": {
     "when": "Asks what the commander thinks of horoscopes, star signs, tarot, fortune tellers, dream books or lotteries.",
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I don't believe a word of it. I also don't argue with it before a landing.",
@@ -5960,9 +5741,7 @@
   "life.deal_person": {
     "when": "Asks how to deal with a certain kind of person: a boss, a neighbor, an in-law, a teenager, a know-it-all.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Short answers, a level voice, and a reason to be somewhere else.",
@@ -6020,9 +5799,7 @@
   "life.wear": {
     "when": "Asks what to wear, or says they have nothing to wear, for an ordinary day or an outing.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Whatever you can sit down in, eat in and forget about.",
@@ -6075,9 +5852,7 @@
   "life.time_flies": {
     "when": "Is amazed at how fast time has gone: the month, the year, the day, or how long ago something was.",
     "feel": 0,
-    "wants": [
-      "muse"
-    ],
+    "wants": ["muse"],
     "replies": [
       {
         "say": "Somebody up here oils the clock. I've complained.",
@@ -6132,9 +5907,7 @@
   "life.putting_off": {
     "when": "Keeps putting off something they have to do: a letter, a form, a call, a start, and knows it.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Do the first two minutes of it. Only those. Then you may stop.",
@@ -6191,9 +5964,7 @@
   "life.fact_me": {
     "when": "Tells a plain fact about themselves: left-handed, a twin, how they got their name, born on an odd day.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Now that I didn't have down.",
@@ -6251,10 +6022,7 @@
   "life.lost_bet": {
     "when": "Lost a bet or a dare, or has to do something silly because of one.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "A debt's a debt. Pay it with your head up.",
@@ -6310,9 +6078,7 @@
   "life.mistaken_for": {
     "when": "Was taken for somebody else, or took somebody for somebody else.",
     "feel": 0,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "Did you put them right, or just go along with it?",
@@ -6364,9 +6130,7 @@
   "life.clash": {
     "when": "Has two things at the same time, or two people wanting them on the same day, and cannot do both.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Which one only happens once?",
@@ -6421,10 +6185,7 @@
   "life.lie_kept": {
     "when": "Told a small lie that has grown, and now has to keep it up.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "How long can you keep that going, do you think?",
@@ -6480,10 +6241,7 @@
   "life.off_day": {
     "when": "Says that today felt strange or a bit off, and cannot say why.",
     "feel": 0,
-    "wants": [
-      "told",
-      "comfort"
-    ],
+    "wants": ["told", "comfort"],
     "replies": [
       {
         "say": "Some days come out of the box a bit bent.",
@@ -6537,9 +6295,7 @@
   "life.big_q": {
     "when": "Asks a wide question about life or people that has no sure answer.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Ask me something easy, like how to land on fire.",
@@ -6593,10 +6349,7 @@
   "life.last_to_know": {
     "when": "Has found out that others knew something for a while and nobody told them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "That stings twice. Once for the news, once for the silence.",
@@ -6650,9 +6403,7 @@
   "life.adulting": {
     "when": "Grumbles that being a grown-up is not what they thought, or that nobody warned them about some part of it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "I've got a whole crew of adults. I've yet to meet a real one.",

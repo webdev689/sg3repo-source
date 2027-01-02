@@ -2,9 +2,7 @@
   "tales.guess_what": {
     "when": "Says guess what, or that the commander will never guess what happened, and has not said what.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "What?",
       {
@@ -55,9 +53,7 @@
   "tales.guess_who": {
     "when": "Asks the commander to guess who did something, called, turned up or was there, and has not said who.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Who?",
       {
@@ -102,9 +98,7 @@
   "tales.guess_much": {
     "when": "Asks the commander to guess a number: how much, how many, how long, how old, how far.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Seven. I have no reason for seven.",
@@ -159,9 +153,7 @@
   "tales.guess_mine": {
     "when": "Asks the commander to guess what they did, got, bought, found or saw.",
     "feel": 1,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "What is it?",
       "Give me one clue, and make it a fair one.",
@@ -210,9 +202,7 @@
   "tales.guess_where": {
     "when": "Asks the commander to guess where they are, were or are going.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Where?",
       "Somewhere with a queue.",
@@ -262,9 +252,7 @@
   "tales.guess_said": {
     "when": "Asks the commander to guess what somebody said, asked, answered or wrote to them.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "What was it?",
       {
@@ -318,9 +306,7 @@
       "tales.guess_end"
     ],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Then I'm out. Tell me.",
       {
@@ -371,9 +357,7 @@
       "tales.guess_end"
     ],
     "feel": 1,
-    "wants": [
-      "praise"
-    ],
+    "wants": ["praise"],
     "replies": [
       "Luck. Don't ask me to do it twice.",
       {
@@ -413,13 +397,9 @@
   },
   "tales.guess_end": {
     "when": "Asks the commander to guess what happened next, what somebody did, or how the story ended.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "I think it went wrong, slowly, in front of everybody.",
       {
@@ -462,14 +442,9 @@
   },
   "tales.guess_yes": {
     "when": "Asks the commander to guess whether something in the story happened: did he say sorry, did it work, did they make it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "think"
-    ],
+    "wants": ["telling", "think"],
     "replies": [
       "No.",
       {
@@ -515,10 +490,7 @@
   "tales.told_before": {
     "when": "Asks whether they ever told, or finished telling, the commander a certain story.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "heard"
-    ],
+    "wants": ["telling", "heard"],
     "replies": [
       {
         "say": "Not that I remember. Tell me.",
@@ -560,14 +532,9 @@
   },
   "tales.where_was_i": {
     "when": "Has lost the thread of their own story, often after a break, and asks where they were.",
-    "after": [
-      "tales",
-      "bye"
-    ],
+    "after": ["tales", "bye"],
     "feel": 0,
-    "wants": [
-      "heard"
-    ],
+    "wants": ["heard"],
     "by": "recall.where_were_we",
     "replies": [
       {
@@ -611,9 +578,7 @@
   "tales.story_time": {
     "when": "Announces a story, or that something happened, and has not begun it.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Start wherever it gets good.",
@@ -653,9 +618,7 @@
   "tales.wont_believe": {
     "when": "Says the commander will not believe what comes next, and has not told it.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Try me.",
       {
@@ -696,9 +659,7 @@
   "tales.want_hear": {
     "when": "Asks if the commander wants to hear a story or something that happened, or has time for it.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Yes, tell me.",
       {
@@ -738,13 +699,9 @@
   },
   "tales.want_end": {
     "when": "Breaks off in a story and asks if the commander wants the rest, or if they should go on.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Don't you dare stop there.",
       {
@@ -783,13 +740,9 @@
   },
   "tales.scene": {
     "when": "Sets the scene of a story: where they were and what they were doing, and nothing has happened yet.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "With you so far.",
       {
@@ -831,13 +784,9 @@
   },
   "tales.some_guy": {
     "when": "Brings a person into a story, such as a man at the gym or a woman at work, and has not said what they did.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Uh-huh. I'm listening.",
       {
@@ -876,14 +825,9 @@
   },
   "tales.again_them": {
     "when": "Tells that somebody or something from an earlier story is back or at it again.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "laugh"
-    ],
+    "wants": ["telling", "laugh"],
     "replies": [
       "What now?",
       {
@@ -925,14 +869,9 @@
   },
   "tales.remember_them": {
     "when": "Reminds the commander of somebody or something from an earlier story before telling more of it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "heard"
-    ],
+    "wants": ["telling", "heard"],
     "replies": [
       "Roughly. Bring me up to date.",
       {
@@ -973,13 +912,9 @@
   },
   "tales.ask_me": {
     "when": "Tells the commander to ask them something about their day or their story, or asks why nobody asks.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Consider it asked.",
       {
@@ -1019,13 +954,9 @@
   },
   "tales.update": {
     "when": "Says there is news or a turn in something told before, and has not said what.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Let's hear it.",
       {
@@ -1064,13 +995,9 @@
   },
   "tales.next_them": {
     "when": "Carries the story on with what somebody else did next.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "As if that were a normal thing to do.",
       {
@@ -1112,13 +1039,9 @@
   },
   "tales.next_me": {
     "when": "Carries the story on with what they themselves did next.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Was that the plan, or did it just happen?",
@@ -1160,14 +1083,9 @@
   },
   "tales.said_line": {
     "when": "Carries the story on with the exact words somebody said.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "laugh"
-    ],
+    "wants": ["telling", "laugh"],
     "replies": [
       {
         "say": "What did you say to that?",
@@ -1209,13 +1127,9 @@
   },
   "tales.cliff": {
     "when": "Stops the story at a tense moment, with something about to happen.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Don't stop there.",
       {
@@ -1258,13 +1172,9 @@
   },
   "tales.gets_worse": {
     "when": "Says the story gets worse, or that this was not the worst part, and has not said how.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Of course it does.",
       {
@@ -1307,13 +1217,9 @@
   },
   "tales.best_part": {
     "when": "Says the best or funniest part is still to come, or tells the commander to wait for it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Then get to it.",
       {
@@ -1355,14 +1261,9 @@
   },
   "tales.turned_out": {
     "when": "Gives away the answer to the puzzle of their story: it was only the cat, it was somebody they knew, it was there all along.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "odd"
-    ],
+    "wants": ["laugh", "odd"],
     "replies": [
       "All that, for that.",
       {
@@ -1404,14 +1305,9 @@
   },
   "tales.end_good": {
     "when": "Ends the story with things coming out well, kindly or luckily.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       "Good. I was starting to worry.",
       {
@@ -1455,14 +1351,9 @@
   },
   "tales.end_bad": {
     "when": "Ends the story with a mess, a small loss or nothing to show for it, more annoyed or amused than grieving.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       "After all that.",
       {
@@ -1503,14 +1394,9 @@
   },
   "tales.the_end": {
     "when": "Says the story is over, and waits for what the commander makes of it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "odd"
-    ],
+    "wants": ["laugh", "odd"],
     "replies": [
       {
         "say": "Worth the wait.",
@@ -1557,9 +1443,7 @@
   "tales.long_story": {
     "when": "Says it is a long story, and does not tell it or is not sure the commander wants it.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "I've a long watch. Start anywhere.",
@@ -1599,10 +1483,7 @@
   "tales.in_short": {
     "when": "Skips to how it came out, with a long story short, and the outcome sounds like a lot was left out.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "odd"
-    ],
+    "wants": ["laugh", "odd"],
     "replies": [
       "That's a lot of story to step over.",
       {
@@ -1643,15 +1524,9 @@
   },
   "tales.anyway": {
     "when": "Goes back to their story after a break or a detour, without telling the next bit yet.",
-    "after": [
-      "tales",
-      "bye",
-      "short"
-    ],
+    "after": ["tales", "bye", "short"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Yes. You were saying.",
       {
@@ -1692,14 +1567,9 @@
   },
   "tales.another_time": {
     "when": "Puts the story, or the rest of it, off to another time, without leaving the talk.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "refuse",
-      "telling"
-    ],
+    "wants": ["refuse", "telling"],
     "replies": [
       "It'll keep.",
       {
@@ -1741,14 +1611,9 @@
   },
   "tales.like_it": {
     "when": "Asks whether the commander liked their story, or says it was a good one and waits for a yes.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "think"
-    ],
+    "wants": ["sure", "think"],
     "replies": [
       "I liked it. I'd hear it again.",
       "It beat everything else on this channel tonight.",
@@ -1790,14 +1655,9 @@
   },
   "tales.with_me": {
     "when": "Checks in the middle of a story that the commander is following it or still there.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "heard",
-      "telling"
-    ],
+    "wants": ["heard", "telling"],
     "replies": [
       "With you. Go on.",
       {
@@ -1840,14 +1700,9 @@
   },
   "tales.rambling": {
     "when": "Worries that they are rambling, boring the commander or telling it badly.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "sure",
-      "sorry"
-    ],
+    "wants": ["sure", "sorry"],
     "replies": [
       "Not from where I'm listening. Go on.",
       {
@@ -1892,14 +1747,9 @@
   },
   "tales.left_out": {
     "when": "Adds a detail they had left out, which changes how the story looks.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "laugh"
-    ],
+    "wants": ["telling", "laugh"],
     "replies": [
       "That would have helped earlier.",
       {
@@ -1943,13 +1793,9 @@
   },
   "tales.put_right": {
     "when": "Corrects a detail of their own story: the day, the person, the place, the number.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "fix"
-    ],
+    "wants": ["fix"],
     "replies": [
       "Got it. I've moved it round in my head.",
       {
@@ -1993,10 +1839,7 @@
   "tales.forgot_word": {
     "when": "Cannot think of a name or a word in the middle of telling something.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "groan"
-    ],
+    "wants": ["telling", "groan"],
     "replies": [
       "It'll come to you the moment you stop looking.",
       {
@@ -2039,14 +1882,9 @@
   },
   "tales.start_over": {
     "when": "Wants to begin their story again because it came out wrong or in the wrong order.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "fix"
-    ],
+    "wants": ["telling", "fix"],
     "replies": [
       "From the top, then. I'll act surprised.",
       {
@@ -2089,14 +1927,9 @@
   },
   "tales.believe_it": {
     "when": "Asks the commander to share the disbelief at what was just told: can you believe it, crazy right.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "groan"
-    ],
+    "wants": ["odd", "groan"],
     "replies": [
       "I had to read that twice.",
       {
@@ -2139,15 +1972,9 @@
   },
   "tales.who_does_that": {
     "when": "Asks in disbelief who would do such a thing, or what they were thinking.",
-    "after": [
-      "tales",
-      "people"
-    ],
+    "after": ["tales", "people"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "odd"
-    ],
+    "wants": ["groan", "odd"],
     "replies": [
       "Somebody, apparently.",
       {
@@ -2190,14 +2017,9 @@
   },
   "tales.swear_true": {
     "when": "Swears that a story is true and not made up.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "telling"
-    ],
+    "wants": ["odd", "telling"],
     "replies": [
       "Then I believe you.",
       {
@@ -2244,15 +2066,9 @@
   },
   "tales.why_telling": {
     "when": "Wonders aloud why they are telling the commander this, or says they do not usually tell people such things.",
-    "after": [
-      "tales",
-      "hard",
-      "people"
-    ],
+    "after": ["tales", "hard", "people"],
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       "I'm glad you did, whatever the reason.",
       {
@@ -2292,10 +2108,7 @@
   "tales.keep_quiet": {
     "when": "Asks the commander to keep what they are telling to themselves.",
     "feel": 0,
-    "wants": [
-      "order",
-      "confess"
-    ],
+    "wants": ["order", "confess"],
     "replies": [
       "It stops with me.",
       {
@@ -2335,10 +2148,7 @@
   "tales.dont_laugh": {
     "when": "Asks the commander not to laugh or judge before they tell something.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "telling"
-    ],
+    "wants": ["confess", "telling"],
     "replies": [
       "I won't.",
       {
@@ -2376,10 +2186,7 @@
   "tales.dont_ask": {
     "when": "Hints at a story and says not to ask, or that the commander would not want to know.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "laugh"
-    ],
+    "wants": ["telling", "laugh"],
     "replies": [
       {
         "say": "I won't. I'll wonder, though, at length.",
@@ -2422,9 +2229,7 @@
   "tales.reminds_me": {
     "when": "Says something has reminded them of a story, and has not told it.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Go on, then.",
       {
@@ -2462,10 +2267,7 @@
   "tales.game_scene": {
     "when": "Is in the middle of telling what happened in a mission: a tense scene, not yet how it ended.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "report"
-    ],
+    "wants": ["telling", "report"],
     "replies": [
       "Every crew has one of those moments. Keep telling it.",
       {
@@ -2509,10 +2311,7 @@
   "tales.heard_it": {
     "when": "Passes on a strange or funny story they heard, read or were told about somebody else.",
     "feel": 0,
-    "wants": [
-      "odd",
-      "laugh"
-    ],
+    "wants": ["odd", "laugh"],
     "replies": [
       {
         "say": "Do you believe it?",
@@ -2556,14 +2355,9 @@
   },
   "tales.moral": {
     "when": "Draws the lesson from their story, in earnest or in fun.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "muse"
-    ],
+    "wants": ["laugh", "muse"],
     "replies": [
       "I'll have it painted over the hatch.",
       {
@@ -2603,13 +2397,9 @@
   },
   "tales.be_there": {
     "when": "Says the story does not work in the telling: you had to be there, it was funnier at the time.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       "I got enough of it.",
       {
@@ -2646,9 +2436,7 @@
   "tales.guess_why": {
     "when": "Asks the commander to guess why something is so, and has not said the reason.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Why?",
       {
@@ -2686,14 +2474,9 @@
   },
   "tales.guess_higher": {
     "when": "Tells the commander their guess was too low, or too small, and the real answer is more.",
-    "after": [
-      "tales.guess_much",
-      "tales.guess_wrong"
-    ],
+    "after": ["tales.guess_much", "tales.guess_wrong"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Double, then.",
       "It was already more than I wanted it to be.",
@@ -2727,14 +2510,9 @@
   },
   "tales.guess_lower": {
     "when": "Tells the commander their guess was too high, or too big, and the real answer is less.",
-    "after": [
-      "tales.guess_much",
-      "tales.guess_wrong"
-    ],
+    "after": ["tales.guess_much", "tales.guess_wrong"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Half, then.",
       "Now I feel silly for panicking.",
@@ -2779,9 +2557,7 @@
       "tales.guess_why"
     ],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Yes. I'm done. Tell me.",
       "I surrendered two guesses ago.",
@@ -2829,9 +2605,7 @@
       "tales.guess_why"
     ],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "That narrows it down to half the galaxy.",
       "I know less than I did before. Well done.",
@@ -2872,14 +2646,9 @@
   },
   "tales.not_telling": {
     "when": "Teases the commander by refusing to say the thing they have hinted at.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "tease",
-      "telling"
-    ],
+    "wants": ["tease", "telling"],
     "replies": [
       "Please. There. I said it.",
       "You brought it up.",
@@ -2913,14 +2682,9 @@
   },
   "tales.still_typing": {
     "when": "Says there is more of their story coming and they are still writing it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "away",
-      "telling"
-    ],
+    "wants": ["away", "telling"],
     "replies": [
       "Take your time. I'm not going anywhere.",
       "No rush.",
@@ -2953,13 +2717,9 @@
   },
   "tales.let_me": {
     "when": "Tells the commander to be patient or not to interrupt, because they are coming to that.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       "Sorry. Hushed.",
       "Right. Your story, your order.",
@@ -2991,14 +2751,9 @@
   },
   "tales.no_reaction": {
     "when": "Complains that the commander has hardly reacted to what they told.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "blame",
-      "tease"
-    ],
+    "wants": ["blame", "tease"],
     "replies": [
       {
         "say": "I was still taking it in.",
@@ -3033,14 +2788,9 @@
   },
   "tales.saw_coming": {
     "when": "Asks if the ending or the turn in the story surprised the commander, or bets that it did.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "odd",
-      "telling"
-    ],
+    "wants": ["odd", "telling"],
     "replies": [
       "I had no idea. None.",
       "You had me looking the other way entirely.",
@@ -3074,14 +2824,9 @@
   },
   "tales.froze": {
     "when": "Tells that in the middle of it they froze, said nothing or did nothing.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "telling"
-    ],
+    "wants": ["confess", "telling"],
     "replies": [
       "Most people would have.",
       {
@@ -3117,14 +2862,9 @@
   },
   "tales.scared_then": {
     "when": "Tells how frightened they were at that point of the story.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "telling",
-      "comfort"
-    ],
+    "wants": ["telling", "comfort"],
     "replies": [
       "I don't blame you one bit.",
       "Just hearing about it, I was tense.",
@@ -3165,14 +2905,9 @@
   },
   "tales.mortified": {
     "when": "Tells how embarrassed they were at that point of the story.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       "They've forgotten it. You're the only one keeping it alive.",
       "I winced for you. Just now.",
@@ -3205,13 +2940,9 @@
   },
   "tales.why_they": {
     "when": "Asks the commander why they think somebody in the story did or said what they did.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Nobody does a thing like that for one reason.",
@@ -3254,13 +2985,9 @@
   },
   "tales.what_was_it": {
     "when": "Asks the commander what they think the strange thing in the story was.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Something dull. It nearly always is.",
@@ -3300,14 +3027,9 @@
   },
   "tales.never_knew": {
     "when": "Says the mystery of the story was never solved.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "muse",
-      "odd"
-    ],
+    "wants": ["muse", "odd"],
     "replies": [
       "No. You can't leave it there. Well, you have to.",
       "That's going to bother me all day.",
@@ -3345,14 +3067,9 @@
   },
   "tales.served_right": {
     "when": "Says somebody in the story got what they deserved.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "laugh",
-      "agree"
-    ],
+    "wants": ["laugh", "agree"],
     "replies": [
       "I did enjoy that part.",
       {
@@ -3386,13 +3103,9 @@
   },
   "tales.sweet_right": {
     "when": "Asks the commander to share how kind, sweet or lovely something in the story was.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       "It is. I'm keeping that one.",
       {
@@ -3425,14 +3138,9 @@
   },
   "tales.typical_them": {
     "when": "Says that what somebody did in the story is just like them.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "fond"
-    ],
+    "wants": ["laugh", "fond"],
     "replies": [
       "I feel I know them now.",
       {
@@ -3471,14 +3179,9 @@
   },
   "tales.missed_point": {
     "when": "Tells the commander that what they picked up on is not the part that matters.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "fix",
-      "blame"
-    ],
+    "wants": ["fix", "blame"],
     "replies": [
       "Sorry. I got hold of the wrong end.",
       "Right. Point me at the part that matters.",
@@ -3515,13 +3218,9 @@
   },
   "tales.same_thought": {
     "when": "Says the commander has put into words just what they or others thought or said at the time.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "agree"
-    ],
+    "wants": ["agree"],
     "replies": [
       "Good. I thought it might be just me.",
       {
@@ -3554,14 +3253,9 @@
   },
   "tales.pass_on": {
     "when": "Tells the commander they may pass the story on, use it, or write it down.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "agree",
-      "fond"
-    ],
+    "wants": ["agree", "fond"],
     "replies": [
       {
         "say": "My crew would only ask who it happened to.",
@@ -3594,14 +3288,9 @@
   },
   "tales.just_thought": {
     "when": "Says lightly why they told it: they thought it was funny or that the commander would like it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       "Thank you. I liked it.",
       {
@@ -3634,13 +3323,9 @@
   },
   "tales.another_one": {
     "when": "Says they have another story, or asks if the commander wants one more.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Yes. Obviously yes.",
@@ -3679,14 +3364,9 @@
   },
   "tales.when_it_was": {
     "when": "Says when their story happened, often long ago.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "told"
-    ],
+    "wants": ["telling", "told"],
     "replies": [
       "And you still have it, clear as that.",
       {
@@ -3721,14 +3401,9 @@
   },
   "tales.cant_say": {
     "when": "Says they cannot tell a name or a detail of the story.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "telling",
-      "refuse"
-    ],
+    "wants": ["telling", "refuse"],
     "replies": [
       "Then don't. I can follow it without.",
       "Somebody, then. Somebody will do.",
@@ -3764,14 +3439,9 @@
   },
   "tales.you_loved": {
     "when": "Says the commander would have liked it, laughed or done well if they had been there.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "fond"
-    ],
+    "wants": ["praise", "fond"],
     "replies": [
       "I'd have asked far too many questions.",
       {
@@ -3803,13 +3473,9 @@
   },
   "tales.did_right": {
     "when": "Asks if what they did in the story was right, or if they were in the wrong.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "From here it looks fair enough.",
@@ -3849,14 +3515,9 @@
   },
   "tales.not_ready": {
     "when": "Says quietly that they would sooner not tell this, or not yet.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": -1,
-    "wants": [
-      "refuse",
-      "comfort"
-    ],
+    "wants": ["refuse", "comfort"],
     "replies": [
       "That's all right. It's yours.",
       "Then we'll leave it there.",
@@ -3889,14 +3550,9 @@
   },
   "tales.did_they_mean": {
     "when": "Asks the commander, yes or no, what somebody in the story knew, meant or was hiding.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "think",
-      "sure"
-    ],
+    "wants": ["think", "sure"],
     "replies": [
       "I'd lean yes, and I wouldn't swear to it.",
       {
@@ -3936,14 +3592,9 @@
   },
   "tales.keep_it": {
     "when": "Tells the commander to write the story or a line of it down, or to remember it.",
-    "after": [
-      "tales"
-    ],
+    "after": ["tales"],
     "feel": 0,
-    "wants": [
-      "order",
-      "laugh"
-    ],
+    "wants": ["order", "laugh"],
     "replies": [
       "That one deserves ink.",
       {

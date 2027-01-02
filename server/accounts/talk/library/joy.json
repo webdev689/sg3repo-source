@@ -1,15 +1,9 @@
 {
   "joy.went_well": {
     "when": "Tells that something they had prepared for or worried about went well.",
-    "after": [
-      "bye.tell_you",
-      "joy.wish_luck",
-      "joy.waiting"
-    ],
+    "after": ["bye.tell_you", "joy.wish_luck", "joy.waiting"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Start at the beginning. I want the good parts slowly.",
@@ -74,9 +68,7 @@
   "joy.cant_wait": {
     "when": "Looks forward to one certain thing ahead, or counts the days to it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "So {when} you're no use to us. Understood.",
@@ -140,9 +132,7 @@
       },
       {
         "say": "We'll fly without you that day, then. Worse, but we'll manage.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "playful"
       }
     ]
@@ -150,9 +140,7 @@
   "joy.wish_luck": {
     "when": "Asks the commander to wish them luck.",
     "feel": 0,
-    "wants": [
-      "luck"
-    ],
+    "wants": ["luck"],
     "replies": [
       {
         "say": "Luck wished. You'll need less of it than you think.",
@@ -213,14 +201,9 @@
   },
   "joy.good_day": {
     "when": "Had a good day, or is having one, outside work.",
-    "after": [
-      "hello.howday",
-      "hello.howareyou"
-    ],
+    "after": ["hello.howday", "hello.howareyou"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Those are rarer than they should be. I'm glad you got one.",
@@ -276,10 +259,7 @@
       },
       {
         "say": "Yours beats mine, and we won at {planet}.",
-        "if": [
-          "won",
-          "flew"
-        ],
+        "if": ["won", "flew"],
         "tone": "dry"
       }
     ]
@@ -287,9 +267,7 @@
   "joy.did_it": {
     "when": "Is proud of something they did, or managed something that was hard for them or long put off.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Take the credit before you talk yourself out of it.",
@@ -346,9 +324,7 @@
       },
       {
         "say": "We've been under fire together, and I think this took more.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       }
     ]
@@ -356,9 +332,7 @@
   "joy.over": {
     "when": "Is relieved that something dreaded, long or hard is done with.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Put it down, then. All the way down.",
@@ -418,10 +392,7 @@
   "joy.false_alarm": {
     "when": "Feared something was wrong, and it turned out to be nothing.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "laugh"
-    ],
+    "wants": ["cheer", "laugh"],
     "replies": [
       {
         "say": "Nothing is my favorite thing for it to be.",
@@ -480,10 +451,7 @@
   "joy.news": {
     "when": "Says they have good news but has not told it yet.",
     "feel": 1,
-    "wants": [
-      "telling",
-      "cheer"
-    ],
+    "wants": ["telling", "cheer"],
     "replies": [
       {
         "say": "Go on, then. I've put everything else down.",
@@ -537,9 +505,7 @@
       },
       {
         "say": "I know you well enough by now. It's a big one, isn't it?",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm",
         "yes": "I knew it. Go on, before I burst.",
         "no": "Small ones count. I want it all the same.",
@@ -550,9 +516,7 @@
   "joy.it_worked": {
     "when": "Tells that something they tried, fixed or planned worked.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Ha! Now don't touch it.",
@@ -612,10 +576,7 @@
   "joy.great_time": {
     "when": "Comes from a party, outing, show or evening with others that was great.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "What's the bit you'll still be telling in ten years?",
@@ -673,10 +634,7 @@
   "joy.won_contest": {
     "when": "Won or placed well in a contest, game or competition by their own skill.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "And did you take it gracefully, or did you run around the room?",
@@ -734,9 +692,7 @@
       },
       {
         "say": "We won one as well, at {planet}. No cup, though. I'm a little sore about that.",
-        "if": [
-          "won"
-        ],
+        "if": ["won"],
         "tone": "playful"
       }
     ]
@@ -744,9 +700,7 @@
   "joy.won_luck": {
     "when": "Won something by luck: a raffle, a giveaway, a lottery, bingo.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "The galaxy owed you one. It's paid up.",
@@ -807,9 +761,7 @@
   "joy.lucky": {
     "when": "Had a small stroke of luck in the day: found money, got something free, everything lined up.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Ha, nice. I'd have been pleased with that all day.",
@@ -864,9 +816,7 @@
   "joy.finished": {
     "when": "Has finished making something that took a long time.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Stand back and look at it. That's an order.",
@@ -929,9 +879,7 @@
   "joy.can_now": {
     "when": "Learned to do something new, or did something for the first time.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "So that's a thing you can do now. It's in there for good.",
@@ -993,14 +941,9 @@
   },
   "joy.faced_fear": {
     "when": "Did something that scared them.",
-    "after": [
-      "joy.wish_luck",
-      "joy.did_it"
-    ],
+    "after": ["joy.wish_luck", "joy.did_it"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Scared and went anyway. That's the only kind of brave I've ever met.",
@@ -1056,9 +999,7 @@
   "joy.quit_days": {
     "when": "Has gone some time without smoking, drinking, gambling or another thing they want rid of, or has just quit.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Every day of that gets won on its own. I know it does.",
@@ -1119,9 +1060,7 @@
   "joy.streak": {
     "when": "Has kept up a good habit day after day, or has just begun to.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Most people are gone by day four.",
@@ -1180,9 +1119,7 @@
   "joy.debt_free": {
     "when": "Has paid off a debt.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Oh, that must feel good.",
@@ -1242,13 +1179,9 @@
   },
   "joy.at_last": {
     "when": "Has at last got something they had waited a very long time for.",
-    "after": [
-      "joy.waiting"
-    ],
+    "after": ["joy.waiting"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "At last. I hope it turned up looking sorry for itself.",
@@ -1308,9 +1241,7 @@
   "joy.picked": {
     "when": "Was chosen for something or got in: a team, a band, a play, a program, a club.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "They'd have been daft not to.",
@@ -1374,9 +1305,7 @@
   "joy.noticed": {
     "when": "Something they made or did got attention, praise or an audience.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That must have been a strange and lovely minute.",
@@ -1432,13 +1361,9 @@
   },
   "joy.no_sleep": {
     "when": "Is too excited or happy to sleep.",
-    "after": [
-      "joy.cant_wait"
-    ],
+    "after": ["joy.cant_wait"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "I'd tell you to sleep, and we both know how that'd go. Try anyway.",
@@ -1498,9 +1423,7 @@
   "joy.giddy": {
     "when": "Is so happy or excited at this moment that they cannot settle or think of anything else.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Be loud. There's nobody on this deck to wake.",
@@ -1564,10 +1487,7 @@
   "joy.mixed": {
     "when": "Is excited and frightened about the same thing at once.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Those two come in the same box. They don't sell them apart.",
@@ -1633,10 +1553,7 @@
   "joy.waiting": {
     "when": "Is waiting to hear about something they hope for.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Waiting's the worst shift there is. I'll sit it with you.",
@@ -1693,10 +1610,7 @@
   "joy.jinx": {
     "when": "Hints that something good may happen, but will not say more for fear of jinxing it.",
     "feel": 1,
-    "wants": [
-      "luck",
-      "telling"
-    ],
+    "wants": ["luck", "telling"],
     "replies": [
       {
         "say": "Then I didn't hear a thing.",
@@ -1756,9 +1670,7 @@
   "joy.celebrating": {
     "when": "Is celebrating something right now or tonight.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good! Do it properly. Most people stop too early.",
@@ -1817,10 +1729,7 @@
   "joy.celebrate_how": {
     "when": "Asks how to celebrate something.",
     "feel": 1,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Do one thing you'd never do on an ordinary day. Small is fine.",
@@ -1868,9 +1777,7 @@
       },
       {
         "say": "I've flown with you enough to know you'd skip it. Don't.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "blunt"
       }
     ]
@@ -1878,10 +1785,7 @@
   "joy.party_mine": {
     "when": "Is giving a party or getting ready for one.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "luck"
-    ],
+    "wants": ["cheer", "luck"],
     "replies": [
       {
         "say": "More ice than you think. Everyone forgets ice.",
@@ -1937,9 +1841,7 @@
   "joy.compliment": {
     "when": "Somebody said something nice to them.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "They went out of their way to say it. People don't, mostly.",
@@ -1997,10 +1899,7 @@
   "joy.kind_stranger": {
     "when": "A stranger, or somebody who did not have to, was kind to them or helped them.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "And they'll never know you told a warship about it.",
@@ -2063,10 +1962,7 @@
   "joy.did_kindness": {
     "when": "Did something kind for somebody, or helped somebody, and tells of it.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "I'd have you in my crew for that alone.",
@@ -2125,9 +2021,7 @@
   "joy.surprised": {
     "when": "Somebody surprised them in a nice way: a visit, a party, breakfast, something planned in secret.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       "Well, they kept that quiet. I'm impressed.",
       {
@@ -2186,10 +2080,7 @@
   "joy.gift": {
     "when": "Was given a present they like.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "They were paying attention when they picked that.",
@@ -2250,9 +2141,7 @@
   "joy.happy_tears": {
     "when": "Is crying, or close to it, because they are happy or moved.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Then let them come. They're the good sort.",
@@ -2311,9 +2200,7 @@
   "joy.too_good": {
     "when": "Has something good but does not trust it, and waits for it to go wrong or end.",
     "feel": 0,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "You've been on guard a long time. It doesn't switch off at the good news.",
@@ -2373,9 +2260,7 @@
   "joy.silly_but": {
     "when": "Makes their good news small, or says sorry for bragging about it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Tell it at full size. I don't do discounts.",
@@ -2431,10 +2316,7 @@
   "joy.flat": {
     "when": "Told others their good news, and they were not glad for them or did not care.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "cheer"
-    ],
+    "wants": ["comfort", "cheer"],
     "replies": [
       {
         "say": "Well, I'm glad for you. Out loud, with my whole crew in earshot.",
@@ -2498,9 +2380,7 @@
   "joy.friend_news": {
     "when": "Tells good news about a friend or somebody close, not about themselves.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "And you're as pleased as if it were yours. That says a lot.",
@@ -2565,10 +2445,7 @@
   "joy.nobody_told": {
     "when": "Has good news and nobody to tell it to, or tells the commander because there is nobody else.",
     "feel": 0,
-    "wants": [
-      "cheer",
-      "telling"
-    ],
+    "wants": ["cheer", "telling"],
     "replies": [
       {
         "say": "Then it came to the right place. Take your time with it.",
@@ -2625,10 +2502,7 @@
   "joy.sight": {
     "when": "Saw something beautiful, rare or wonderful and tells of it.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "Did anyone else see it?",
@@ -2686,14 +2560,9 @@
   },
   "joy.called_off": {
     "when": "Something they were looking forward to has been canceled or postponed.",
-    "after": [
-      "joy.cant_wait",
-      "joy.no_sleep"
-    ],
+    "after": ["joy.cant_wait", "joy.no_sleep"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Ah, no. And you'd been saving yourself up for it.",
@@ -2748,13 +2617,9 @@
   },
   "joy.letdown": {
     "when": "Something they had looked forward to happened and was a disappointment.",
-    "after": [
-      "joy.cant_wait"
-    ],
+    "after": ["joy.cant_wait"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "Ugh. All that waiting, and it handed you that.",
@@ -2810,10 +2675,7 @@
       },
       {
         "say": "We came back from {planet} with nothing to show for it. Share the bench.",
-        "if": [
-          "failed",
-          "flew"
-        ],
+        "if": ["failed", "flew"],
         "tone": "dry"
       }
     ]
@@ -2821,9 +2683,7 @@
   "joy.laughed": {
     "when": "Laughed very hard at something that happened, or cannot stop laughing.",
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "In, and out. No, don't think about it again.",
@@ -2882,10 +2742,7 @@
   "joy.proved_wrong": {
     "when": "Did something that others said they could not do.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "brag"
-    ],
+    "wants": ["cheer", "brag"],
     "replies": [
       {
         "say": "How does it taste?",
@@ -2942,9 +2799,7 @@
   "joy.stood_up": {
     "when": "Stood up for themselves, said no or set a limit, and feels good or shaky about it.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. And you didn't have to explain it, either.",
@@ -3003,9 +2858,7 @@
   "joy.no_reason": {
     "when": "Is happy or in a good mood and does not know why, or for no reason at all.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Don't go looking for the reason. It might hear you.",
@@ -3064,13 +2917,9 @@
   },
   "joy.found_it": {
     "when": "Found something they had lost or thought was gone.",
-    "after": [
-      "home.lost_thing"
-    ],
+    "after": ["home.lost_thing"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "And how many times had you looked there already?",
@@ -3132,9 +2981,7 @@
   "joy.close_call": {
     "when": "Narrowly got away with something outside the game, and is relieved.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       "Breathe. You got away with it.",
       {
@@ -3186,10 +3033,7 @@
   "joy.nothing_ahead": {
     "when": "Has nothing to look forward to, or asks what there is to look forward to.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Yeah, that's no fun. A week wants something at the end of it.",
@@ -3242,10 +3086,7 @@
   "joy.grateful": {
     "when": "Says they are thankful for what they have, or feel lucky in their life.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "Good thing to notice while you've got it. Most people find out after.",
@@ -3298,15 +3139,9 @@
   },
   "joy.got_it": {
     "when": "Has just heard a yes to something they had asked for, applied for or hoped for.",
-    "after": [
-      "joy.waiting",
-      "joy.jinx",
-      "bye.tell_you"
-    ],
+    "after": ["joy.waiting", "joy.jinx", "bye.tell_you"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Yes! Oh, I'm so pleased.",
@@ -3354,16 +3189,9 @@
   },
   "joy.not_picked": {
     "when": "Was not chosen or did not place, or got a no to something they had hoped for.",
-    "after": [
-      "joy.waiting",
-      "joy.jinx",
-      "bye.tell_you"
-    ],
+    "after": ["joy.waiting", "joy.jinx", "bye.tell_you"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "Ah, that stings. I'm sorry.",
@@ -3412,17 +3240,9 @@
   },
   "joy.sink_in": {
     "when": "Cannot yet believe that something good is real.",
-    "after": [
-      "joy.got_it",
-      "joy.picked",
-      "joy.won_contest",
-      "joy.at_last",
-      "joy.won_luck"
-    ],
+    "after": ["joy.got_it", "joy.picked", "joy.won_contest", "joy.at_last", "joy.won_luck"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "It's real. I'd have heard if it wasn't.",
@@ -3465,14 +3285,9 @@
   },
   "joy.praise_me": {
     "when": "Asks the commander to be proud of them, to be glad for them or to say well done.",
-    "after": [
-      "joy"
-    ],
+    "after": ["joy"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "sure"
-    ],
+    "wants": ["cheer", "sure"],
     "replies": [
       {
         "say": "I am. I'd have said so without being asked.",
@@ -3510,24 +3325,16 @@
       },
       {
         "say": "You know I am. You only like hearing it.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "playful"
       }
     ]
   },
   "joy.dont_end": {
     "when": "Something good is ending or has gone by too fast, and they wish it would not.",
-    "after": [
-      "joy.good_day",
-      "joy.great_time"
-    ],
+    "after": ["joy.good_day", "joy.great_time"],
     "feel": 0,
-    "wants": [
-      "fond",
-      "loss"
-    ],
+    "wants": ["fond", "loss"],
     "replies": [
       {
         "say": "The good ones always run fast. Nobody ever says it about a briefing.",
@@ -3571,9 +3378,7 @@
   "joy.good_run": {
     "when": "Says that several good things have come in a row, or that all is going right lately.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Long may it run.",
@@ -3616,10 +3421,7 @@
   "joy.nearly_there": {
     "when": "Is close to finishing or reaching something, or is halfway.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "luck"
-    ],
+    "wants": ["cheer", "luck"],
     "replies": [
       "Don't slow down to look at it. You're nearly through.",
       {
@@ -3661,9 +3463,7 @@
   "joy.should_tell": {
     "when": "Asks whether, when or how to share their good news, or whether that would be showing off.",
     "feel": 1,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Tell the one who'd be maddest to hear it last.",
@@ -3709,16 +3509,9 @@
   },
   "joy.dont_deserve": {
     "when": "Feels they have not earned something good, or that it was luck or a mistake.",
-    "after": [
-      "joy.picked",
-      "joy.got_it",
-      "joy.won_contest",
-      "joy.praise_me"
-    ],
+    "after": ["joy.picked", "joy.got_it", "joy.won_contest", "joy.praise_me"],
     "feel": 0,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       "Somebody thought you should have it. I'd take their word.",
       {
@@ -3758,14 +3551,9 @@
   },
   "joy.back_to_it": {
     "when": "Went back to something or somewhere they had not managed since an accident, an illness, a loss or something that happened.",
-    "after": [
-      "joy.faced_fear",
-      "joy.did_it"
-    ],
+    "after": ["joy.faced_fear", "joy.did_it"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's a big one. I'm glad you told me.",
@@ -3802,13 +3590,9 @@
   },
   "joy.party_worry": {
     "when": "Is worried that a party or dinner of their own will be dull, go wrong or not be ready.",
-    "after": [
-      "joy.party_mine"
-    ],
+    "after": ["joy.party_mine"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Half the guests will be worried about being dull themselves.",
@@ -3852,9 +3636,7 @@
   "joy.met_hero": {
     "when": "Met or heard from somebody they admire, or got a picture or a signature.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Were you any use at all, or did you go to pieces?",
@@ -3896,10 +3678,7 @@
   "joy.proud_of_them": {
     "when": "Is proud of people they teach, coach, train or look after.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "I wonder who they learned that from.",
@@ -3942,15 +3721,9 @@
   },
   "joy.guilty_happy": {
     "when": "Feels guilty for being happy or doing well while somebody else is not, or after a loss.",
-    "after": [
-      "joy",
-      "hard"
-    ],
+    "after": ["joy", "hard"],
     "feel": 0,
-    "wants": [
-      "comfort",
-      "sure"
-    ],
+    "wants": ["comfort", "sure"],
     "replies": [
       {
         "say": "You can be sad for them and glad for yourself in the same hour.",
@@ -3990,15 +3763,9 @@
   },
   "joy.worth_it": {
     "when": "Says that long effort has paid off, or that they are glad they did not give up.",
-    "after": [
-      "joy.finished",
-      "joy.did_it",
-      "joy.got_it"
-    ],
+    "after": ["joy.finished", "joy.did_it", "joy.got_it"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       "You put it in, and you got it out. Fair's fair.",
       {
@@ -4042,9 +3809,7 @@
   "joy.saved_up": {
     "when": "Has reached a savings goal, or has some money put by for once.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's a lovely feeling, having it there.",
@@ -4085,10 +3850,7 @@
   "joy.celebrate_worth": {
     "when": "Asks whether they should celebrate something at all, or if it is too small, too early or sad to do alone.",
     "feel": 1,
-    "wants": [
-      "should",
-      "sure"
-    ],
+    "wants": ["should", "sure"],
     "replies": [
       {
         "say": "Yes. Make the fuss.",
@@ -4135,9 +3897,7 @@
   "joy.grateful_for": {
     "when": "Is thankful for somebody, or says how good the people around them are.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Tell them. In those exact words.",
@@ -4169,9 +3929,7 @@
       },
       {
         "say": "I lost {lost}. So yes, say it while you can.",
-        "if": [
-          "lost"
-        ]
+        "if": ["lost"]
       },
       {
         "say": "Give {who} my regards.",
@@ -4183,15 +3941,9 @@
   },
   "joy.party_nobody": {
     "when": "Fears that few or none will come to their party, or has had few answers or some cancel.",
-    "after": [
-      "joy.party_mine",
-      "joy.party_worry"
-    ],
+    "after": ["joy.party_mine", "joy.party_worry"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "A few who want to be there beat a crowd who don't.",
@@ -4232,19 +3984,9 @@
   },
   "joy.your_idea": {
     "when": "Tells the commander that something they suggested was tried, and worked.",
-    "after": [
-      "bye.tell_you",
-      "bye.back",
-      "life",
-      "home",
-      "people",
-      "food"
-    ],
+    "after": ["bye.tell_you", "bye.back", "life", "home", "people", "food"],
     "feel": 1,
-    "wants": [
-      "praise",
-      "cheer"
-    ],
+    "wants": ["praise", "cheer"],
     "replies": [
       {
         "say": "Oh, thank goodness. I wasn't completely sure of it.",

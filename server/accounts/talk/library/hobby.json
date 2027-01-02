@@ -2,10 +2,7 @@
   "hobby.plays": {
     "when": "Says that they play an instrument, or tells how they play it, with no trouble in it.",
     "feel": 1,
-    "wants": [
-      "told",
-      "brag"
-    ],
+    "wants": ["told", "brag"],
     "replies": [
       {
         "say": "What do you play when nobody's listening?",
@@ -58,9 +55,7 @@
       },
       {
         "say": "Now I know something about you besides your aim.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "playful"
       }
     ]
@@ -68,10 +63,7 @@
   "hobby.learning": {
     "when": "Is learning to play an instrument and finds it hard, slow or painful, or is just beginning.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Slow is the whole trick. Play it so slow it's boring, then once more.",
@@ -129,10 +121,7 @@
   "hobby.band": {
     "when": "Is in a band or a group that plays together, and tells about it: songs, practice, bandmates, a name.",
     "feel": 1,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Who's the one that holds it together?",
@@ -193,9 +182,7 @@
   "hobby.gig_soon": {
     "when": "Has a show, recital, play or other performance of their own coming up.",
     "feel": 1,
-    "wants": [
-      "luck"
-    ],
+    "wants": ["luck"],
     "replies": [
       {
         "say": "Run it once for somebody who'll be honest. Then once for somebody who won't.",
@@ -254,14 +241,9 @@
   },
   "hobby.stage_fright": {
     "when": "Is afraid of performing, or freezes, shakes or feels sick in front of an audience.",
-    "after": [
-      "hobby.gig_soon",
-      "hobby.band"
-    ],
+    "after": ["hobby.gig_soon", "hobby.band"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Breathe out longer than you breathe in. Do that four times, then walk on.",
@@ -317,15 +299,9 @@
   },
   "hobby.gig_bad": {
     "when": "Performed in front of people and something went wrong: forgot words, wrong notes, no crowd, silence.",
-    "after": [
-      "hobby.gig_soon",
-      "hobby.stage_fright"
-    ],
+    "after": ["hobby.gig_soon", "hobby.stage_fright"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "laugh"
-    ],
+    "wants": ["comfort", "laugh"],
     "replies": [
       {
         "say": "Did you get to the end?",
@@ -385,10 +361,7 @@
   "hobby.listening": {
     "when": "Tells what they are listening to now, or that they have music on, or found a song or album they love.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Turn it up a notch for me.",
@@ -446,9 +419,7 @@
   "hobby.song_stuck": {
     "when": "Has a song, tune or jingle stuck in their head.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Play it through to the end, once. They say it's the unfinished bit that loops.",
@@ -509,10 +480,7 @@
   "hobby.song_moves": {
     "when": "A song makes them cry or brings back a person, a place or a time.",
     "feel": 0,
-    "wants": [
-      "fond",
-      "comfort"
-    ],
+    "wants": ["fond", "comfort"],
     "replies": [
       {
         "say": "Songs don't knock. They walk in with the whole year behind them.",
@@ -572,9 +540,7 @@
   "hobby.taste": {
     "when": "Says what kind of music they like or love.",
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Bold. Say it in a crowded mess hall and report back.",
@@ -633,9 +599,7 @@
   "hobby.your_music": {
     "when": "Asks the commander whether they like music, what kind, or what their favorite song is.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Whatever {soldier} puts on the deck speakers. I've stopped fighting it.",
@@ -693,10 +657,7 @@
   "hobby.sing": {
     "when": "Sings, or says how well or badly: in the shower, in the car, karaoke, a choir, or is told to stop.",
     "feel": 0,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Good. People who sing while they work drop fewer things.",
@@ -754,9 +715,7 @@
   "hobby.dance": {
     "when": "Dances, takes a class, wants to learn or cannot dance at all.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Feet are the easy part. It's the face that gives people away.",
@@ -815,10 +774,7 @@
   "hobby.film_good": {
     "when": "Saw or is watching a film or show they love, or recommends one.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "taste"
-    ],
+    "wants": ["fond", "taste"],
     "replies": [
       {
         "say": "What's it about, in one breath?",
@@ -877,10 +833,7 @@
   "hobby.film_bad": {
     "when": "Saw a film or show that was bad, dull or a letdown.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "Those hours don't come back. You do get to complain about them.",
@@ -941,9 +894,7 @@
   "hobby.what_watch": {
     "when": "Does not know what to watch, or asks for a film or a show.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Go by the first ten minutes. If you check the time, turn it off.",
@@ -1001,17 +952,9 @@
   },
   "hobby.your_instrument": {
     "when": "Asks whether the commander plays an instrument, sings or dances, or would like to.",
-    "after": [
-      "hobby.plays",
-      "hobby.learning",
-      "hobby.sing",
-      "hobby.dance",
-      "hobby.band"
-    ],
+    "after": ["hobby.plays", "hobby.learning", "hobby.sing", "hobby.dance", "hobby.band"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "No. I call the count, and other people make the noise.",
@@ -1065,10 +1008,7 @@
   "hobby.binge": {
     "when": "Watches episode after episode and cannot stop, or has just done a whole season.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "They end it there on purpose. Somebody was paid to ruin your evening.",
@@ -1126,9 +1066,7 @@
   "hobby.show_over": {
     "when": "Has finished a series or book they loved and feels empty, or does not know what to do with themselves now.",
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "You lived there a while. Of course it's odd to be out.",
@@ -1183,9 +1121,7 @@
   "hobby.bad_ending": {
     "when": "Is annoyed at how a story ended: a bad, rushed, sad or senseless ending, or a twist that spoiled it.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Then yours is the real ending. What happens in it?",
@@ -1240,9 +1176,7 @@
   "hobby.spoiled": {
     "when": "A story was spoiled for them: somebody or something gave away the end.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Some people can't hold on to a thing for five minutes.",
@@ -1296,10 +1230,7 @@
   "hobby.no_spoilers": {
     "when": "Asks not to be told how something ends, or stays away from people and pages so as not to find out.",
     "feel": 0,
-    "wants": [
-      "order",
-      "told"
-    ],
+    "wants": ["order", "told"],
     "replies": [
       {
         "say": "I keep secrets for a living. Nothing gets out through me.",
@@ -1348,10 +1279,7 @@
   "hobby.rewatch": {
     "when": "Goes back to the same show, film, book or game again and again, or for comfort.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       {
         "say": "No surprises, and nobody new to worry about. I could do with an evening of that.",
@@ -1407,10 +1335,7 @@
   "hobby.scary_film": {
     "when": "Watched or read something scary and is frightened now, or talks of liking or hating horror.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "I'd leave the lights on for those, and tell nobody.",
@@ -1467,10 +1392,7 @@
   "hobby.story_cried": {
     "when": "Cried over a film, a book, a show or a game, or was shaken by it.",
     "feel": 0,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "They got you, then. I expect they meant to.",
@@ -1526,10 +1448,7 @@
   "hobby.your_film": {
     "when": "Asks the commander about films or shows: a favorite, whether they watch any, what they like.",
     "feel": 0,
-    "wants": [
-      "you",
-      "think"
-    ],
+    "wants": ["you", "think"],
     "replies": [
       {
         "say": "My crew picks, and I get told how it ends. Usually by yelling.",
@@ -1583,10 +1502,7 @@
   "hobby.reading": {
     "when": "Is reading a book, or tells of one they like, or says they love to read.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "What's the best line you've come across lately?",
@@ -1643,10 +1559,7 @@
   "hobby.read_stuck": {
     "when": "Cannot get through a book, has not read in ages, or cannot focus on reading anymore.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "groan"
-    ],
+    "wants": ["confess", "groan"],
     "replies": [
       {
         "say": "Any book you dread picking up, drop. Nobody's checking.",
@@ -1699,9 +1612,7 @@
   "hobby.what_read": {
     "when": "Asks for a book to read, or does not know what to read next.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Open one at the middle and read a page. If you want to know more, that's it.",
@@ -1754,9 +1665,7 @@
   "hobby.your_book": {
     "when": "Asks the commander whether they read, or about a favorite book.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Reports, mostly. Some of them are fiction.",
@@ -1789,9 +1698,7 @@
       },
       {
         "say": "The memorial list, now and then. It's names, and I know some.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "warm"
       },
       {
@@ -1815,10 +1722,7 @@
   "hobby.film_vs_book": {
     "when": "Compares a book with the film or show made of it, or hates or loves what was changed.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       {
         "say": "Which one did you meet first?",
@@ -1874,10 +1778,7 @@
   "hobby.rabbit_hole": {
     "when": "Fell into an odd subject and has read or watched about it for hours, or tells of it with zeal.",
     "feel": 1,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Best part so far?",
@@ -1933,10 +1834,7 @@
   "hobby.pile": {
     "when": "Has bought far more books, games, films or kits than they will ever get through.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "It isn't homework. Nobody's collecting it on Monday.",
@@ -1990,9 +1888,7 @@
   "hobby.writing": {
     "when": "Writes stories, a novel, poems, songs or a diary, or wants to, and tells of it.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What's the first line?",
@@ -2050,9 +1946,7 @@
   "hobby.team_won": {
     "when": "The team, club or athlete they support has won.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Ha! Good. Be insufferable until at least Thursday.",
@@ -2106,10 +2000,7 @@
   "hobby.team_lost": {
     "when": "The team, club or athlete they support has lost.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Ugh. How are you meant to sleep after that?",
@@ -2163,10 +2054,7 @@
   "hobby.team_hopeless": {
     "when": "Supports a team that is always bad, or has for years, and tells of it with grim loyalty.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Anyone can love a winner. Yours takes character.",
@@ -2222,10 +2110,7 @@
   "hobby.match_on": {
     "when": "Is watching a game, race or match now, or one is about to start.",
     "feel": 1,
-    "wants": [
-      "luck",
-      "cheer"
-    ],
+    "wants": ["luck", "cheer"],
     "replies": [
       {
         "say": "Go and watch. I'm not going anywhere.",
@@ -2282,9 +2167,7 @@
   "hobby.play_sport": {
     "when": "Plays a sport or a game with a club or friends, or practices it regularly, and tells of it.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What do you like about it?",
@@ -2340,14 +2223,9 @@
   },
   "hobby.sport_lost": {
     "when": "Lost or played badly themselves in a match or competition.",
-    "after": [
-      "hobby.play_sport"
-    ],
+    "after": ["hobby.play_sport"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "confess"
-    ],
+    "wants": ["loss", "confess"],
     "replies": [
       {
         "say": "Ah, that stings. Give it tonight.",
@@ -2402,9 +2280,7 @@
   "hobby.your_sport": {
     "when": "Asks the commander whether they play or follow a sport or a game, or play chess, cards or video games.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Cards, by radio. I'm told my bluffing voice is the same as my other one.",
@@ -2453,9 +2329,7 @@
   "hobby.your_team": {
     "when": "Asks the commander which team they support, or whether they follow or like a sport.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "I lean toward whoever's losing. It's a habit from the job.",
@@ -2504,9 +2378,7 @@
   "hobby.draw": {
     "when": "Draws, paints, sculpts or makes digital art, and tells of it or what they are working on.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What's the part you're pleased with?",
@@ -2564,9 +2436,7 @@
   "hobby.not_good": {
     "when": "Says what they make or play is no good, compares it with others, or says they have no talent.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Your eye got better before your hands did. That's all that feeling is.",
@@ -2620,9 +2490,7 @@
   "hobby.block": {
     "when": "Wants to make something and has no ideas or cannot begin.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Make a bad one on purpose. It gets the fear out of the way.",
@@ -2675,10 +2543,7 @@
   "hobby.show_work": {
     "when": "Is unsure whether to show, post, sell or send what they made, or shy about it.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "should"
-    ],
+    "wants": ["worry", "should"],
     "replies": [
       {
         "say": "Pick one person first. Somebody kind, who also tells the truth.",
@@ -2734,9 +2599,7 @@
   "hobby.show_you": {
     "when": "Offers to show, send or read the commander something they made, or asks what the commander thinks of it.",
     "feel": 1,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Words are all I get on this line. Tell it to me slowly.",
@@ -2787,14 +2650,9 @@
   },
   "hobby.no_one_saw": {
     "when": "Posted or shared something they made and hardly anybody looked, liked or answered.",
-    "after": [
-      "hobby.show_work"
-    ],
+    "after": ["hobby.show_work"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "That's a cold kind of quiet. You put weeks in, and it goes by in a second.",
@@ -2850,13 +2708,9 @@
   },
   "hobby.critique": {
     "when": "Got harsh, rude or disappointing criticism of something they made.",
-    "after": [
-      "hobby.show_work"
-    ],
+    "after": ["hobby.show_work"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Ouch. They had it for a minute. You had it for weeks.",
@@ -2912,9 +2766,7 @@
   "hobby.textile": {
     "when": "Knits, crochets, sews, quilts or makes costumes, and tells of it.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Warm and useful. I don't see enough of either.",
@@ -2968,10 +2820,7 @@
   "hobby.making": {
     "when": "Builds or makes things by hand as a hobby: wood, metal, leather, candles, electronics, old cars, machines.",
     "feel": 1,
-    "wants": [
-      "told",
-      "brag"
-    ],
+    "wants": ["told", "brag"],
     "replies": [
       {
         "say": "Measure twice. I know you know. I say it for me.",
@@ -3025,9 +2874,7 @@
   "hobby.models": {
     "when": "Builds kits, miniatures, model trains, brick sets or jigsaw puzzles.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "A small world where everything stays where you put it. I could use one.",
@@ -3082,10 +2929,7 @@
   "hobby.ruined": {
     "when": "Spoiled or broke something they were making: a mistake, a spill, a wrong cut, lost work.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Oh, no. Walk away from it before you throw it.",
@@ -3142,9 +2986,7 @@
   "hobby.photo": {
     "when": "Takes photographs or makes videos as a hobby, and tells of it.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What was the last one you were really pleased with?",
@@ -3203,9 +3045,7 @@
   "hobby.unfinished": {
     "when": "Starts projects or hobbies and never finishes them, or jumps from one to the next.",
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Pick the one closest to done and give it one evening.",
@@ -3259,10 +3099,7 @@
   "hobby.costs": {
     "when": "Complains or jokes that a hobby costs too much, or has just spent a lot on gear for it.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "It's always the one you swore you didn't need.",
@@ -3317,10 +3154,7 @@
   "hobby.collect": {
     "when": "Collects something, or found a piece for their collection.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Which one would you grab in a fire?",
@@ -3378,10 +3212,7 @@
   "hobby.tabletop": {
     "when": "Plays board games, cards or tabletop role-playing with others, and tells of it.",
     "feel": 1,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Same people, same table, something to fight over. That's a good evening.",
@@ -3443,10 +3274,7 @@
   "hobby.coding": {
     "when": "Writes code, makes a game, a mod, an app or a website as a hobby, and tells how it goes.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "How long did it take before it did anything at all?",
@@ -3501,9 +3329,7 @@
   "hobby.other_game": {
     "when": "Plays another video game besides this one, or compares it with this one.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What keeps you going back to that sort?",
@@ -3559,9 +3385,7 @@
   "hobby.game_stuck": {
     "when": "Is stuck on a boss, a level or a puzzle in another game.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Sleep on those. People come back and do it in two goes.",
@@ -3611,9 +3435,7 @@
   "hobby.game_lost": {
     "when": "Is angry or fed up over another game: losing streaks, teammates, cheaters, lost progress.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Close it for tonight. Nothing gets better in there after that.",
@@ -3665,9 +3487,7 @@
   "hobby.old_games": {
     "when": "Remembers the games, toys, cartoons, music or shows of their childhood.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "You had less of it, so you knew every inch.",
@@ -3719,14 +3539,9 @@
   },
   "hobby.game_beat": {
     "when": "Has beaten a boss, a level or a whole game they were playing, this one aside.",
-    "after": [
-      "hobby.game_stuck",
-      "hobby.other_game"
-    ],
+    "after": ["hobby.game_stuck", "hobby.other_game"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Stand up and walk round the room. It's the rule.",
@@ -3778,10 +3593,7 @@
   "hobby.language": {
     "when": "Is learning a language, or says how it goes.",
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Talk badly and often. It's the only way anybody ever did it.",
@@ -3834,10 +3646,7 @@
   "hobby.started": {
     "when": "Has just taken up something new, or begins a class or course for fun.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "What made you pick that one?",
@@ -3893,10 +3702,7 @@
   "hobby.slow": {
     "when": "Is frustrated that they are not getting better at something they practice.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "That's maddening. You do everything right, and it just sits there.",
@@ -3952,10 +3758,7 @@
   "hobby.too_old": {
     "when": "Thinks it is too late or they are too old to take something up, or asks whether it is.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "comfort"
-    ],
+    "wants": ["sure", "comfort"],
     "replies": [
       {
         "say": "You'll be that age anyway. You could be that age and doing it.",
@@ -4010,10 +3813,7 @@
   "hobby.no_time": {
     "when": "Has no time or energy left for a hobby they love because of work, children or life.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "want"
-    ],
+    "wants": ["groan", "want"],
     "replies": [
       {
         "say": "Fifteen minutes counts. Leave it out on the table so there's no setting up.",
@@ -4055,9 +3855,7 @@
       },
       {
         "say": "Everybody I fly with has something in a box for later. I tell them to open it.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I've lost people who were waiting for later."
       },
       {
@@ -4069,10 +3867,7 @@
   "hobby.gave_up": {
     "when": "Used to do something they loved, gave it up, and misses it or thinks of going back.",
     "feel": 0,
-    "wants": [
-      "loss",
-      "want"
-    ],
+    "wants": ["loss", "want"],
     "replies": [
       {
         "say": "It comes back faster than you'd think. Give it a fair try before you judge.",
@@ -4129,10 +3924,7 @@
   "hobby.need_hobby": {
     "when": "Is bored or wants a new hobby and asks what they could take up, or says they have none.",
     "feel": 0,
-    "wants": [
-      "want",
-      "how"
-    ],
+    "wants": ["want", "how"],
     "replies": [
       {
         "say": "What did you do at ten, when nobody made you?",
@@ -4190,10 +3982,7 @@
   "hobby.odd_hobby": {
     "when": "Is embarrassed by an unusual or nerdy hobby, or people laugh at them for it.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "I'd like to see what the ones who laugh do on a Sunday. Less fun, I bet.",
@@ -4249,10 +4038,7 @@
   "hobby.outdoors": {
     "when": "Fishes, hikes, camps, watches birds or stars, rides or does something else outside for pleasure.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "No radio and no calls. I'd last about an hour, and I'd like to try.",
@@ -4311,9 +4097,7 @@
   "hobby.no_practice": {
     "when": "Has not practiced, skips it or hates it, or has a lesson coming and is not ready.",
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Do the worst bit now, and only that. It's better than an hour of guilt.",
@@ -4369,13 +4153,9 @@
   },
   "hobby.band_trouble": {
     "when": "Is in a band, a choir or a group and has trouble with the people in it: somebody quit, does not turn up, or they quarrel.",
-    "after": [
-      "hobby.band"
-    ],
+    "after": ["hobby.band"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Is it worth patching up, or are you done with them?",
@@ -4431,14 +4211,9 @@
   },
   "hobby.taste_hate": {
     "when": "Cannot stand some kind of music, singer or sound, or says music today is bad.",
-    "after": [
-      "hobby.taste",
-      "hobby.listening"
-    ],
+    "after": ["hobby.taste", "hobby.listening"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "What did it ever do to you?",
@@ -4493,14 +4268,9 @@
   },
   "hobby.what_listen": {
     "when": "Asks for a song, a band, an album or a podcast to listen to, or does not know what to put on.",
-    "after": [
-      "hobby.listening",
-      "hobby.taste"
-    ],
+    "after": ["hobby.listening", "hobby.taste"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "I'm no good with titles. Try something older than you are, though.",
@@ -4553,15 +4323,9 @@
   },
   "hobby.canceled": {
     "when": "A show, book or game series they loved was canceled or stopped before the story was over.",
-    "after": [
-      "hobby.film_good",
-      "hobby.binge"
-    ],
+    "after": ["hobby.film_good", "hobby.binge"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "That's worse than a bad ending. A bad one's at least an ending.",
@@ -4618,13 +4382,9 @@
   },
   "hobby.sport_soon": {
     "when": "Has a match, race, fight, tryout or tournament of their own coming up.",
-    "after": [
-      "hobby.play_sport"
-    ],
+    "after": ["hobby.play_sport"],
     "feel": 1,
-    "wants": [
-      "luck"
-    ],
+    "wants": ["luck"],
     "replies": [
       {
         "say": "How do you feel about it?",
@@ -4679,14 +4439,9 @@
   },
   "hobby.benched": {
     "when": "Is on a team but is not picked to play, sits on the bench, or was dropped or taken off.",
-    "after": [
-      "hobby.play_sport"
-    ],
+    "after": ["hobby.play_sport"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "That's a long way to go to sit down. I'm sorry.",
@@ -4741,15 +4496,9 @@
   },
   "hobby.sport_talk": {
     "when": "Gives an opinion about a sport or the people in it: a coach, a referee, a transfer, a rule, players today.",
-    "after": [
-      "hobby.match_on",
-      "hobby.team_lost"
-    ],
+    "after": ["hobby.match_on", "hobby.team_lost"],
     "feel": 0,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       {
         "say": "Go on, what else? I can tell there's more.",
@@ -4805,14 +4554,9 @@
   },
   "hobby.who_wins": {
     "when": "Asks the commander to predict who will win a game or race outside the war, or the score.",
-    "after": [
-      "hobby.match_on",
-      "hobby.sport_talk"
-    ],
+    "after": ["hobby.match_on", "hobby.sport_talk"],
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Yours. I've no evidence for it, only manners.",
@@ -4865,16 +4609,9 @@
   },
   "hobby.idea_please": {
     "when": "Asks for an idea or a subject for something to draw, paint, write, photograph or make a song about.",
-    "after": [
-      "hobby.block",
-      "hobby.draw",
-      "hobby.writing"
-    ],
+    "after": ["hobby.block", "hobby.draw", "hobby.writing"],
     "feel": 0,
-    "wants": [
-      "tell",
-      "how"
-    ],
+    "wants": ["tell", "how"],
     "replies": [
       {
         "say": "One lamp, left on in an empty station. You can have that.",
@@ -4932,13 +4669,9 @@
   },
   "hobby.bug": {
     "when": "Is stuck in their own code or project on a computer: a bug, an error, something that broke or got deleted.",
-    "after": [
-      "hobby.coding"
-    ],
+    "after": ["hobby.coding"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It's one small thing, in the place you already looked.",
@@ -4993,13 +4726,9 @@
   },
   "hobby.word_puzzle": {
     "when": "Does crosswords, sudoku, word games or other puzzles on paper or the phone, for fun or every day.",
-    "after": [
-      "hobby.other_game"
-    ],
+    "after": ["hobby.other_game"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Pen or pencil?",
@@ -5052,15 +4781,9 @@
   },
   "hobby.how_better": {
     "when": "Asks how to get better at a hobby, a craft, a sport or an instrument, or for a tip about how to do it.",
-    "after": [
-      "hobby.learning",
-      "hobby.slow",
-      "hobby.started"
-    ],
+    "after": ["hobby.learning", "hobby.slow", "hobby.started"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "A little every day beats a lot on Sunday.",
@@ -5114,15 +4837,9 @@
   },
   "hobby.teach": {
     "when": "Teaches somebody their hobby, a game, a sport or an instrument, or runs a class or a club.",
-    "after": [
-      "hobby.play_sport",
-      "hobby.tabletop"
-    ],
+    "after": ["hobby.play_sport", "hobby.tabletop"],
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "How are they doing?",
@@ -5178,13 +4895,9 @@
   },
   "hobby.theater": {
     "when": "Acts, rehearses, learns lines, or helps backstage in a play, a musical or a drama club.",
-    "after": [
-      "hobby.gig_soon"
-    ],
+    "after": ["hobby.gig_soon"],
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What's your favorite bit of it?",
@@ -5226,9 +4939,7 @@
       },
       {
         "say": "I like that you do this. I wouldn't have guessed it from the way you shoot.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "playful"
       },
       {
@@ -5239,15 +4950,9 @@
   },
   "hobby.outing": {
     "when": "Is going to or is at a concert, a play, a museum or a show as one of the audience, or has just been.",
-    "after": [
-      "hobby.listening",
-      "hobby.match_on"
-    ],
+    "after": ["hobby.listening", "hobby.match_on"],
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Good seats?",
@@ -5299,14 +5004,9 @@
   },
   "hobby.fan_sad": {
     "when": "Has sad news as a fan: their band split, an artist or a player they love stopped, left or let them down.",
-    "after": [
-      "hobby.listening",
-      "hobby.your_music"
-    ],
+    "after": ["hobby.listening", "hobby.your_music"],
     "feel": -1,
-    "wants": [
-      "loss"
-    ],
+    "wants": ["loss"],
     "replies": [
       {
         "say": "That's a real loss. You don't have to have met people to miss them.",
@@ -5361,15 +5061,9 @@
   },
   "hobby.which_one": {
     "when": "Cannot choose between two or more instruments, hobbies or pieces of gear to start with or buy for one.",
-    "after": [
-      "hobby.need_hobby",
-      "hobby.started",
-      "hobby.costs"
-    ],
+    "after": ["hobby.need_hobby", "hobby.started", "hobby.costs"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Which one did you say first? I'd go with that.",
@@ -5421,16 +5115,9 @@
   },
   "hobby.gear_broke": {
     "when": "Something they need for their hobby or sport broke, got lost or stopped working: a string, a camera, a racket, a machine.",
-    "after": [
-      "hobby.plays",
-      "hobby.photo",
-      "hobby.costs"
-    ],
+    "after": ["hobby.plays", "hobby.photo", "hobby.costs"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "It never breaks on a day you weren't using it.",
@@ -5483,15 +5170,9 @@
   },
   "hobby.watch_with": {
     "when": "Complains or laughs about somebody they watch films, shows or games with: they talk, fall asleep, pick badly, or skip ahead.",
-    "after": [
-      "hobby.film_good",
-      "hobby.binge"
-    ],
+    "after": ["hobby.film_good", "hobby.binge"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Do you stop it and explain, or let them suffer?",
@@ -5546,14 +5227,9 @@
   },
   "hobby.film_gripe": {
     "when": "Says something about films, shows or actors in general: they are all remakes now, too long, or used to be better.",
-    "after": [
-      "hobby.film_bad",
-      "hobby.your_film"
-    ],
+    "after": ["hobby.film_bad", "hobby.your_film"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "They'd say they make what people watch. I'd say people watch what's there.",
@@ -5606,15 +5282,9 @@
   },
   "hobby.no_tickets": {
     "when": "Cannot get to a concert, show or match they wanted: sold out, too dear, too far, or they have to miss it.",
-    "after": [
-      "hobby.outing",
-      "hobby.fan_sad"
-    ],
+    "after": ["hobby.outing", "hobby.fan_sad"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Argh. I'm sorry. You were ready for that one.",
@@ -5664,14 +5334,9 @@
   },
   "hobby.wish_learn": {
     "when": "Wishes they could play, draw, dance or do some such thing, or says they always wanted to learn it and has not begun.",
-    "after": [
-      "hobby.plays",
-      "hobby.your_instrument"
-    ],
+    "after": ["hobby.plays", "hobby.your_instrument"],
     "feel": 0,
-    "wants": [
-      "want"
-    ],
+    "wants": ["want"],
     "replies": [
       {
         "say": "What's stopped you so far?",
@@ -5726,16 +5391,9 @@
   },
   "hobby.your_art": {
     "when": "Asks the commander whether they draw, paint, write, collect or make things, or like art.",
-    "after": [
-      "hobby.draw",
-      "hobby.writing",
-      "hobby.collect",
-      "hobby.photo"
-    ],
+    "after": ["hobby.draw", "hobby.writing", "hobby.collect", "hobby.photo"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Maps and arrows. They're accurate and nobody's asked to frame one.",
@@ -5786,14 +5444,9 @@
   },
   "hobby.art_stolen": {
     "when": "Somebody copied, took or reposted something they made without asking or without naming them.",
-    "after": [
-      "hobby.show_work",
-      "hobby.no_one_saw"
-    ],
+    "after": ["hobby.show_work", "hobby.no_one_saw"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's theft with good manners. I'd be livid.",

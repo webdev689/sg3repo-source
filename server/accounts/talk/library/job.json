@@ -2,9 +2,7 @@
   "job.kinds": {
     "when": "Asks what kinds of missions there are, or how they differ.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "Four. Operation is jobs outdoors, Defense is holding a machine. Expedition is indoors, Conquest is two armies.",
       "In Defense they come to you, and in an Operation you go looking. Expedition is indoors, and Conquest is a full battle.",
@@ -48,10 +46,7 @@
   "job.easiest": {
     "when": "Asks which mission is the easiest, safest or best to start with.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "Defense, on Easy. You stand behind a gate and the trouble comes to you.",
@@ -104,10 +99,7 @@
   "job.hardest": {
     "when": "Asks which kind of mission is the hardest or worst of all.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Expedition, for me. Every corner in there is theirs, and nothing from orbit can reach it.",
@@ -154,9 +146,7 @@
   "job.how_long": {
     "when": "Asks how long a mission takes.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A Defense is about six minutes and then the ride. The others take as long as you take.",
@@ -203,10 +193,7 @@
   "job.short_time": {
     "when": "Has only so much time before they must go, and asks whether a mission fits.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "If it's a Defense, yes. Six minutes of it, then the ride, and no walking about looking for things.",
@@ -258,10 +245,7 @@
   "job.alone": {
     "when": "Asks whether missions can or should be done alone.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "Nobody stops you. Alone and down is the end of it, though, so stay close to cover.",
@@ -312,9 +296,7 @@
   "job.i_like": {
     "when": "Likes some one part of missions: the ring, nests, the cell, the view, the last second.",
     "feel": 1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       "Makes sense to me. It's never the big things people mention, it's always a minute like that.",
       {
@@ -343,10 +325,7 @@
   "job.i_hate": {
     "when": "Dislikes some one part of missions: the wait, the cell, escorts, the roll call, the drop.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       "Everybody has one of those. Mine changes depending on what went wrong last.",
       {
@@ -378,9 +357,7 @@
   "job.nervous": {
     "when": "Is nervous or scared about a mission they are about to fly.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Nerves mean you're paying attention. Pick one person and do what they do.",
@@ -435,9 +412,7 @@
   "job.difficulty_pick": {
     "when": "Asks which difficulty to play or start on.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Easy until it bores you, then Normal until that does. No medals for hurrying.",
@@ -485,9 +460,7 @@
   "job.go_up": {
     "when": "Asks when to move up to a harder difficulty, or whether they are ready to.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Two in a row where everybody comes home and nobody's surprised. That's when I'd go.",
@@ -538,9 +511,7 @@
   "job.brutal_hard": {
     "when": "Weighs Brutal against staying on Hard.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Hard, unless everybody going is fit and knows the map.",
@@ -596,9 +567,7 @@
   "job.grim": {
     "when": "Asks what Grim is like, or whether anybody can win there.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It can be done, and mostly it isn't. Four people who know each other have a chance.",
@@ -651,10 +620,7 @@
   "job.too_hard": {
     "when": "Finds missions too hard, keeps losing them or keeps dying.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Drop it one setting and win something. Then look at what was killing you.",
@@ -708,10 +674,7 @@
   "job.too_easy": {
     "when": "Finds missions too easy or dull and wants more of a challenge.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "brag"
-    ],
+    "wants": ["taste", "brag"],
     "replies": [
       {
         "say": "Then go up one, and don't tell your crew it was my idea.",
@@ -768,9 +731,7 @@
   "job.bigger_squad": {
     "when": "Asks whether more people make a mission easier or harder.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A few more come for a bigger squad. Nowhere near enough to cancel out an extra gun.",
@@ -822,9 +783,7 @@
   "job.farm": {
     "when": "Asks whether to repeat easy missions for the pay, or what the best way to grind is.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A win you can count on beats a bigger one you lose. Start with Easy, then move to Normal.",
@@ -878,10 +837,7 @@
   "job.stuck": {
     "when": "Is down on a mission and does not know where to go or what to do next.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Press M for your Codex. It has the map and what's left to do.",
@@ -929,9 +885,7 @@
   "job.objective_done": {
     "when": "Has done the objective and asks whether the mission ends or what comes next.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Not over yet. Call the transmat at the pad with E. Then stand in the ring until it goes.",
@@ -976,10 +930,7 @@
   "job.out_call": {
     "when": "Asks how to get home from a mission: where the pad is and how to call the transmat.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       "There's a pad on your map. When the work's done, hold E beside it, then wait in the ring.",
       {
@@ -1019,9 +970,7 @@
   "job.out_wait": {
     "when": "Asks how long the transmat takes to come once it is called.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "Half a minute on Easy, two minutes on Grim, the rest in between. Then it stays about fifteen seconds.",
       {
@@ -1066,10 +1015,7 @@
   "job.out_hold": {
     "when": "Says the wait in the ring at the end is where they die, or asks how to survive it.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Save something for it. A strike would be best, and full guns before anybody calls.",
@@ -1129,9 +1075,7 @@
   "job.out_when": {
     "when": "Asks whether to call the transmat at once or clear the area first.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Clear what's close, heal, reload, then call. The clock waits for you to touch it.",
@@ -1179,10 +1123,7 @@
   "job.one_more": {
     "when": "Wants to loot or explore more before the transmat is called.",
     "feel": 0,
-    "wants": [
-      "should",
-      "want"
-    ],
+    "wants": ["should", "want"],
     "replies": [
       {
         "say": "If the ride's not called, look all you like. Once it is, nobody leaves the ring.",
@@ -1234,9 +1175,7 @@
   "job.out_late": {
     "when": "Asks what would happen if somebody missed the transmat or got left behind.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It doesn't come back. Whoever's outside is left behind, and about half of those never come home.",
@@ -1283,9 +1222,7 @@
   "job.out_ring": {
     "when": "Asks how near to the pad they must be, or where exactly the ring ends.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Your feet over the line when it leaves, that's all that counts.",
@@ -1332,9 +1269,7 @@
   "job.leave_early": {
     "when": "Asks whether they can leave a mission in the middle and what it costs.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "You can. It pays nothing, and anybody who's down when you go is left behind.",
@@ -1387,10 +1322,7 @@
   "job.dropped": {
     "when": "Lost the connection, crashed or was thrown out of a mission.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "fact"
-    ],
+    "wants": ["groan", "fact"],
     "replies": [
       {
         "say": "Go back to a pad on your ship. If your Company's still down there, you can rejoin them.",
@@ -1439,9 +1371,7 @@
   "job.down": {
     "when": "Asks what happens when somebody is knocked down on a mission.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Down isn't dead. Somebody holds E beside you for three seconds and you're up.",
@@ -1490,9 +1420,7 @@
   "job.revives": {
     "when": "Asks how many revives there are or whether they are shared.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "One pool for the whole squad, and it's two to five. It gets smaller the harder you go.",
       "They're shared. Three to five between all of you, two or three in a Defense.",
@@ -1535,9 +1463,7 @@
   "job.fail": {
     "when": "Asks what is lost when a mission fails: pay, loot or gear.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The pay, the pack, and maybe the people you took. Your Credits and the rest of the ship stay yours.",
@@ -1585,9 +1511,7 @@
   "job.prepare": {
     "when": "Asks what to bring or check before a mission.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Medpatches, people who aren't hurt, and one thing to call from orbit. The rest is taste.",
@@ -1639,9 +1563,7 @@
   "job.def_what": {
     "when": "Asks what Defense is or how it works.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "There's a big machine, the core, with gates around it. Keep it standing for five minutes, then get home.",
@@ -1691,9 +1613,7 @@
   "job.def_long": {
     "when": "Asks how long the Defense has to hold or how much is left.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "Five minutes of holding, after one to set up. Then you still have to ride home.",
       {
@@ -1739,9 +1659,7 @@
   "job.def_setup": {
     "when": "Asks what to do in the minute before a Defense starts.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Choose the power first. Then everybody takes a gate and looks at what's outside it.",
@@ -1790,10 +1708,7 @@
   "job.def_power": {
     "when": "Asks whether to choose Shield or Grid in a Defense, or what the two do.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "The Shield if you're few, the Grid if you can man the gates.",
@@ -1840,9 +1755,7 @@
   "job.def_kits": {
     "when": "Asks how many repair kits there are in a Defense, or whether everybody and everything shares them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "One pile of three, for gates and core alike. Resetting the breaker is free.",
@@ -1890,9 +1803,7 @@
   "job.def_save": {
     "when": "Asks what to spend kits on first, gates or core, or how many to keep.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Breaker first, if it's tripped. Then the gate they're at, and keep one kit for the core.",
@@ -1942,9 +1853,7 @@
   "job.def_gate": {
     "when": "Asks how to mend a broken or damaged gate.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Stand at either end of the gate and hold E. It takes a kit and a couple of seconds.",
@@ -1992,9 +1901,7 @@
   "job.def_gate_falls": {
     "when": "A gate has fallen or is about to, and they ask what to do.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "One of you resets the breaker, everybody else falls back to the core.",
@@ -2041,10 +1948,7 @@
   "job.def_breaker": {
     "when": "Asks what the breaker is, why the power went, or how to get it back.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "A gate breaks and it trips. Until somebody resets it at the core, no kit works and the core suffers.",
@@ -2089,14 +1993,9 @@
   },
   "job.def_core": {
     "when": "The core is low or under attack right now, and they want to know what to do.",
-    "after": [
-      "job"
-    ],
+    "after": ["job"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "how"
-    ],
+    "wants": ["worry", "how"],
     "replies": [
       {
         "say": "Pull everybody in close and put a kit in it if you have one. If it falls, it's over.",
@@ -2145,10 +2044,7 @@
   "job.def_waves": {
     "when": "Asks or complains about the waves in a Defense: that they grow, come faster or get much worse.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "They start small and slow. By the end they're twice the size and on top of each other.",
@@ -2189,9 +2085,7 @@
   "job.def_posts": {
     "when": "Asks where people should stand in a Defense, with a squad of three or four.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "One to each outer gate, and somebody near the core who minds the breaker. A fourth goes where it's loudest.",
@@ -2242,10 +2136,7 @@
   "job.def_losing": {
     "when": "Says they keep losing Defenses or asks what they are doing wrong there.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Look at what fell first. A lost gate trips the breaker, and from there the core melts.",
@@ -2295,9 +2186,7 @@
   "job.op_what": {
     "when": "Asks what an Operation is or what one does in it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Open country and three jobs, in any order. Start a machine, break some nests, carry a power cell, then go home.",
@@ -2338,9 +2227,7 @@
   "job.op_order": {
     "when": "Asks which job of an Operation to do first or in what order.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Any order works. I like the nearest first, and the one closest to the pad last.",
@@ -2391,9 +2278,7 @@
   "job.op_machine": {
     "when": "Asks what to do at the machine of an Operation, how long it runs or how to survive it.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "It runs for a minute with one of you close by. Clear round it first, then face outward.",
@@ -2440,10 +2325,7 @@
   "job.op_cell": {
     "when": "Complains about carrying the power cell, or asks how to do it well.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Nobody can run with it. So somebody walks ahead, and somebody walks beside you.",
@@ -2491,10 +2373,7 @@
   "job.escort": {
     "when": "Asks how to keep a survivor alive on the way home, or complains how slow or helpless they are.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Clear the road first, then bring them along it. One walks ahead, one never leaves their side.",
@@ -2548,9 +2427,7 @@
   "job.op_special": {
     "when": "Asks about an Operation with a special order or a name, without saying which.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "An Operation with its own orders. Two things to do first, and then a last one they lead up to.",
@@ -2596,9 +2473,7 @@
   "job.timer": {
     "when": "Asks whether a mission has a time limit, whether they must hurry, or whether slow is all right.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "No clock on an Operation that I've ever run into. Defense has one, and that's to hold, not to hurry.",
@@ -2650,9 +2525,7 @@
   "job.exp_what": {
     "when": "Asks what an Expedition is or what one does in it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "You go indoors, get the power back and copy down who worked there. Then you leave the way you came.",
@@ -2700,10 +2573,7 @@
   "job.exp_steps": {
     "when": "Asks what comes first or next in an Expedition, or how it ends.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       "The relay for power, the crew roll for the names. Then back to the pad where you came in.",
       {
@@ -2746,10 +2616,7 @@
   "job.exp_recorder": {
     "when": "Asks what the recorder in an Expedition does, or whether to play it.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "It opens a weapon case and wakes whatever's guarding it. Only touch it with full guns.",
@@ -2796,10 +2663,7 @@
   "job.exp_breach": {
     "when": "Asks about things breaking in through the walls in an Expedition, or how to block a breach.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "You want to be near the red circle, looking right at it. Within four meters or so, for three seconds, and nothing comes through.",
@@ -2840,9 +2704,7 @@
   "job.con_what": {
     "when": "Asks what Conquest is or how one wins it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Two armies and five posts. Take posts, drain the other side's numbers, and then get out.",
@@ -2890,10 +2752,7 @@
   "job.con_posts": {
     "when": "Asks how a post in Conquest is taken, or why one will not turn.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "More of us in the circle than of them, and it turns. Each of your squad counts for two.",
@@ -2942,10 +2801,7 @@
   "job.con_losing": {
     "when": "Is losing a Conquest, or asks how to stop losing them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Stop chasing kills and take one weak post together. Holding more posts is what slows the bleeding.",
@@ -2997,9 +2853,7 @@
   "job.con_join": {
     "when": "Asks who may join a Conquest, or why one will not let them in.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Only the two factions in it can go. If neither is yours, it's somebody else's quarrel.",
@@ -3046,10 +2900,7 @@
   "job.out_locked": {
     "when": "Says the pad or the transmat does not work or is locked.",
     "feel": 0,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "It stays locked until the last job is done. Check your Codex, something's still open.",
@@ -3094,9 +2945,7 @@
   "job.out_down": {
     "when": "Asks whether somebody who is down gets home if they are in the ring.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "In the circle is enough, as long as somebody standing goes too. It counts as carried out.",
@@ -3142,10 +2991,7 @@
   "job.revives_out": {
     "when": "Has no revives left and asks what to do, or whether someone down can still be saved.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "how"
-    ],
+    "wants": ["worry", "how"],
     "replies": [
       {
         "say": "You can still carry. Get them into the ring beside somebody who's standing, and they come home.",
@@ -3198,10 +3044,7 @@
   "job.def_shut": {
     "when": "Asks how to open or shut a gate, whether to keep it shut, or whether rounds go through.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Shut it from the middle and shoot through the bars. They stop bodies, not rounds.",
@@ -3245,9 +3088,7 @@
   "job.def_core_what": {
     "when": "Asks what happens if the core falls, how strong it is or whether it can be healed.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "It's the machine in the middle, and if it falls you've lost. A repair kit gives some of it back.",
       {
@@ -3286,9 +3127,7 @@
   "job.op_leave": {
     "when": "Asks whether they may leave the machine, how near they must stay, or why its clock stopped.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "One of you within twenty five meters keeps it going. If you all leave it waits, and it never starts over.",
@@ -3332,9 +3171,7 @@
   "job.op_cell_what": {
     "when": "Asks what the power cell is, where it goes or who may carry it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It goes to its cradle, which your Codex marks. You walk with it, and it drops if you shoot.",
@@ -3380,9 +3217,7 @@
   "job.escort_start": {
     "when": "Has found a wounded survivor and asks how to help them or get them walking.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Hold E on them for two seconds, and that stops the bleeding. Hold it once more and they walk with you.",
@@ -3428,9 +3263,7 @@
   "job.hunt": {
     "when": "Talks about the Blood trail order: tracking, luring and killing one marked creature.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Tune two probes, set the lure, and it comes to you. Choose the ground before you set it.",
@@ -3475,10 +3308,7 @@
   "job.exp_relay": {
     "when": "Asks how to do the relay in an Expedition: where it is, how to start it, how long it takes, who stands where.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Hold E to start it, then one of you stays close for twelve seconds. The rest watch the doors.",
@@ -3522,9 +3352,7 @@
   "job.con_who": {
     "when": "Asks who the enemy in Conquest is, or whether real players are on the other side.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Soldiers of another faction, and every one of them is the game's own. No player is ever on the other side.",
@@ -3567,9 +3395,7 @@
   "job.con_tickets": {
     "when": "Asks what the numbers at the top of a Conquest mean.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It's how many soldiers each side has left to send. Deaths, lost vehicles and lost posts all take from it.",
@@ -3612,9 +3438,7 @@
   "job.con_choose": {
     "when": "Asks which post in Conquest to go for first or next, or where a small squad is most use.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Take the weak one next to what you already have. Leave the famous one in the middle to the army.",
@@ -3662,9 +3486,7 @@
   "job.revives_save": {
     "when": "Asks whether to use or keep the last revive, or whom to spend it on.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Hold the last one for the ring if you can. Before that, whoever's near the pad gets carried.",
@@ -3718,10 +3540,7 @@
   "job.compare": {
     "when": "Sets two kinds of mission against each other and asks which is easier or harder.",
     "feel": 0,
-    "wants": [
-      "think",
-      "fact"
-    ],
+    "wants": ["think", "fact"],
     "replies": [
       {
         "say": "From gentle to nasty I'd say Defense, Operation, Conquest, Expedition. Ask my crew and the order changes.",
@@ -3761,9 +3580,7 @@
   "job.quickest": {
     "when": "Asks which mission is the quickest or shortest, without saying how long they have.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Defense. It runs on a clock, so you know the end before you start.",
@@ -3797,9 +3614,7 @@
   "job.alone_how": {
     "when": "Goes on missions alone and asks how to do it, or for advice on it.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Crouch a lot and go round things. They see you at half the distance when you're low.",
@@ -3839,9 +3654,7 @@
   "job.like_defense": {
     "when": "Likes Defense, or something about holding the gates and the core.",
     "feel": 1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       "You know where they're coming from and what you're there for. Not much else in life offers that.",
       "Same here, on a bad day. A gate asks one thing of you, and asks it for five minutes.",
@@ -3875,9 +3688,7 @@
   "job.like_operation": {
     "when": "Likes Operations, or something about the open country and its jobs.",
     "feel": 1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Room to be wrong in, that's what I like about them. If a place looks bad, you go round.",
@@ -3911,9 +3722,7 @@
   "job.like_expedition": {
     "when": "Likes Expeditions, or something about going inside the dark places.",
     "feel": 1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "They stay with you, those. My crew doesn't talk much on the way back from one.",
@@ -3947,9 +3756,7 @@
   "job.like_conquest": {
     "when": "Likes Conquest, or something about the big battles.",
     "feel": 1,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "It's the one place where you're a small part of it. I find that restful, oddly enough.",
@@ -3980,10 +3787,7 @@
   "job.hate_defense": {
     "when": "Dislikes Defense, or something about holding the gates and the core.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       "Then leave the gates to somebody else for a while. There's plenty out there that moves.",
       {
@@ -4014,10 +3818,7 @@
   "job.hate_operation": {
     "when": "Dislikes Operations, or something about the walking, the sneaking or the size of them.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       "It's a lot of grass for one minute of noise. Some people just aren't walkers.",
       "A Defense would suit you better. They do all the walking there, and you do none.",
@@ -4046,10 +3847,7 @@
   "job.hate_expedition": {
     "when": "Dislikes Expeditions, or something about being inside in the dark.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       "Then don't go in. There's no shame in liking a sky over you.",
       {
@@ -4078,10 +3876,7 @@
   "job.hate_conquest": {
     "when": "Dislikes Conquest, or something about the big battles.",
     "feel": -1,
-    "wants": [
-      "taste",
-      "groan"
-    ],
+    "wants": ["taste", "groan"],
     "replies": [
       "It's a lot of noise over five circles. Leave it to the people who like noise.",
       {
@@ -4112,10 +3907,7 @@
   "job.grim_go": {
     "when": "Is thinking of flying a Grim mission, or asks whether they should.",
     "feel": 0,
-    "wants": [
-      "should",
-      "worry"
-    ],
+    "wants": ["should", "worry"],
     "replies": [
       {
         "say": "Go with four who've flown together, or don't go.",
@@ -4155,10 +3947,7 @@
   "job.easy_hard": {
     "when": "Finds even Easy too hard, or cannot win on the lowest setting.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Settings has a switch called Reduced damage. It cuts what hits you by more than half.",
@@ -4195,10 +3984,7 @@
   "job.lost_team": {
     "when": "Has lost sight of their squad on a mission and asks where everybody is.",
     "feel": 0,
-    "wants": [
-      "how",
-      "worry"
-    ],
+    "wants": ["how", "worry"],
     "replies": [
       {
         "say": "Open your Codex, on M. The squad's on the map, and so are you.",
@@ -4232,9 +4018,7 @@
   "job.exp_roll": {
     "when": "Asks what the crew roll in an Expedition is, where to find it or why they copy it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It's the list of everybody who worked in that place. Find the room where the names hang, and hold E.",
@@ -4265,9 +4049,7 @@
   "job.out_wait_for": {
     "when": "Somebody is still on the way, and they ask whether to call the ride or wait for them.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Ask where they are, then count. If they can walk it before the ride lands, press.",
@@ -4304,9 +4086,7 @@
   "job.one_more_late": {
     "when": "The transmat is already on its way and they want to run off for one more thing.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "No. Once it's called, you stay where it can find you.",
@@ -4340,10 +4120,7 @@
   "job.left": {
     "when": "Tells that they or a soldier of theirs missed the transmat or got left behind.",
     "feel": -1,
-    "wants": [
-      "loss",
-      "fact"
-    ],
+    "wants": ["loss", "fact"],
     "replies": [
       {
         "say": "You're all right yourself, it's the soldier who's in trouble. About half of them find their own way home.",
@@ -4374,9 +4151,7 @@
   "job.out_ring_time": {
     "when": "Asks whether they must stay in the ring the whole time or may step out while it counts.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Only the end counts. Be inside when it leaves, and before that stand where you like.",
@@ -4410,9 +4185,7 @@
   "job.out_ring_all": {
     "when": "Asks whether everybody has to be in the ring, or whether their soldiers must be too.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Each of you counts alone. In the ring you go home, out of it you stay, soldiers included.",
@@ -4443,9 +4216,7 @@
   "job.all_down": {
     "when": "Asks what happens when everybody is down at once, or tells that they all are.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "With nobody on their feet, it's over. If one of your recruits still stands, it isn't.",
@@ -4479,10 +4250,7 @@
   "job.fail_people": {
     "when": "Asks what happens to their soldiers when a mission fails.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "One in two comes home. Everybody counts as left behind when it's lost, so it's a coin toss each.",
@@ -4514,10 +4282,7 @@
   "job.def_kits_more": {
     "when": "Asks whether repair kits come back, or how to get more than three in a Defense.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "They don't come back by themselves. Three is what you start with, or five if engineers were rescued there lately.",
@@ -4551,10 +4316,7 @@
   "job.def_brace": {
     "when": "Asks what bracing a gate does or how to make a gate stronger.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "It adds half a gate on top of the gate, for one kit. E at the end of it, about two and a half seconds.",
@@ -4588,10 +4350,7 @@
   "job.def_core_keeps": {
     "when": "Says the core is what they lose Defenses by, again and again, and asks how to prevent it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Put one person beside it from the first minute, and never let them wander. That alone wins a lot of them.",
@@ -4626,9 +4385,7 @@
   "job.def_posts_few": {
     "when": "There are only one or two of them, and they ask how to cover a Defense.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Early on a gate each, later both of you at the core. Agree beforehand when that happens.",
@@ -4662,9 +4419,7 @@
   "job.def_power_how": {
     "when": "Asks where or how to switch on Shield or Grid, or cannot use kits because no power is chosen.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Shield is switched on at the core. Grid is switched on at the end of any gate. Hold E, and it's settled.",
@@ -4698,10 +4453,7 @@
   "job.sp_breeding": {
     "when": "Asks about the Operation called Breeding ground: two colonies, then the burn.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Two nests' worth of trouble, then a pump to start. You keep the ring round the pump clear while it burns.",
@@ -4732,10 +4484,7 @@
   "job.sp_column": {
     "when": "Asks about the Operation called Broken column: the Panther, the cell and the winch.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "There's a stuck convoy. Get its Panther moving and a cell to the winch. Then you pull the column clear.",
@@ -4766,10 +4515,7 @@
   "job.sp_battery": {
     "when": "Asks about the Operation called Sky battery: the cell, the radar and the charge.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "There's a big gun with no power. Bring it a cell, line up the radar, and guard it while it charges.",
@@ -4800,10 +4546,7 @@
   "job.sp_garrison": {
     "when": "Asks about the Operation called Missing garrison: the log, the tape and the relay.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Read the watch log before you touch the tape. The log has the alarm code, and the tape doesn't warn you.",
@@ -4834,10 +4577,7 @@
   "job.sp_roots": {
     "when": "Asks about the Operation called Deep roots: the surface nest, the buried one and the feed.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "A nest on top and another down a ramp. Then back up to seal the feed.",
@@ -4868,10 +4608,7 @@
   "job.sp_shuttle": {
     "when": "Asks about the Operation called Last shuttle: the survivor, the corridor and the landing.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       "Somebody has to be walked to a shuttle. You open a way for them, and then hold the landing until it's in.",
       {
@@ -4902,10 +4639,7 @@
   "job.exp_doors": {
     "when": "A door inside an Expedition will not open, or they ask what the power is for.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "It wants the power or the names. Get both, and there's nothing left in there that stays shut to you.",
@@ -4936,10 +4670,7 @@
   "job.con_keep": {
     "when": "They take a post and lose it again, or ask how to hold one they have.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Stay until the flag's all the way up. Leave before that and it slides back by itself.",
@@ -4973,10 +4704,7 @@
   "job.con_versus": {
     "when": "Wants to fight against a friend or another player in Conquest, or asks whether that is possible.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "want"
-    ],
+    "wants": ["fact", "want"],
     "replies": [
       {
         "say": "No, players never fight each other here. If you're in a Conquest, every player in it is on your side.",
@@ -5010,10 +4738,7 @@
   "job.con_none": {
     "when": "There is no Conquest to be found on the map, and they ask why.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "It needs a front between your faction and another one. Some days there isn't one.",
@@ -5044,10 +4769,7 @@
   "job.out_early": {
     "when": "Asks to call the transmat or go home before all the work is done.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "Can't be done early, I'm afraid. The pad sleeps until every job on the list is finished.",
@@ -5081,9 +4803,7 @@
   "job.op_cell_drop": {
     "when": "Dropped the power cell, or asks why it drops and whether it is lost.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It stays where it lands. Fight, and then go back and pick it up.",
@@ -5114,10 +4834,7 @@
   "job.escort_stopped": {
     "when": "A survivor they are escorting has stopped, got stuck or is no longer following.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Somebody's got too far ahead. Go back and stand near them, and they'll walk again.",
@@ -5151,10 +4868,7 @@
   "job.exp_relay_stop": {
     "when": "The relay in an Expedition stopped or will not finish, or they ask whether it starts over.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       "It only counts while one of you's in the ring. Step back in and it goes on from where it was.",
       {
@@ -5188,9 +4902,7 @@
   "job.con_cost": {
     "when": "Asks what makes the numbers in Conquest drop, or what a death or a vehicle costs.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A soldier's one, a Panther's five, a Mastiff's eight, a Meerkat's twelve. Holding fewer posts drains you as well.",
@@ -5222,9 +4934,7 @@
   "job.con_five": {
     "when": "They hold several posts and ask whether to go for the rest or keep what they have.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Three held beats five visited. I'd keep what we have before I'd chase the next.",
@@ -5258,10 +4968,7 @@
   "job.revives_burn": {
     "when": "Their revives run out early or somebody uses them all, and they complain or ask how to save them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Most of them go on people who were alone. Stay close together and the number stops falling.",
@@ -5293,9 +5000,7 @@
   "job.level_mix": {
     "when": "Players of different levels want to fly together and ask whether it works.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "Only the leader's level counts. So whoever's furthest along leads, and anybody can come.",
       {
@@ -5329,10 +5034,7 @@
   "job.pause": {
     "when": "Asks whether a mission can be paused, or needs to step away for a moment during one.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "away"
-    ],
+    "wants": ["fact", "away"],
     "replies": [
       {
         "say": "It won't hold still for you. Tell the squad, get behind something and be quick.",
@@ -5404,9 +5106,7 @@
   "job.same_map": {
     "when": "Asks whether missions always play on the same ground, or whether places change.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Same region, same ground. Hills don't move, but what you're sent to do there does.",
@@ -5442,10 +5142,7 @@
   "job.op_extra": {
     "when": "Asks whether the side requests on a mission, such as a survivor or troops calling for help, must be done.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "You don't have to. The mission goes on without it, and they don't.",
@@ -5479,10 +5176,7 @@
   "job.op_nests": {
     "when": "Asks about the job of breaking a camp of nests in an Operation: where they are, how many, when it is done.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Every nest in the one camp on your Codex. The guards don't count, only the nests do.",
@@ -5516,10 +5210,7 @@
   "job.exp_line": {
     "when": "Asks about the growth that fills an Expedition on the way back, or how to cut the return line.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "With the power and the names both done, the place starts to fill up. So go steadily, and go now.",
@@ -5550,9 +5241,7 @@
   "job.con_orders": {
     "when": "Asks about a Conquest with a special name or order, such as Breakthrough, Siege or Total War.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Same field, different orders. It names the posts it wants, and one of you has to stand there.",
@@ -5583,9 +5272,7 @@
   "job.con_medics": {
     "when": "Asks who picks them up in Conquest, or what the army's medics do.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The army has medics, and they'll come for you. It comes out of the same revives your squad shares.",
@@ -5619,9 +5306,7 @@
   "job.join_late": {
     "when": "Asks whether a friend can still join a mission that has started.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "If they're in your Company, yes. They step on a pad on the ship and come down to you.",

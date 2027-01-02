@@ -1,15 +1,9 @@
 {
   "work.long_day": {
     "when": "Has finished a long or tiring day of work and says how long or how hard it was.",
-    "after": [
-      "hello.finally",
-      "hello.howday"
-    ],
+    "after": ["hello.finally", "hello.howday"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Sit down for a bit. Whatever else is on your list can wait.",
@@ -60,9 +54,7 @@
       },
       {
         "say": "Then hang back behind me today. I'll take the front.",
-        "if": [
-          "mission"
-        ],
+        "if": ["mission"],
         "tone": "warm"
       },
       {
@@ -79,15 +71,9 @@
   },
   "work.bad_day": {
     "when": "Says work was bad today without saying what happened.",
-    "after": [
-      "hello.howday",
-      "hello.howareyou"
-    ],
+    "after": ["hello.howday", "hello.howareyou"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Do you want to tell it, or forget it?",
@@ -112,9 +98,7 @@
       },
       {
         "say": "{planet} went badly for us too. We can be grumpy together.",
-        "if": [
-          "failed"
-        ],
+        "if": ["failed"],
         "tone": "dry"
       },
       {
@@ -143,14 +127,9 @@
   },
   "work.tomorrow": {
     "when": "Has work in the morning or the next day and would rather not.",
-    "after": [
-      "hello.hangout",
-      "bye"
-    ],
+    "after": ["hello.hangout", "bye"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Tomorrow can have you tomorrow. Tonight you're off.",
@@ -204,15 +183,9 @@
   },
   "work.on_shift": {
     "when": "Is at work at this moment and chats from there, often because it is slow.",
-    "after": [
-      "hello.hi",
-      "hello.doing",
-      "hello.bored"
-    ],
+    "after": ["hello.hi", "hello.doing", "hello.bored"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Your secret's safe. Look busy if anybody walks by.",
@@ -261,14 +234,9 @@
   },
   "work.customer_rude": {
     "when": "A customer, guest, client or patient was rude, angry or unfair to them.",
-    "after": [
-      "work.long_day",
-      "work.bad_day"
-    ],
+    "after": ["work.long_day", "work.bad_day"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You were just the nearest person. None of that was about you.",
@@ -318,14 +286,9 @@
   },
   "work.customer_silly": {
     "when": "Tells of something absurd, funny or clueless that a customer, guest or client did or asked for.",
-    "after": [
-      "work.long_day",
-      "work.customer_rude"
-    ],
+    "after": ["work.long_day", "work.customer_rude"],
     "feel": 0,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "And you kept a straight face. That's the real work.",
@@ -385,14 +348,9 @@
   },
   "work.boss": {
     "when": "Complains about a boss or manager: unfair, rude, clueless, always watching.",
-    "after": [
-      "work.bad_day",
-      "work.long_day"
-    ],
+    "after": ["work.bad_day", "work.long_day"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's no way to run people.",
@@ -450,14 +408,9 @@
   },
   "work.called_in": {
     "when": "Has been asked or made to work on a day that was meant to be free.",
-    "after": [
-      "work.boss",
-      "bye.work"
-    ],
+    "after": ["work.boss", "bye.work"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You're allowed to say no to that, you know.",
@@ -508,14 +461,9 @@
   },
   "work.rota": {
     "when": "Complains that their hours or shifts are badly planned, keep changing or come out too late.",
-    "after": [
-      "work.called_in",
-      "work.boss"
-    ],
+    "after": ["work.called_in", "work.boss"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "A roster like that was made by somebody who never works it.",
@@ -570,14 +518,9 @@
   },
   "work.overload": {
     "when": "Has far too much work to do, or too few people to do it with.",
-    "after": [
-      "work.long_day",
-      "work.boss"
-    ],
+    "after": ["work.long_day", "work.boss"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "No one person could keep up with that.",
@@ -625,14 +568,9 @@
   },
   "work.overtime": {
     "when": "Was kept late or works long extra hours, often for nothing.",
-    "after": [
-      "work.long_day",
-      "work.boss"
-    ],
+    "after": ["work.long_day", "work.boss"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Can you leave on time tomorrow, at least?",
@@ -682,14 +620,9 @@
   },
   "work.coworker_bad": {
     "when": "Complains about a colleague with annoying or rude habits.",
-    "after": [
-      "work.long_day",
-      "work.boss"
-    ],
+    "after": ["work.long_day", "work.boss"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You don't get to pick them. That's the trouble with work.",
@@ -747,13 +680,9 @@
   },
   "work.coworker_good": {
     "when": "Tells of a colleague or boss who was kind, or says they like the people they work with.",
-    "after": [
-      "work.good_day"
-    ],
+    "after": ["work.good_day"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Hold on to those people.",
@@ -806,15 +735,9 @@
   },
   "work.boring": {
     "when": "Finds their job dull or the same every day.",
-    "after": [
-      "work.long_day",
-      "work.on_shift"
-    ],
+    "after": ["work.long_day", "work.on_shift"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "What goes on in your head while you do it?",
@@ -867,14 +790,9 @@
   },
   "work.meeting": {
     "when": "Complains about a meeting or a call: too long, pointless, too many of them.",
-    "after": [
-      "work.boring",
-      "work.long_day"
-    ],
+    "after": ["work.boring", "work.long_day"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Did anyone need to be there, at all?",
@@ -922,15 +840,9 @@
   },
   "work.heavy_shift": {
     "when": "Had a shift that left a mark: somebody died, was badly hurt or in distress, in a job that deals with it.",
-    "after": [
-      "work.long_day",
-      "work.my_job"
-    ],
+    "after": ["work.long_day", "work.my_job"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "grief"
-    ],
+    "wants": ["comfort", "grief"],
     "replies": [
       {
         "say": "I'm sorry. You were there, and you did what there was to do.",
@@ -955,9 +867,7 @@
       "And then you're meant to go home and make dinner, as if nothing happened.",
       {
         "say": "When I lose one, I fly slower for days. Be slow for a bit.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "It doesn't fix anything. It stops me doing the next thing badly."
       },
       "You can tell me about it, or about anything else at all.",
@@ -971,9 +881,7 @@
       },
       {
         "say": "With {lost}, it took me a long while. You needn't be over it by morning.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "tone": "warm"
       },
       {
@@ -984,16 +892,9 @@
   },
   "work.burnout": {
     "when": "Is worn down by work over weeks or months: no life left, no energy, cannot switch off.",
-    "after": [
-      "work.long_day",
-      "work.overload",
-      "work.hate_job"
-    ],
+    "after": ["work.long_day", "work.overload", "work.hate_job"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "tired"
-    ],
+    "wants": ["comfort", "tired"],
     "replies": [
       {
         "say": "A weekend won't fix that one.",
@@ -1051,16 +952,9 @@
   },
   "work.hate_job": {
     "when": "Says they hate their job or are sick of it.",
-    "after": [
-      "work.long_day",
-      "work.boss",
-      "work.bad_day"
-    ],
+    "after": ["work.long_day", "work.boss", "work.bad_day"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "What would you be doing instead, if you could pick?",
@@ -1108,16 +1002,9 @@
   },
   "work.want_quit": {
     "when": "Is thinking of quitting their job, or asks whether they should.",
-    "after": [
-      "work.hate_job",
-      "work.boss",
-      "work.burnout"
-    ],
+    "after": ["work.hate_job", "work.boss", "work.burnout"],
     "feel": -1,
-    "wants": [
-      "should",
-      "resolve"
-    ],
+    "wants": ["should", "resolve"],
     "replies": [
       {
         "say": "What's holding you there?",
@@ -1171,15 +1058,9 @@
   },
   "work.quit": {
     "when": "Has just quit their job or handed in their notice.",
-    "after": [
-      "work.want_quit",
-      "work.hate_job"
-    ],
+    "after": ["work.want_quit", "work.hate_job"],
     "feel": 1,
-    "wants": [
-      "resolve",
-      "cheer"
-    ],
+    "wants": ["resolve", "cheer"],
     "replies": [
       {
         "say": "That took some nerve. How do you feel?",
@@ -1231,14 +1112,9 @@
   },
   "work.laid_off": {
     "when": "Has lost their job: laid off, fired, let go, or the place closed.",
-    "after": [
-      "work.cuts"
-    ],
+    "after": ["work.cuts"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       "What a horrible thing to have to take home.",
       {
@@ -1289,14 +1165,9 @@
   },
   "work.cuts": {
     "when": "Fears losing their job because of cuts, rumors or a closure.",
-    "after": [
-      "work.boss",
-      "work.overload"
-    ],
+    "after": ["work.boss", "work.overload"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Waiting to hear is the worst of it.",
@@ -1344,15 +1215,9 @@
   },
   "work.looking": {
     "when": "Is looking for a job, and finds it slow, tiring or without answers.",
-    "after": [
-      "work.laid_off",
-      "work.quit"
-    ],
+    "after": ["work.laid_off", "work.quit"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "It's a full-time job nobody pays you for. I'd take a day off from it.",
@@ -1406,15 +1271,9 @@
   },
   "work.rejected": {
     "when": "Was turned down for a job or for a place on a course.",
-    "after": [
-      "work.looking",
-      "work.interview_done"
-    ],
+    "after": ["work.looking", "work.interview_done"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "Their loss. I do mean that.",
@@ -1464,14 +1323,9 @@
   },
   "work.interview_soon": {
     "when": "Has a job interview coming up and tells when, or how nervous they are, or asks how to stay calm.",
-    "after": [
-      "work.looking"
-    ],
+    "after": ["work.looking"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Good. Somebody there wants to hear more from you.",
@@ -1508,9 +1362,7 @@
       },
       {
         "say": "I've flown with you. You don't rattle easily. Take that in with you.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       {
@@ -1522,14 +1374,9 @@
   },
   "work.interview_done": {
     "when": "Has had a job interview and says it went all right, or waits to hear.",
-    "after": [
-      "work.interview_soon"
-    ],
+    "after": ["work.interview_soon"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "cheer"
-    ],
+    "wants": ["luck", "cheer"],
     "replies": [
       "It's out of your hands now. Go and do something nice.",
       {
@@ -1576,15 +1423,9 @@
   },
   "work.got_job": {
     "when": "Got a job or an offer.",
-    "after": [
-      "work.interview_done",
-      "work.interview_soon",
-      "work.looking"
-    ],
+    "after": ["work.interview_done", "work.interview_soon", "work.looking"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Of course they did. Congratulations.",
@@ -1630,14 +1471,9 @@
   },
   "work.first_day": {
     "when": "Starts a new job soon or today and is nervous or curious about it.",
-    "after": [
-      "work.got_job"
-    ],
+    "after": ["work.got_job"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Learn three names and where the kettle is. That's a full first day.",
@@ -1682,15 +1518,9 @@
   },
   "work.new_job": {
     "when": "Is in the first days or weeks of a new job and tells how it is going.",
-    "after": [
-      "work.first_day",
-      "work.got_job"
-    ],
+    "after": ["work.first_day", "work.got_job"],
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "How are the people?",
@@ -1743,14 +1573,9 @@
   },
   "work.pay": {
     "when": "Complains that their pay is too low or gone at once.",
-    "after": [
-      "work.boss",
-      "work.overtime"
-    ],
+    "after": ["work.boss", "work.overtime"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "They know what you're worth. They're hoping you don't.",
@@ -1806,15 +1631,9 @@
   },
   "work.ask_raise": {
     "when": "Wants to ask the boss for more pay or a better post, and is unsure how.",
-    "after": [
-      "work.pay",
-      "work.boss"
-    ],
+    "after": ["work.pay", "work.boss"],
     "feel": 0,
-    "wants": [
-      "should",
-      "luck"
-    ],
+    "wants": ["should", "luck"],
     "replies": [
       {
         "say": "Say it in one sentence, then stop talking. Let them fill the quiet.",
@@ -1860,13 +1679,9 @@
   },
   "work.promoted": {
     "when": "Was promoted, got a raise, or was praised or rewarded at work.",
-    "after": [
-      "work.good_day"
-    ],
+    "after": ["work.good_day"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "About time somebody noticed.",
@@ -1917,14 +1732,9 @@
   },
   "work.passed_over": {
     "when": "Did not get a promotion, a post or praise they had earned, and somebody else did.",
-    "after": [
-      "work.boss"
-    ],
+    "after": ["work.boss"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "You have every right to be sore about that.",
@@ -1972,15 +1782,9 @@
   },
   "work.nights": {
     "when": "Works nights or odd hours, and tells how it is or that it turns their days around.",
-    "after": [
-      "work.on_shift",
-      "work.long_day"
-    ],
+    "after": ["work.on_shift", "work.long_day"],
     "feel": 0,
-    "wants": [
-      "told",
-      "tired"
-    ],
+    "wants": ["told", "tired"],
     "replies": [
       {
         "say": "I'm often about at that hour too. Say hello if it drags.",
@@ -2032,15 +1836,9 @@
   },
   "work.mistake": {
     "when": "Made a mistake at work and is ashamed or afraid of what follows.",
-    "after": [
-      "work.bad_day",
-      "work.boss"
-    ],
+    "after": ["work.bad_day", "work.boss"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "If any of it's still hidden, say so before they find it.",
@@ -2092,15 +1890,9 @@
   },
   "work.blamed": {
     "when": "Was blamed or accused at work for something that was not their fault.",
-    "after": [
-      "work.boss",
-      "work.coworker_bad"
-    ],
+    "after": ["work.boss", "work.coworker_bad"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Don't take that one on. It isn't yours.",
@@ -2152,13 +1944,9 @@
   },
   "work.my_job": {
     "when": "Tells what they do for a living, without saying whether it is good or bad.",
-    "after": [
-      "hello.iam"
-    ],
+    "after": ["hello.iam"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "How did you end up doing that?",
@@ -2228,14 +2016,9 @@
   },
   "work.good_day": {
     "when": "Had a good day at work.",
-    "after": [
-      "hello.howday",
-      "hello.great"
-    ],
+    "after": ["hello.howday", "hello.great"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Those ought to be reported as loudly as the bad ones.",
@@ -2274,10 +2057,7 @@
       },
       {
         "say": "We had a good one too. {planet} went our way.",
-        "if": [
-          "won",
-          "flew"
-        ],
+        "if": ["won", "flew"],
         "tone": "warm"
       },
       "More of those, please. I'll take the details whenever you like."
@@ -2285,13 +2065,9 @@
   },
   "work.retired": {
     "when": "Is retired or about to be.",
-    "after": [
-      "work.my_job"
-    ],
+    "after": ["work.my_job"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What do you miss about it, if anything?",
@@ -2345,14 +2121,9 @@
   },
   "work.own_business": {
     "when": "Says they work for themselves or run their own business, and what it is like.",
-    "after": [
-      "work.my_job",
-      "work.quit"
-    ],
+    "after": ["work.my_job", "work.quit"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "No one to call in sick to. I know that feeling.",
@@ -2399,14 +2170,9 @@
   },
   "work.job_choice": {
     "when": "Has to choose between jobs or offers, or asks whether to take one.",
-    "after": [
-      "work.got_job",
-      "work.want_quit"
-    ],
+    "after": ["work.got_job", "work.want_quit"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Flip a coin. While it's in the air, you'll know which you're hoping for.",
@@ -2455,14 +2221,9 @@
   },
   "work.day_off": {
     "when": "Has a day off or a free stretch from work, or looks forward to one.",
-    "after": [
-      "work.long_day",
-      "hello.friday"
-    ],
+    "after": ["work.long_day", "hello.friday"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Waste a decent part of it.",
@@ -2511,14 +2272,9 @@
   },
   "work.call_sick": {
     "when": "Wants to skip work by calling in sick, or feels guilty for having done so.",
-    "after": [
-      "work.tomorrow",
-      "work.burnout"
-    ],
+    "after": ["work.tomorrow", "work.burnout"],
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "If you're worn out, that's a reason. You don't need a cough to go with it.",
@@ -2566,15 +2322,9 @@
   },
   "work.deadline": {
     "when": "Has a deadline close by for work or school and is behind or panicking.",
-    "after": [
-      "work.homework",
-      "work.overload"
-    ],
+    "after": ["work.homework", "work.overload"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "luck"
-    ],
+    "wants": ["groan", "luck"],
     "replies": [
       {
         "say": "Write it badly first. You can fix bad. You can't fix empty.",
@@ -2620,15 +2370,9 @@
   },
   "work.presentation": {
     "when": "Has to give a talk, speech or presentation at work or school soon and is nervous.",
-    "after": [
-      "work.meeting",
-      "work.exam_soon"
-    ],
+    "after": ["work.meeting", "work.exam_soon"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Nobody out there knows what you meant to say. They only hear what you did.",
@@ -2645,9 +2389,7 @@
       },
       {
         "say": "You keep your head with things exploding. You can talk to a room.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       {
@@ -2682,14 +2424,9 @@
   },
   "work.exam_soon": {
     "when": "Has an exam or test coming up and is nervous or behind.",
-    "after": [
-      "work.studying"
-    ],
+    "after": ["work.studying"],
     "feel": -1,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Sleep tonight beats another chapter tonight.",
@@ -2706,9 +2443,7 @@
       },
       {
         "say": "I think you'll do better than you expect. I often think that about you.",
-        "if": [
-          "bonded"
-        ],
+        "if": ["bonded"],
         "tone": "warm"
       },
       "Pack your bag tonight. Two pens, in case one betrays you.",
@@ -2739,14 +2474,9 @@
   },
   "work.presentation_done": {
     "when": "Has just given a talk, speech or presentation and tells how it went.",
-    "after": [
-      "work.presentation"
-    ],
+    "after": ["work.presentation"],
     "feel": 0,
-    "wants": [
-      "cheer",
-      "confess"
-    ],
+    "wants": ["cheer", "confess"],
     "replies": [
       {
         "say": "You stood up there and you got to the end. Good.",
@@ -2797,16 +2527,9 @@
   },
   "work.cram": {
     "when": "Means to study or work through the night, or asks whether that is wise.",
-    "after": [
-      "work.exam_soon",
-      "work.studying",
-      "work.deadline"
-    ],
+    "after": ["work.exam_soon", "work.studying", "work.deadline"],
     "feel": -1,
-    "wants": [
-      "tired",
-      "resolve"
-    ],
+    "wants": ["tired", "resolve"],
     "replies": [
       {
         "say": "Sleep. You'll know half of it, and you'll be awake to say so.",
@@ -2856,13 +2579,9 @@
   },
   "work.studying": {
     "when": "Is studying or meant to be, and cannot concentrate, finds it dull or does not take it in.",
-    "after": [
-      "work.exam_soon"
-    ],
+    "after": ["work.exam_soon"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Shut the book and say out loud what you remember. Then check.",
@@ -2913,14 +2632,9 @@
   },
   "work.exam_done": {
     "when": "Has sat an exam or test and says how it went or waits for the result.",
-    "after": [
-      "work.exam_soon"
-    ],
+    "after": ["work.exam_soon"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "cheer"
-    ],
+    "wants": ["worry", "cheer"],
     "replies": [
       {
         "say": "Well, it's over. Nobody can make you sit that one again tonight.",
@@ -2967,15 +2681,9 @@
   },
   "work.passed": {
     "when": "Passed an exam or course, got a good grade or graduated.",
-    "after": [
-      "work.exam_done",
-      "work.exam_soon",
-      "work.driving_test"
-    ],
+    "after": ["work.exam_done", "work.exam_soon", "work.driving_test"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "You did it! I'm really happy for you.",
@@ -3024,16 +2732,9 @@
   },
   "work.failed": {
     "when": "Failed an exam, test or course, or got a bad grade.",
-    "after": [
-      "work.exam_done",
-      "work.exam_soon",
-      "work.driving_test"
-    ],
+    "after": ["work.exam_done", "work.exam_soon", "work.driving_test"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "Ah, no. I'm sorry. What a rotten day.",
@@ -3080,15 +2781,9 @@
   },
   "work.driving_test": {
     "when": "Has a driving exam or theory test coming up and is nervous.",
-    "after": [
-      "work.exam_soon",
-      "work.driving_learn"
-    ],
+    "after": ["work.exam_soon", "work.driving_learn"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Check your mirrors like you want to be caught doing it.",
@@ -3134,14 +2829,9 @@
   },
   "work.driving_learn": {
     "when": "Is learning to drive and tells of lessons, stalling or nerves on the road.",
-    "after": [
-      "work.driving_test"
-    ],
+    "after": ["work.driving_test"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "You only need to be predictable. Fast and smooth come later.",
@@ -3191,14 +2881,9 @@
   },
   "work.homework": {
     "when": "Has homework to do, has too much of it or does not want to do it.",
-    "after": [
-      "work.school_good",
-      "work.studying"
-    ],
+    "after": ["work.school_good", "work.studying"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Which bit's the worst?",
@@ -3246,13 +2931,9 @@
   },
   "work.homework_help": {
     "when": "Asks the commander to do their homework, write their essay or help with it.",
-    "after": [
-      "work.homework"
-    ],
+    "after": ["work.homework"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "I won't do it for you. I'll sit here while you do.",
@@ -3298,14 +2979,9 @@
   },
   "work.teacher": {
     "when": "Complains about a teacher or professor: unfair, boring, mean.",
-    "after": [
-      "work.school_no",
-      "work.homework"
-    ],
+    "after": ["work.school_no", "work.homework"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's no fun, and you can't even walk out.",
@@ -3349,14 +3025,9 @@
   },
   "work.school_no": {
     "when": "Does not like school, finds it boring or does not want to go.",
-    "after": [
-      "work.homework",
-      "work.teacher"
-    ],
+    "after": ["work.homework", "work.teacher"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "What would make it a bit less bad?",
@@ -3402,13 +3073,9 @@
   },
   "work.skip_school": {
     "when": "Skipped school or class, or plans to.",
-    "after": [
-      "work.school_no"
-    ],
+    "after": ["work.school_no"],
     "feel": 0,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "What were you getting out of?",
@@ -3455,15 +3122,9 @@
   },
   "work.school_good": {
     "when": "Tells of something nice or interesting at school, or likes school.",
-    "after": [
-      "work.homework",
-      "hello.howday"
-    ],
+    "after": ["work.homework", "hello.howday"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "That's worth getting up for.",
@@ -3514,14 +3175,9 @@
   },
   "work.new_school": {
     "when": "Is starting a new school, college or year, or has just started.",
-    "after": [
-      "work.school_no"
-    ],
+    "after": ["work.school_no"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Everybody there is pretending to know where they're going.",
@@ -3566,14 +3222,9 @@
   },
   "work.no_school": {
     "when": "Has no school: a snow day, a holiday, the end of term.",
-    "after": [
-      "hello.friday",
-      "work.school_good"
-    ],
+    "after": ["hello.friday", "work.school_good"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. What's the first thing you're going to do with it?",
@@ -3616,15 +3267,9 @@
   },
   "work.school_trouble": {
     "when": "Got in trouble at school: detention, sent out, a call home.",
-    "after": [
-      "work.school_no",
-      "work.teacher"
-    ],
+    "after": ["work.school_no", "work.teacher"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "groan"
-    ],
+    "wants": ["confess", "groan"],
     "replies": [
       {
         "say": "Tell me your side. I've only heard the sentence.",
@@ -3672,13 +3317,9 @@
   },
   "work.school_bully": {
     "when": "Is teased, left out, threatened or hurt by others at school.",
-    "after": [
-      "work.school_no"
-    ],
+    "after": ["work.school_no"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's wrong, and none of it is because of you.",
@@ -3725,14 +3366,9 @@
   },
   "work.group_project": {
     "when": "Complains about a group project where others do nothing or cannot agree.",
-    "after": [
-      "work.deadline",
-      "work.coworker_bad"
-    ],
+    "after": ["work.deadline", "work.coworker_bad"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "I'm sorry, that's so annoying. And it's you every time, isn't it?",
@@ -3781,16 +3417,9 @@
   },
   "work.what_to_be": {
     "when": "Does not know what to study, what work to choose or what to do with their life.",
-    "after": [
-      "work.failed",
-      "work.hate_job",
-      "work.studying"
-    ],
+    "after": ["work.failed", "work.hate_job", "work.studying"],
     "feel": 0,
-    "wants": [
-      "should",
-      "worry"
-    ],
+    "wants": ["should", "worry"],
     "replies": [
       {
         "say": "What do you do when nobody's making you?",
@@ -3839,13 +3468,9 @@
   },
   "work.my_studies": {
     "when": "Tells what they study or that they are a student, at any age.",
-    "after": [
-      "hello.iam"
-    ],
+    "after": ["hello.iam"],
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "What made you pick that?",
@@ -3894,16 +3519,9 @@
   },
   "work.hours_cut": {
     "when": "Has had their hours or shifts cut and earns less for it.",
-    "after": [
-      "work.pay",
-      "work.boss",
-      "work.cuts"
-    ],
+    "after": ["work.pay", "work.boss", "work.cuts"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "So they keep you on, but not enough to live on. That's a poor trick.",
@@ -3951,14 +3569,9 @@
   },
   "work.credit_taken": {
     "when": "Somebody at work took the credit for their idea or their work.",
-    "after": [
-      "work.boss",
-      "work.coworker_bad"
-    ],
+    "after": ["work.boss", "work.coworker_bad"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's theft. Polite theft, but theft.",
@@ -4009,15 +3622,9 @@
   },
   "work.used_to": {
     "when": "Tells of a job they once had and no longer do.",
-    "after": [
-      "work.my_job",
-      "work.retired"
-    ],
+    "after": ["work.my_job", "work.retired"],
     "feel": 0,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "What did it teach you that you still use?",
@@ -4066,14 +3673,9 @@
   },
   "work.like_job": {
     "when": "Likes or loves the job they have.",
-    "after": [
-      "work.my_job"
-    ],
+    "after": ["work.my_job"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "What's the part you like most?",
@@ -4120,16 +3722,9 @@
   },
   "work.on_break": {
     "when": "Is on a break at work or school and has a few minutes.",
-    "after": [
-      "hello.hi",
-      "work.on_shift",
-      "hello.doing"
-    ],
+    "after": ["hello.hi", "work.on_shift", "hello.doing"],
     "feel": 0,
-    "wants": [
-      "told",
-      "back"
-    ],
+    "wants": ["told", "back"],
     "replies": [
       {
         "say": "Then sit down properly and do nothing for a bit.",
@@ -4175,16 +3770,9 @@
   },
   "work.why_school": {
     "when": "Asks what school, homework or a subject is good for, or when they will ever use it.",
-    "after": [
-      "work.homework",
-      "work.school_no",
-      "work.studying"
-    ],
+    "after": ["work.homework", "work.school_no", "work.studying"],
     "feel": 0,
-    "wants": [
-      "think",
-      "fact"
-    ],
+    "wants": ["think", "fact"],
     "replies": [
       {
         "say": "Nobody knows which bit you'll need. That's why they hand you all of it.",
@@ -4230,16 +3818,9 @@
   },
   "work.change_course": {
     "when": "Thinks of dropping out, changing course or leaving their line of work.",
-    "after": [
-      "work.what_to_be",
-      "work.hate_job",
-      "work.failed"
-    ],
+    "after": ["work.what_to_be", "work.hate_job", "work.failed"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "should"
-    ],
+    "wants": ["resolve", "should"],
     "replies": [
       {
         "say": "You don't get those years back by adding more to them.",
@@ -4285,16 +3866,9 @@
   },
   "work.too_old": {
     "when": "Wonders whether they are too old or too late to study, learn a trade or start a new career.",
-    "after": [
-      "work.what_to_be",
-      "work.change_course",
-      "work.hate_job"
-    ],
+    "after": ["work.what_to_be", "work.change_course", "work.hate_job"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "should"
-    ],
+    "wants": ["sure", "should"],
     "replies": [
       {
         "say": "You'll be that age anyway. You may as well be doing something you like.",
@@ -4339,14 +3913,9 @@
   },
   "work.extra_shift": {
     "when": "Has been offered or asked to take an extra shift or extra hours and asks or wonders whether to say yes.",
-    "after": [
-      "work.called_in",
-      "work.pay"
-    ],
+    "after": ["work.called_in", "work.pay"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "What's the money for, if you took it?",
@@ -4400,15 +3969,9 @@
   },
   "work.coworker_lazy": {
     "when": "Complains that a colleague does not do their share, so they have to.",
-    "after": [
-      "work.long_day",
-      "work.boss",
-      "work.overload"
-    ],
+    "after": ["work.long_day", "work.boss", "work.overload"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "And you end up doing it, because somebody has to.",
@@ -4462,15 +4025,9 @@
   },
   "work.coworker_mean": {
     "when": "Is left out, gossiped about, mocked or undermined by people at work, or does not fit in there.",
-    "after": [
-      "work.boss",
-      "work.bad_day"
-    ],
+    "after": ["work.boss", "work.bad_day"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "That's a horrible thing to walk into every day.",
@@ -4522,13 +4079,9 @@
   },
   "work.interview_tips": {
     "when": "Asks how to do well in an interview: what to say and what they ask.",
-    "after": [
-      "work.interview_soon"
-    ],
+    "after": ["work.interview_soon"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Have one story ready about a thing that went wrong and what you did.",
@@ -4581,14 +4134,9 @@
   },
   "work.interview_bad": {
     "when": "Has had a job interview and thinks it went badly or did something embarrassing in it.",
-    "after": [
-      "work.interview_soon"
-    ],
+    "after": ["work.interview_soon"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "Ouch. I'd want the floor to open too.",
@@ -4635,15 +4183,9 @@
   },
   "work.new_job_hard": {
     "when": "Is new in a job and feels slow, stupid or overwhelmed there.",
-    "after": [
-      "work.first_day",
-      "work.new_job"
-    ],
+    "after": ["work.first_day", "work.new_job"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "Nobody's any good in the first month.",
@@ -4687,14 +4229,9 @@
   },
   "work.unpaid": {
     "when": "Has not been paid, or was paid late, short or wrong, by an employer or a client.",
-    "after": [
-      "work.pay",
-      "work.own_business"
-    ],
+    "after": ["work.pay", "work.own_business"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You did the work. They don't get to be vague about it.",
@@ -4746,16 +4283,9 @@
   },
   "work.ask_off": {
     "when": "Wants to ask the boss for time off, fewer or other hours, or another team, and is unsure how.",
-    "after": [
-      "work.boss",
-      "work.rota",
-      "work.burnout"
-    ],
+    "after": ["work.boss", "work.rota", "work.burnout"],
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       {
         "say": "Say what you want in the first sentence. Then stop talking.",
@@ -4801,13 +4331,9 @@
   },
   "work.business_good": {
     "when": "Tells of something good in their own business: a first sale, a new client, a busy week.",
-    "after": [
-      "work.own_business"
-    ],
+    "after": ["work.own_business"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Look at that. Somebody out there wants what you make.",
@@ -4852,14 +4378,9 @@
   },
   "work.business_slow": {
     "when": "Says their own business is slow, short of customers or money, or that they fear for it.",
-    "after": [
-      "work.own_business"
-    ],
+    "after": ["work.own_business"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "A slow week is longer than a busy one. I'm sorry.",
@@ -4913,14 +4434,9 @@
   },
   "work.school_lonely": {
     "when": "Has nobody at school, sits alone there, or feels ill at the thought of going.",
-    "after": [
-      "work.school_no",
-      "work.new_school"
-    ],
+    "after": ["work.school_no", "work.new_school"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That makes for a very long day. I'm sorry.",
@@ -4974,14 +4490,9 @@
   },
   "work.passed_driving": {
     "when": "Passed a driving test or got a licence.",
-    "after": [
-      "work.driving_test",
-      "work.driving_learn"
-    ],
+    "after": ["work.driving_test", "work.driving_learn"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "You did it! Where are you going first?",
@@ -5024,15 +4535,9 @@
   },
   "work.raise_no": {
     "when": "Asked for more pay and was told no, or got next to nothing.",
-    "after": [
-      "work.ask_raise",
-      "work.pay"
-    ],
+    "after": ["work.ask_raise", "work.pay"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "Well, you asked. That was the hard part, and now they know.",
@@ -5082,17 +4587,9 @@
   },
   "work.speak_up": {
     "when": "Asks whether or how to say something about a problem at work: to a boss, a colleague, or about one.",
-    "after": [
-      "work.boss",
-      "work.coworker_bad",
-      "work.blamed",
-      "work.credit_taken"
-    ],
+    "after": ["work.boss", "work.coworker_bad", "work.blamed", "work.credit_taken"],
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "I'd say something. Once, calmly, with one example.",
@@ -5142,15 +4639,9 @@
   },
   "work.lost_work": {
     "when": "Has lost work for job or school: a crash, a deleted file, not saved, left behind.",
-    "after": [
-      "work.deadline",
-      "work.homework"
-    ],
+    "after": ["work.deadline", "work.homework"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Oh no. Did you look for an older copy?",
@@ -5199,14 +4690,9 @@
   },
   "work.tech_down": {
     "when": "Something at work is broken or down: systems, machines, tools, heating, internet.",
-    "after": [
-      "work.on_shift",
-      "work.bad_day"
-    ],
+    "after": ["work.on_shift", "work.bad_day"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "And it's always when you're busy. Never on a slow day.",
@@ -5258,15 +4744,9 @@
   },
   "work.manager_hard": {
     "when": "Is the boss or leads people and finds it hard: a team that will not listen, no respect, lonely.",
-    "after": [
-      "work.promoted",
-      "work.my_job"
-    ],
+    "after": ["work.promoted", "work.my_job"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       "That's the part nobody tells you about when they give you the keys.",
       {
@@ -5313,15 +4793,9 @@
   },
   "work.others_cut": {
     "when": "Kept their job while colleagues lost theirs, or saw people let go.",
-    "after": [
-      "work.cuts",
-      "work.bad_day"
-    ],
+    "after": ["work.cuts", "work.bad_day"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "That's a rotten day, even when you're the one still sitting there.",
@@ -5366,14 +4840,9 @@
   },
   "work.coworker_leaves": {
     "when": "A colleague or boss they like is leaving, or has left.",
-    "after": [
-      "work.coworker_good"
-    ],
+    "after": ["work.coworker_good"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "comfort"
-    ],
+    "wants": ["loss", "comfort"],
     "replies": [
       {
         "say": "Oh, that's a shame. Who'll make the bad days funny now?",
@@ -5423,14 +4892,9 @@
   },
   "work.payday": {
     "when": "Got paid, or gets paid soon, and is pleased or has plans for it.",
-    "after": [
-      "work.new_job",
-      "hello.friday"
-    ],
+    "after": ["work.new_job", "hello.friday"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       "Good. Buy one thing that's no use to anybody.",
       {
@@ -5477,15 +4941,9 @@
   },
   "work.from_home": {
     "when": "Works or studies from home and tells how that is: lonely, messy, nice, hard to stop.",
-    "after": [
-      "work.my_job",
-      "work.on_shift"
-    ],
+    "after": ["work.my_job", "work.on_shift"],
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Same building all day. I know how that gets.",
@@ -5536,14 +4994,9 @@
   },
   "work.work_party": {
     "when": "Has a work party, team day or leaving do coming up and tells how they feel about it.",
-    "after": [
-      "work.coworker_good"
-    ],
+    "after": ["work.coworker_good"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "Find the food and stand next to it. Everybody comes past in the end.",
@@ -5590,14 +5043,9 @@
   },
   "work.holiday_work": {
     "when": "Has to work on a holiday, their birthday or a day everybody else has off.",
-    "after": [
-      "work.rota",
-      "work.called_in"
-    ],
+    "after": ["work.rota", "work.called_in"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "That's a lonely sort of shift. I'm sorry.",
@@ -5644,16 +5092,9 @@
   },
   "work.start_business": {
     "when": "Thinks of starting their own business or going freelance and asks or wonders about it.",
-    "after": [
-      "work.want_quit",
-      "work.hate_job",
-      "work.change_course"
-    ],
+    "after": ["work.want_quit", "work.hate_job", "work.change_course"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "should"
-    ],
+    "wants": ["resolve", "should"],
     "replies": [
       {
         "say": "What would you sell, or do?",
@@ -5704,15 +5145,9 @@
   },
   "work.work_trip": {
     "when": "Travels for work: a business trip, a conference, a hotel, days away.",
-    "after": [
-      "work.meeting",
-      "work.my_job"
-    ],
+    "after": ["work.meeting", "work.my_job"],
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "Somebody else's bed and a lamp with nine switches. I can picture it.",
@@ -5759,14 +5194,9 @@
   },
   "work.school_trip": {
     "when": "Has or had a school trip, sports day, fair, play or other special day at school.",
-    "after": [
-      "work.school_good"
-    ],
+    "after": ["work.school_good"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "That's worth setting an alarm for.",
@@ -5814,16 +5244,9 @@
   },
   "work.grades_home": {
     "when": "Worries about or is in trouble with parents over grades, a report or a parents evening.",
-    "after": [
-      "work.failed",
-      "work.exam_done",
-      "work.school_trouble"
-    ],
+    "after": ["work.failed", "work.exam_done", "work.school_trouble"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "If they don't know yet, show them yourself. Tonight.",
@@ -5877,15 +5300,9 @@
   },
   "work.back_after": {
     "when": "Goes back to work or school after a long time away: illness, a baby, a break.",
-    "after": [
-      "work.tomorrow",
-      "work.day_off"
-    ],
+    "after": ["work.tomorrow", "work.day_off"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Go easy. Nobody runs on the first day back.",
@@ -5932,15 +5349,9 @@
   },
   "work.review": {
     "when": "Is about to be checked at work or school: an inspection, an audit, a review, somebody watching them work.",
-    "after": [
-      "work.boss",
-      "work.cuts"
-    ],
+    "after": ["work.boss", "work.cuts"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "They always come on the day something falls over.",
@@ -5985,15 +5396,9 @@
   },
   "work.interview_wear": {
     "when": "Asks what to wear to an interview.",
-    "after": [
-      "work.interview_soon",
-      "work.interview_tips"
-    ],
+    "after": ["work.interview_soon", "work.interview_tips"],
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "One step smarter than they dress themselves.",
@@ -6038,14 +5443,9 @@
   },
   "work.work_party_was": {
     "when": "Has been to a work party, team day or dinner and tells how it was or what happened.",
-    "after": [
-      "work.work_party"
-    ],
+    "after": ["work.work_party"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "told"
-    ],
+    "wants": ["laugh", "told"],
     "replies": [
       {
         "say": "I'd have paid to see that.",
@@ -6094,15 +5494,9 @@
   },
   "work.manager_badnews": {
     "when": "Has to give bad news to people who work for them: letting go, a warning, no money, a no.",
-    "after": [
-      "work.promoted",
-      "work.manager_hard"
-    ],
+    "after": ["work.promoted", "work.manager_hard"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Say it early and say it plain. They can tell when you're circling.",
@@ -6147,16 +5541,9 @@
   },
   "work.interview_manner": {
     "when": "Asks when to arrive at an interview, what to bring, or how to greet and behave there.",
-    "after": [
-      "work.interview_soon",
-      "work.interview_tips",
-      "work.interview_wear"
-    ],
+    "after": ["work.interview_soon", "work.interview_tips", "work.interview_wear"],
     "feel": 0,
-    "wants": [
-      "how",
-      "should"
-    ],
+    "wants": ["how", "should"],
     "replies": [
       "If you aren't sure, be a bit too polite. Nobody minds that.",
       {
@@ -6197,14 +5584,9 @@
   },
   "work.manager_badnews_was": {
     "when": "Gave bad news to somebody who works for them: let them go, warned them, told them no.",
-    "after": [
-      "work.manager_badnews",
-      "work.manager_hard"
-    ],
+    "after": ["work.manager_badnews", "work.manager_hard"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a rotten thing to have to do. I'm sorry.",

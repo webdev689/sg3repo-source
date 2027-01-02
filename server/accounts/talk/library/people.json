@@ -2,9 +2,7 @@
   "people.quarrel": {
     "when": "Has quarreled with a friend, or the two are not speaking because of a quarrel.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Did it end loud, or did it go cold?",
@@ -52,9 +50,7 @@
       },
       {
         "say": "Crews fall out as well. The ones that last are the ones who say so out loud.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       },
       {
         "say": "{soldier} and {soldier2} argue most days. I'd worry if it went quiet.",
@@ -74,14 +70,9 @@
   },
   "people.sorry_first": {
     "when": "Asks or wonders who should move first after a quarrel, or whether to say sorry.",
-    "after": [
-      "people.quarrel",
-      "people.my_fault"
-    ],
+    "after": ["people.quarrel", "people.my_fault"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       "Somebody goes first or nobody does. It's usually the one who minds the silence more.",
       {
@@ -140,13 +131,9 @@
   },
   "people.my_fault": {
     "when": "Admits they treated a friend badly: snapped, said something cruel, let them down.",
-    "after": [
-      "people.quarrel"
-    ],
+    "after": ["people.quarrel"],
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "You know it was wrong, so skip straight to telling them.",
@@ -201,15 +188,9 @@
   },
   "people.made_up": {
     "when": "Tells that they and a friend have made up after a quarrel.",
-    "after": [
-      "people.quarrel",
-      "people.sorry_first",
-      "people.my_fault"
-    ],
+    "after": ["people.quarrel", "people.sorry_first", "people.my_fault"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well, there's a weight off.",
@@ -267,13 +248,9 @@
   },
   "people.no_reply": {
     "when": "Is waiting on a friend who has not answered a message, or was left on read.",
-    "after": [
-      "people.texted"
-    ],
+    "after": ["people.texted"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "My guess is a busy day and a bad memory.",
@@ -336,13 +313,9 @@
   },
   "people.ghosted": {
     "when": "A friend has cut them off without a word and they do not know why.",
-    "after": [
-      "people.no_reply"
-    ],
+    "after": ["people.no_reply"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "The not knowing is the cruel part. An honest \"no\" would've been kinder.",
@@ -402,9 +375,7 @@
   "people.ended_it": {
     "when": "A friend has told them outright that the friendship is over, or that they do not want to be friends.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a hard thing to have said to you.",
@@ -463,10 +434,7 @@
   "people.drifted": {
     "when": "Has drifted apart from a friend or lost touch over time, with no quarrel.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "No villain in that one. That almost makes it sadder.",
@@ -522,14 +490,9 @@
   },
   "people.text_again": {
     "when": "Thinks of writing to somebody again after a long silence and is not sure whether to, or how.",
-    "after": [
-      "people.drifted",
-      "people.ghosted"
-    ],
+    "after": ["people.drifted", "people.ghosted"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Write. The worst you get is quiet, and you have that now.",
@@ -588,15 +551,9 @@
   },
   "people.texted": {
     "when": "Says they have just sent the message, or made the first move, and wait to see what comes.",
-    "after": [
-      "people.text_again",
-      "people.sorry_first"
-    ],
+    "after": ["people.text_again", "people.sorry_first"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "That was the hard part. The rest is out of your hands.",
@@ -651,15 +608,9 @@
   },
   "people.heard_back": {
     "when": "Tells that a friend answered them, or that somebody from long ago wrote out of the blue.",
-    "after": [
-      "people.texted",
-      "people.no_reply",
-      "people.text_again"
-    ],
+    "after": ["people.texted", "people.no_reply", "people.text_again"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "There you go. All that staring at the screen for nothing.",
@@ -718,10 +669,7 @@
   "people.met_old": {
     "when": "Has met or run into an old friend or somebody they had not seen for years.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "How long before it felt normal again?",
@@ -784,10 +732,7 @@
   "people.ex": {
     "when": "An ex has written, called, turned up or is on their mind, and they do not know what to do with it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "should"
-    ],
+    "wants": ["groan", "should"],
     "replies": [
       {
         "say": "Sleep before you answer that. Or don't answer it at all.",
@@ -851,10 +796,7 @@
   "people.moving_away": {
     "when": "A friend is moving far away or has just left, and they feel it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "That's a real loss, even when it's good news for them.",
@@ -914,15 +856,9 @@
   },
   "people.miss_friend": {
     "when": "Misses one certain friend, far away or not seen for long.",
-    "after": [
-      "people.drifted",
-      "people.moving_away"
-    ],
+    "after": ["people.drifted", "people.moving_away"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "fond"
-    ],
+    "wants": ["comfort", "fond"],
     "replies": [
       {
         "say": "Tell them that. People go years without hearing it.",
@@ -981,10 +917,7 @@
   "people.miss_group": {
     "when": "Misses the group they used to play with or hang out with, which has broken up or gone quiet.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "You had a good thing with those people. It doesn't come around that often.",
@@ -1041,10 +974,7 @@
   "people.online_friend": {
     "when": "Tells of a friend they know only online, or asks whether such friends count as real.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       {
         "say": "How far apart are you two?",
@@ -1101,14 +1031,9 @@
   },
   "people.meet_online": {
     "when": "Is going to meet an online friend in person for the first time, or wonders whether to.",
-    "after": [
-      "people.online_friend"
-    ],
+    "after": ["people.online_friend"],
     "feel": 1,
-    "wants": [
-      "luck",
-      "cheer"
-    ],
+    "wants": ["luck", "cheer"],
     "replies": [
       {
         "say": "Somewhere with people around, the first time. And tell somebody where you'll be.",
@@ -1169,10 +1094,7 @@
   "people.friends_tonight": {
     "when": "Is playing or hanging out with friends now or tonight, or friends are about to come on.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Good. It's better with voices you know.",
@@ -1229,10 +1151,7 @@
   "people.no_show": {
     "when": "Friends canceled on them, did not turn up or are always flaky.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "That's annoying. You kept the time free and they didn't keep their word.",
@@ -1298,10 +1217,7 @@
   "people.want_cancel": {
     "when": "Has plans with people, does not feel like going and thinks of canceling.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "should"
-    ],
+    "wants": ["groan", "should"],
     "replies": [
       {
         "say": "Cancel now or go. The last-minute one is what people remember.",
@@ -1357,13 +1273,9 @@
   },
   "people.plans_off": {
     "when": "Plans were called off, and they are glad of it.",
-    "after": [
-      "people.want_cancel"
-    ],
+    "after": ["people.want_cancel"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "An evening handed back to you. There's no better present.",
@@ -1419,15 +1331,9 @@
   },
   "people.meet_safe": {
     "when": "Asks whether it is safe to meet somebody from online, doubts who they are, or somebody at home is against it.",
-    "after": [
-      "people.online_friend",
-      "people.meet_online"
-    ],
+    "after": ["people.online_friend", "people.meet_online"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "how"
-    ],
+    "wants": ["sure", "how"],
     "replies": [
       {
         "say": "Busy place, daylight, and somebody knows where you are. All three, every time.",
@@ -1489,10 +1395,7 @@
   "people.friend_new": {
     "when": "A friend has just started this game, is about to, or is coming along for the first time, and they want it to go well.",
     "feel": 1,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Start on something easy, and let the mistakes happen.",
@@ -1553,9 +1456,7 @@
   "people.friend_plays": {
     "when": "A friend already plays this game: got them into it, is better or worse, chose another side.",
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "Always a better place with somebody you know in it.",
@@ -1615,10 +1516,7 @@
   "people.friend_wont": {
     "when": "None of their friends play this, or they cannot get a friend to try it or stick with it.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "You can't argue anybody into liking something. I've watched people try.",
@@ -1674,10 +1572,7 @@
   "people.going_out": {
     "when": "Is about to go to a party or a gathering and is nervous about the people there.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Stand near the food. Everybody ends up there sooner or later.",
@@ -1733,14 +1628,9 @@
   },
   "people.out_bad": {
     "when": "Went to a party or a gathering and it was awkward, dull or lonely, or they left early.",
-    "after": [
-      "people.going_out"
-    ],
+    "after": ["people.going_out"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "You went, though. Plenty of people only think about going.",
@@ -1798,9 +1688,7 @@
   "people.left_out": {
     "when": "Was not invited, or finds out their friends did something without them.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That one goes in deep, at any age.",
@@ -1855,10 +1743,7 @@
   "people.make_friends": {
     "when": "Finds it hard to make friends, or asks how people do it.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "how"
-    ],
+    "wants": ["comfort", "how"],
     "replies": [
       {
         "say": "See the same people every week, doing the same thing. The rest sneaks up on you.",
@@ -1914,9 +1799,7 @@
   "people.new_friend": {
     "when": "Has made a new friend or met somebody they really get on with.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "A good day, then. Those don't come to order.",
@@ -1977,10 +1860,7 @@
   "people.awkward": {
     "when": "Said or did something embarrassing in front of people and keeps going over it.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "Those come and visit at night for a while. Then one day they're funny.",
@@ -2039,10 +1919,7 @@
   "people.hard_talk": {
     "when": "Has to tell somebody something difficult and dreads it, or asks how to say it.",
     "feel": -1,
-    "wants": [
-      "luck",
-      "how"
-    ],
+    "wants": ["luck", "how"],
     "replies": [
       {
         "say": "Say it in the first minute. Every minute before that, they can tell something's coming.",
@@ -2103,10 +1980,7 @@
   "people.friend_down": {
     "when": "Is worried about a friend who is doing badly or has changed.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Keep turning up, even when it's only a line.",
@@ -2171,10 +2045,7 @@
   "people.cant_say_no": {
     "when": "Cannot say no to people, is always doing things for others, or asks how to refuse.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "how"
-    ],
+    "wants": ["confess", "how"],
     "replies": [
       {
         "say": "\"I can't this time.\" Then close your mouth. That's the whole trick.",
@@ -2231,9 +2102,7 @@
   "people.annoying": {
     "when": "Somebody they know gets on their nerves with a habit or the way they are, and they want to grumble.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Everybody notices, and nobody says a word. It's always like that.",
@@ -2295,9 +2164,7 @@
   "people.rude_stranger": {
     "when": "A stranger was rude, selfish or aggressive to them in the street, in traffic, in a shop or on public transport.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "What a charmer. You did nothing but be there.",
@@ -2358,9 +2225,7 @@
   "people.one_sided": {
     "when": "Feels that a friendship runs one way: they always write first, listen, give, and get little back.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That gets tiring. You can only hold up both ends for so long.",
@@ -2422,9 +2287,7 @@
   "people.betrayed": {
     "when": "A friend lied to them, talked behind their back, told a secret or took the other side.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a rotten thing to find out. I'm sorry.",
@@ -2488,9 +2351,7 @@
   "people.gossip": {
     "when": "Has gossip, was told a secret, or is keeping something for somebody and is bursting to tell.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Go on, then. I've got nobody to tell who'd know them.",
@@ -2549,9 +2410,7 @@
   "people.borrowed": {
     "when": "A friend owes them money or has not given back something they lent.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Ask plainly. Say what it is and when you need it. No story around it.",
@@ -2615,14 +2474,9 @@
   },
   "people.lend": {
     "when": "A friend wants to borrow money, a car or something they value, and they are not sure or do not want to.",
-    "after": [
-      "people.borrowed"
-    ],
+    "after": ["people.borrowed"],
     "feel": 0,
-    "wants": [
-      "should",
-      "worry"
-    ],
+    "wants": ["should", "worry"],
     "replies": [
       {
         "say": "It's the friend you're lending, as much as the money. Count that in.",
@@ -2689,10 +2543,7 @@
   "people.friend_partner": {
     "when": "A friend has a partner now and no time left for them, or they are always the third one along.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Losing somebody to good news is odd. You can't even complain properly.",
@@ -2751,14 +2602,9 @@
   },
   "people.friend_bad_partner": {
     "when": "Does not like or trust a friend's partner, or the partner does not like them.",
-    "after": [
-      "people.friend_partner"
-    ],
+    "after": ["people.friend_partner"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "Stay in reach, whatever you think of the other one.",
@@ -2818,10 +2664,7 @@
   "people.in_middle": {
     "when": "Two friends or two sides have fallen out and they are caught between them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "\"I like you both. I'm not carrying messages.\" Say it to each of them.",
@@ -2880,15 +2723,9 @@
   },
   "people.cut_off": {
     "when": "Thinks of ending a friendship, or has just ended one or blocked somebody.",
-    "after": [
-      "people.one_sided",
-      "people.betrayed"
-    ],
+    "after": ["people.one_sided", "people.betrayed"],
     "feel": -1,
-    "wants": [
-      "resolve",
-      "should"
-    ],
+    "wants": ["resolve", "should"],
     "replies": [
       {
         "say": "You can do the right thing and have it hurt. They go together more than they should.",
@@ -2951,10 +2788,7 @@
   "people.drained": {
     "when": "Is worn out by being among people, needs to be alone, or calls themselves an introvert.",
     "feel": -1,
-    "wants": [
-      "tired",
-      "groan"
-    ],
+    "wants": ["tired", "groan"],
     "replies": [
       {
         "say": "Then you've come to the right place. I don't need entertaining.",
@@ -3012,10 +2846,7 @@
   "people.online_rude": {
     "when": "Other players or people online were rude, toxic or cruel to them.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Mute them and get on with your evening.",
@@ -3074,9 +2905,7 @@
   "people.best_friend": {
     "when": "Tells about a good friend: who they are, how long they have known them, what makes them great.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Not many of those about.",
@@ -3140,10 +2969,7 @@
   "people.crush": {
     "when": "Likes somebody and does not know whether to say so, how to talk to them or if they like them back.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "fond"
-    ],
+    "wants": ["luck", "fond"],
     "replies": [
       {
         "say": "Ask for something small. A coffee, a walk, twenty minutes.",
@@ -3204,14 +3030,9 @@
   },
   "people.no_time": {
     "when": "Friends are all busy, with jobs, children or their own lives, and it is hard to find a time to meet.",
-    "after": [
-      "people.drifted"
-    ],
+    "after": ["people.drifted"],
     "feel": -1,
-    "wants": [
-      "loss",
-      "groan"
-    ],
+    "wants": ["loss", "groan"],
     "replies": [
       {
         "say": "Pick a fixed day. First Thursday, whoever can, can.",
@@ -3268,9 +3089,7 @@
   "people.owe_replies": {
     "when": "Is bad at answering messages, has many unread, or has left somebody waiting for so long it is awkward.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Answer one. Any one, the easiest. Then stop if you like.",
@@ -3326,9 +3145,7 @@
   "people.few_friends": {
     "when": "Has only one or two friends, or a small circle, and wonders if that is normal or says it is enough.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "One who'd come out at three in the morning beats forty who wouldn't.",
@@ -3387,10 +3204,7 @@
   "people.small_talk": {
     "when": "Hates small talk, or does not know what to say to people or how to keep a conversation going.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "groan"
-    ],
+    "wants": ["confess", "groan"],
     "replies": [
       {
         "say": "It's only knocking on the door. Nobody cares how you knock.",
@@ -3448,10 +3262,7 @@
   "people.phone_call": {
     "when": "Dreads making or taking a phone call, or hates it when people ring instead of writing.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "Write down your first sentence and the one thing you need.",
@@ -3508,9 +3319,7 @@
   "people.group_chat": {
     "when": "Grumbles about a group chat: too many messages, a fight in it, nobody answering in it, wanting to leave.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "I'd mute it and look once a day. If it's urgent, somebody will ring.",
@@ -3570,10 +3379,7 @@
   "people.wrong_chat": {
     "when": "Sent a message to the wrong person, or sent something they regret and cannot take back.",
     "feel": -1,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "Own up in the next minute. \"That wasn't supposed to go out, and I'm embarrassed.\"",
@@ -3628,10 +3434,7 @@
   "people.net_argue": {
     "when": "Is arguing or has argued with a stranger online, or got drawn into a pointless debate.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Nobody has ever typed \"you're right, I'll change my life\".",
@@ -3688,14 +3491,9 @@
   },
   "people.jealous": {
     "when": "Is jealous or hurt because of a friend: the friend has a new best friend, or has what they want.",
-    "after": [
-      "people.left_out"
-    ],
+    "after": ["people.left_out"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Jealous and fond of somebody at once. That's most of friendship some days.",
@@ -3754,14 +3552,9 @@
   },
   "people.got_sorry": {
     "when": "A friend has said sorry or wants to come back, and they do not know whether to forgive.",
-    "after": [
-      "people.quarrel",
-      "people.betrayed"
-    ],
+    "after": ["people.quarrel", "people.betrayed"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "You can accept a sorry and still want some room.",
@@ -3829,15 +3622,9 @@
   },
   "people.sorry_refuse": {
     "when": "Refuses to say sorry first after a quarrel, or waits for an apology that the other owes them.",
-    "after": [
-      "people.quarrel",
-      "people.sorry_first"
-    ],
+    "after": ["people.quarrel", "people.sorry_first"],
     "feel": -1,
-    "wants": [
-      "resolve",
-      "groan"
-    ],
+    "wants": ["resolve", "groan"],
     "replies": [
       {
         "say": "Then don't. A sorry you don't mean only starts the second round.",
@@ -3891,14 +3678,9 @@
   },
   "people.sorry_how": {
     "when": "Has decided to say sorry and asks how: by text or in person, what words, whether to bring something.",
-    "after": [
-      "people.sorry_first",
-      "people.my_fault"
-    ],
+    "after": ["people.sorry_first", "people.my_fault"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "What you did, that it was wrong, and that you're sorry. Then stop talking.",
@@ -3946,10 +3728,7 @@
   "people.old_wrote": {
     "when": "Somebody they had not heard from in a long time has written or called out of the blue.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "odd"
-    ],
+    "wants": ["cheer", "odd"],
     "replies": [
       {
         "say": "Out of nowhere. What did they want?",
@@ -4002,14 +3781,9 @@
   },
   "people.ex_tempted": {
     "when": "Misses an ex, keeps looking them up, or is tempted to write to or call them.",
-    "after": [
-      "people.ex"
-    ],
+    "after": ["people.ex"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "should"
-    ],
+    "wants": ["comfort", "should"],
     "replies": [
       {
         "say": "Put the phone in another room. Then tell me about it instead.",
@@ -4061,13 +3835,9 @@
   },
   "people.ex_seen": {
     "when": "Ran into an ex, or keeps having to see them around.",
-    "after": [
-      "people.ex"
-    ],
+    "after": ["people.ex"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Oh, no. How did you get out of it?",
@@ -4117,13 +3887,9 @@
   },
   "people.moved_away": {
     "when": "A friend has left for another town or country, or the friends around them have all gone.",
-    "after": [
-      "people.moving_away"
-    ],
+    "after": ["people.moving_away"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "The quiet afterwards is the worst bit.",
@@ -4172,14 +3938,9 @@
   },
   "people.online_real": {
     "when": "Asks whether online friends are real friends, or says others laugh at it or look down on it.",
-    "after": [
-      "people.online_friend"
-    ],
+    "after": ["people.online_friend"],
     "feel": -1,
-    "wants": [
-      "sure",
-      "think"
-    ],
+    "wants": ["sure", "think"],
     "replies": [
       {
         "say": "If they know when you're having a bad week, they're real.",
@@ -4231,14 +3992,9 @@
   },
   "people.friends_say_hi": {
     "when": "Friends beside them or on a call say hello to the commander, or want to hear or read something from it.",
-    "after": [
-      "people.friends_tonight"
-    ],
+    "after": ["people.friends_tonight"],
     "feel": 1,
-    "wants": [
-      "back",
-      "tell"
-    ],
+    "wants": ["back", "tell"],
     "replies": [
       {
         "say": "Hello back, all of you. Behave.",
@@ -4288,13 +4044,9 @@
   },
   "people.flaky": {
     "when": "Has a friend, or friends, who keep canceling or never turn up when they said they would.",
-    "after": [
-      "people.no_show"
-    ],
+    "after": ["people.no_show"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Plan things you'd do anyway, and let them come or not.",
@@ -4347,15 +4099,9 @@
   "people.online_fishy": {
     "when": "Something about a person from online does not add up: they ask for money, an address or secrecy, will not show themselves, or seem older than they say.",
     "urgent": true,
-    "after": [
-      "people.online_friend",
-      "people.meet_safe"
-    ],
+    "after": ["people.online_friend", "people.meet_safe"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "sure"
-    ],
+    "wants": ["worry", "sure"],
     "replies": [
       {
         "say": "I don't like it. Trust the bit of you that wrote that down.",
@@ -4409,14 +4155,9 @@
   },
   "people.friend_better": {
     "when": "Compares themselves with a friend who plays: who is better, higher or richer, who carries whom, or a bet between them.",
-    "after": [
-      "people.friend_plays"
-    ],
+    "after": ["people.friend_plays"],
     "feel": 0,
-    "wants": [
-      "told",
-      "brag"
-    ],
+    "wants": ["told", "brag"],
     "replies": [
       {
         "say": "Levels even out. Who waits for you at the ring doesn't change.",
@@ -4467,14 +4208,9 @@
   },
   "people.no_one_to_play": {
     "when": "Has nobody of their own to play this with: friends do not play it, or are off in another game.",
-    "after": [
-      "people.friend_wont"
-    ],
+    "after": ["people.friend_wont"],
     "feel": -1,
-    "wants": [
-      "want",
-      "comfort"
-    ],
+    "wants": ["want", "comfort"],
     "replies": [
       {
         "say": "I'm around. I'd come along, if you want one more.",
@@ -4518,13 +4254,9 @@
   },
   "people.tell_or_not": {
     "when": "Knows or thinks something about a friend's life and asks whether to tell them or keep out of it.",
-    "after": [
-      "people.hard_talk"
-    ],
+    "after": ["people.hard_talk"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "I'd want to know. And I'd want it from a friend.",
@@ -4582,10 +4314,7 @@
   "people.open_up": {
     "when": "Is going to tell friends something about themselves that matters, or has just told them: coming out, an illness, a secret of their own.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Start with the one you trust most. Then you're not alone with the rest.",
@@ -4635,10 +4364,7 @@
   "people.nasty_stranger": {
     "when": "A stranger shouted at them, insulted, threatened, pushed or frightened them in public.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Are you all right?",
@@ -4693,10 +4419,7 @@
   "people.secret": {
     "when": "Was told a secret or has to keep a surprise, and finds it hard to hold.",
     "feel": 0,
-    "wants": [
-      "telling",
-      "groan"
-    ],
+    "wants": ["telling", "groan"],
     "replies": [
       {
         "say": "Your secret's safe from me. I won't even ask what it is.",
@@ -4745,13 +4468,9 @@
   },
   "people.lend_thing": {
     "when": "Somebody wants to borrow a thing of theirs, such as a car, a tool or clothes, and they are unsure or do not want to.",
-    "after": [
-      "people.borrowed"
-    ],
+    "after": ["people.borrowed"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Would you be all right if it came back with a dent?",
@@ -4804,14 +4523,9 @@
   },
   "people.only_single": {
     "when": "Is the only one without a partner among their friends, or sits with couples.",
-    "after": [
-      "people.friend_partner"
-    ],
+    "after": ["people.friend_partner"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "You get to leave when you like, and you get the whole dessert. Small mercies.",
@@ -4862,14 +4576,9 @@
   },
   "people.cut_done": {
     "when": "Has just ended a friendship or blocked somebody, and feels it.",
-    "after": [
-      "people.cut_off"
-    ],
+    "after": ["people.cut_off"],
     "feel": -1,
-    "wants": [
-      "resolve",
-      "comfort"
-    ],
+    "wants": ["resolve", "comfort"],
     "replies": [
       {
         "say": "How are you, now it's done?",
@@ -4919,13 +4628,9 @@
   },
   "people.mean_comment": {
     "when": "Posted something of theirs or themselves, and people wrote cruel or mocking comments, or somebody keeps going after them online.",
-    "after": [
-      "people.online_rude"
-    ],
+    "after": ["people.online_rude"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Four seconds to write, and you've had it with you all day.",
@@ -4976,14 +4681,9 @@
   },
   "people.crush_signs": {
     "when": "Wonders whether somebody likes them back, or what a look, a message or a touch meant.",
-    "after": [
-      "people.crush"
-    ],
+    "after": ["people.crush"],
     "feel": 0,
-    "wants": [
-      "think",
-      "cheer"
-    ],
+    "wants": ["think", "cheer"],
     "replies": [
       {
         "say": "Could be. You can't prove it from here. Ask for a coffee and find out.",
@@ -5035,14 +4735,9 @@
   },
   "people.crush_friend": {
     "when": "Has fallen for a friend, or for somebody close to a friend, and is afraid of spoiling the friendship.",
-    "after": [
-      "people.crush"
-    ],
+    "after": ["people.crush"],
     "feel": 0,
-    "wants": [
-      "confess",
-      "luck"
-    ],
+    "wants": ["confess", "luck"],
     "replies": [
       {
         "say": "That's a hard one. You've got something good to lose.",
@@ -5093,14 +4788,9 @@
   },
   "people.they_ring": {
     "when": "Hates it when people ring them instead of writing, or lets the phone ring and does not pick up.",
-    "after": [
-      "people.phone_call"
-    ],
+    "after": ["people.phone_call"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "taste"
-    ],
+    "wants": ["groan", "taste"],
     "replies": [
       {
         "say": "If it matters they'll leave word. If they don't, it didn't.",
@@ -5152,14 +4842,9 @@
   },
   "people.chat_silence": {
     "when": "Wrote something to a group and nobody answered, or their joke or message fell flat there.",
-    "after": [
-      "people.group_chat"
-    ],
+    "after": ["people.group_chat"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Groups do that. Everybody reads it and thinks somebody else will answer.",
@@ -5212,15 +4897,9 @@
   },
   "people.sent_regret": {
     "when": "Sent the right person something they wish they had not: angry, drunk, too early or badly put.",
-    "after": [
-      "people.texted",
-      "people.quarrel"
-    ],
+    "after": ["people.texted", "people.quarrel"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "worry"
-    ],
+    "wants": ["confess", "worry"],
     "replies": [
       {
         "say": "Send one more line, and only one. \"That came out wrong, I'm sorry.\"",
@@ -5271,14 +4950,9 @@
   },
   "people.replaced": {
     "when": "Feels replaced: a friend has a new best friend or new friends, and they have slipped down the list.",
-    "after": [
-      "people.jealous",
-      "people.left_out"
-    ],
+    "after": ["people.jealous", "people.left_out"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Being moved down a place hurts, and nobody even tells you it happened.",
@@ -5331,9 +5005,7 @@
   "people.need_advice": {
     "when": "Says they need advice about a friend or people trouble, before telling what it is.",
     "feel": 0,
-    "wants": [
-      "telling"
-    ],
+    "wants": ["telling"],
     "replies": [
       {
         "say": "Go ahead. I don't know any of them, so I've got nobody to protect.",
@@ -5381,10 +5053,7 @@
   "people.good_evening": {
     "when": "Had a lovely time with friends: an evening, a day out, a visit, a long talk.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Those are the good ones. I'm glad you had it.",
@@ -5433,9 +5102,7 @@
   "people.friend_visit": {
     "when": "A friend is coming to visit or stay, is moving back, or they are going to see one.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's something to have on the calendar.",
@@ -5487,13 +5154,9 @@
   },
   "people.comfort_words": {
     "when": "Asks what to say, write or do for a friend who is grieving, ill or having a hard time.",
-    "after": [
-      "people.friend_down"
-    ],
+    "after": ["people.friend_down"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "\"I don't know what to say, but I'm here.\" It's true, and it's enough.",
@@ -5546,10 +5209,7 @@
   "people.what_they_think": {
     "when": "Worries what people think of them, or feels watched or judged.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "They're mostly wondering what you think of them.",
@@ -5594,14 +5254,9 @@
   },
   "people.trust_hard": {
     "when": "Finds it hard to trust people or let them close.",
-    "after": [
-      "people.betrayed"
-    ],
+    "after": ["people.betrayed"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Fair. It's better than handing it out at the door.",
@@ -5648,10 +5303,7 @@
   "people.people_good": {
     "when": "Says what they think of people in general: that they are awful, selfish or good at heart, or asks whether they are.",
     "feel": 0,
-    "wants": [
-      "taste",
-      "think"
-    ],
+    "wants": ["taste", "think"],
     "replies": [
       {
         "say": "Most are all right and in a hurry.",
@@ -5699,10 +5351,7 @@
   "people.cover_for": {
     "when": "A friend wants them to lie or cover for them, or to do something they are not comfortable with.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "You can be a good friend and still not lie for them.",
@@ -5750,9 +5399,7 @@
   "people.told_them_so": {
     "when": "A friend did not take their advice or warning, and they are fed up or turned out to be right.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You're allowed one look. Not the words, just the look.",
@@ -5796,9 +5443,7 @@
   "people.added_me": {
     "when": "Got a friend request or a message from somebody they hardly know, do not know or would rather not have, and wonders whether to accept.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "You don't owe anybody a yes to a button.",
@@ -5846,9 +5491,7 @@
   "people.old_enemy": {
     "when": "Saw, met or heard from somebody who used to be cruel to them or whom they cannot forget for bad reasons.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "And there you were, that age again, for a minute.",
@@ -5896,10 +5539,7 @@
   "people.names": {
     "when": "Cannot remember people's names, or people get theirs wrong.",
     "feel": 0,
-    "wants": [
-      "confess",
-      "laugh"
-    ],
+    "wants": ["confess", "laugh"],
     "replies": [
       {
         "say": "Callsigns help. Nobody forgets somebody called Toast.",
@@ -5947,9 +5587,7 @@
   "people.joke_hurt": {
     "when": "A friend made fun of them, put them down or said something hurtful as a joke or in passing.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "If you're the only one not laughing, it isn't much of a joke.",
@@ -5997,14 +5635,9 @@
   },
   "people.ask_hang": {
     "when": "Would like to ask somebody to do something together, as friends, and is shy about it.",
-    "after": [
-      "people.make_friends"
-    ],
+    "after": ["people.make_friends"],
     "feel": 0,
-    "wants": [
-      "how",
-      "luck"
-    ],
+    "wants": ["how", "luck"],
     "replies": [
       {
         "say": "\"I'm getting a coffee after this, want to come?\" That's the whole thing.",
@@ -6051,9 +5684,7 @@
   "people.likes_me": {
     "when": "Somebody likes them or asked them out, and they do not feel the same or do not know what to say.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Clear and kind. \"I like you as a friend, and that's all it is.\"",
@@ -6099,15 +5730,9 @@
   },
   "people.turned_down": {
     "when": "Told somebody they like them or asked them out, and got a no.",
-    "after": [
-      "people.crush",
-      "people.crush_friend"
-    ],
+    "after": ["people.crush", "people.crush_friend"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "Ow. You asked, though. Most people never find out.",
@@ -6154,15 +5779,9 @@
   },
   "people.sorry_refused": {
     "when": "Said sorry to a friend, and it was not accepted or has changed nothing.",
-    "after": [
-      "people.sorry_how",
-      "people.my_fault"
-    ],
+    "after": ["people.sorry_how", "people.my_fault"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "You did your half. The other half isn't yours to hurry.",
@@ -6206,13 +5825,9 @@
   },
   "people.wrong_name": {
     "when": "Others get their name wrong, cannot say or spell it, or call them by another name.",
-    "after": [
-      "people.names"
-    ],
+    "after": ["people.names"],
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "It's your name. You get to say it again until they've got it.",
@@ -6259,15 +5874,9 @@
   },
   "people.dead_weight": {
     "when": "Feels like the weak one among friends who play: carried, too slow, dying a lot, holding them back.",
-    "after": [
-      "people.friend_plays",
-      "people.friend_better"
-    ],
+    "after": ["people.friend_plays", "people.friend_better"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "They asked you along. They could've asked somebody with better aim.",
@@ -6318,14 +5927,9 @@
   },
   "people.opened_up": {
     "when": "Has told a friend something big about themselves, and says so or how it was taken.",
-    "after": [
-      "people.open_up"
-    ],
+    "after": ["people.open_up"],
     "feel": 0,
-    "wants": [
-      "cheer",
-      "comfort"
-    ],
+    "wants": ["cheer", "comfort"],
     "replies": [
       {
         "say": "That's a big one to get out. I'm glad it's out.",
@@ -6377,10 +5981,7 @@
   "people.peer_pressure": {
     "when": "Friends push them to do something they do not want to do or think is a bad idea.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Say no and leave the reasons out. \"Not for me\" is enough.",

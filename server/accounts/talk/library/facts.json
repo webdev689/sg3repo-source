@@ -1,13 +1,8 @@
 {
   "facts.planet_holder": {
     "when": "Asks who holds a planet or a region, or how it stands there.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.planet_holder",
     "replies": [
       {
@@ -47,13 +42,8 @@
   },
   "facts.planet_count": {
     "when": "Asks how many of a planet's regions somebody has.",
-    "after": [
-      "war",
-      "facts.planet_holder"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.planet_holder"],
+    "wants": ["fact"],
     "by": "facts.planet_count",
     "replies": [
       {
@@ -91,14 +81,8 @@
   },
   "facts.planet_control": {
     "when": "Asks whether a side has control of a planet, or whether it is contested.",
-    "after": [
-      "war",
-      "facts.planet_holder",
-      "facts.planet_count"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.planet_holder", "facts.planet_count"],
+    "wants": ["fact"],
     "by": "facts.planet_control",
     "replies": [
       {
@@ -139,14 +123,8 @@
   },
   "facts.control_need": {
     "when": "Asks how many more regions it takes to get control of a planet.",
-    "after": [
-      "facts.planet_count",
-      "facts.planet_control",
-      "war"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["facts.planet_count", "facts.planet_control", "war"],
+    "wants": ["fact"],
     "by": "facts.control_need",
     "replies": [
       {
@@ -182,14 +160,8 @@
   },
   "facts.control_rule": {
     "when": "Asks what counts as control of a planet, or whether some number of regions is enough.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact", "sure"],
     "by": "facts.control_rule",
     "replies": [
       {
@@ -230,13 +202,8 @@
   },
   "facts.place_where": {
     "when": "Asks which planet a named place is on.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.place_where",
     "replies": [
       {
@@ -267,13 +234,8 @@
   },
   "facts.planet_regions": {
     "when": "Asks which regions a planet has, or how many.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.planet_regions",
     "replies": [
       "Zoom in on the planet. The names come up one by one.",
@@ -313,14 +275,8 @@
   },
   "facts.planet_land": {
     "when": "Asks whether you can land on a planet.",
-    "after": [
-      "war",
-      "facts",
-      "start"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts", "start"],
+    "wants": ["fact"],
     "by": "facts.planet_land",
     "replies": [
       {
@@ -358,13 +314,8 @@
   },
   "facts.planet_near": {
     "when": "Asks what planets border a planet.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.planet_near",
     "replies": [
       {
@@ -402,14 +353,8 @@
   },
   "facts.planet_kind": {
     "when": "Asks what kind of planet one is, or which planets are of some kind.",
-    "after": [
-      "war",
-      "facts",
-      "start"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts", "start"],
+    "wants": ["fact"],
     "by": "facts.planet_kind",
     "replies": [
       {
@@ -448,13 +393,8 @@
   },
   "facts.front_list": {
     "when": "Asks which fights or fronts are open.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.front_list",
     "replies": [
       {
@@ -494,14 +434,8 @@
   },
   "facts.front_here": {
     "when": "Asks how the fight at some place is going, or how close it is.",
-    "after": [
-      "war",
-      "facts.front_list",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.front_list", "facts"],
+    "wants": ["fact"],
     "by": "facts.front_here",
     "replies": [
       {
@@ -540,14 +474,8 @@
   },
   "facts.front_close": {
     "when": "Asks which fight is closest to being settled, or needs help most.",
-    "after": [
-      "war",
-      "facts.front_list",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.front_list", "facts"],
+    "wants": ["fact"],
     "by": "facts.front_close",
     "replies": [
       {
@@ -590,14 +518,8 @@
   },
   "facts.front_ours": {
     "when": "Asks where a faction is fighting, whom it attacks or who attacks it.",
-    "after": [
-      "war",
-      "facts.front_list",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.front_list", "facts"],
+    "wants": ["fact"],
     "by": "facts.front_ours",
     "replies": [
       {
@@ -638,14 +560,8 @@
   },
   "facts.time_left": {
     "when": "Asks how long an open fight has left.",
-    "after": [
-      "facts.front_here",
-      "facts.front_list",
-      "war"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["facts.front_here", "facts.front_list", "war"],
+    "wants": ["fact"],
     "by": "facts.time_left",
     "replies": [
       {
@@ -685,13 +601,8 @@
   },
   "facts.war_news": {
     "when": "Asks what was won, lost or changed in the war lately.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.war_news",
     "replies": [
       {
@@ -731,13 +642,8 @@
   },
   "facts.axis_where": {
     "when": "Asks where the Axis is or how long it stays.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.axis_where",
     "replies": [
       {
@@ -776,13 +682,8 @@
   },
   "facts.war_standing": {
     "when": "Asks who is winning the war overall.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.war_standing",
     "replies": [
       {
@@ -829,14 +730,8 @@
   },
   "facts.our_standing": {
     "when": "Asks how much of the galaxy one side has, or how it is doing in the war.",
-    "after": [
-      "war",
-      "facts.war_standing",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts.war_standing", "facts"],
+    "wants": ["fact"],
     "by": "facts.our_standing",
     "replies": [
       {
@@ -879,14 +774,8 @@
   },
   "facts.front_push": {
     "when": "Asks how much a mission or a harder mission moves a front.",
-    "after": [
-      "war",
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "job", "facts"],
+    "wants": ["fact"],
     "by": "facts.front_push",
     "replies": [
       {
@@ -927,13 +816,8 @@
   },
   "facts.gun_damage": {
     "when": "Asks how much damage a gun does.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_damage",
     "replies": [
       {
@@ -972,14 +856,8 @@
   },
   "facts.gun_rate": {
     "when": "Asks how fast a gun fires.",
-    "after": [
-      "gear",
-      "facts.gun_damage",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts.gun_damage", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_rate",
     "replies": [
       {
@@ -1020,14 +898,8 @@
   },
   "facts.gun_mag": {
     "when": "Asks how many rounds a gun holds.",
-    "after": [
-      "gear",
-      "facts.gun_damage",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts.gun_damage", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_mag",
     "replies": [
       {
@@ -1064,14 +936,8 @@
   },
   "facts.gun_range": {
     "when": "Asks how far a gun is good to.",
-    "after": [
-      "gear",
-      "facts.gun_damage",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts.gun_damage", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_range",
     "replies": [
       {
@@ -1112,14 +978,8 @@
   },
   "facts.gun_reload": {
     "when": "Asks how long a gun takes to reload or vent.",
-    "after": [
-      "gear",
-      "facts.gun_mag",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts.gun_mag", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_reload",
     "replies": [
       {
@@ -1156,14 +1016,8 @@
   },
   "facts.gun_about": {
     "when": "Asks what a gun is, whose it is or whether it is any good.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact", "think"],
     "by": "facts.gun_about",
     "replies": [
       {
@@ -1207,15 +1061,8 @@
   },
   "facts.gun_compare": {
     "when": "Asks which of two guns is better, or how they differ.",
-    "after": [
-      "gear",
-      "facts.gun_about",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "after": ["gear", "facts.gun_about", "facts"],
+    "wants": ["fact", "think"],
     "by": "facts.gun_compare",
     "replies": [
       {
@@ -1255,15 +1102,8 @@
   },
   "facts.gun_armor": {
     "when": "Asks which gun is good against armor or big enemies.",
-    "after": [
-      "gear",
-      "fight",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "after": ["gear", "fight", "facts"],
+    "wants": ["fact", "should"],
     "by": "facts.gun_armor",
     "replies": [
       {
@@ -1309,15 +1149,8 @@
   },
   "facts.gun_crowd": {
     "when": "Asks which gun is good against crowds of small enemies.",
-    "after": [
-      "gear",
-      "fight",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "after": ["gear", "fight", "facts"],
+    "wants": ["fact", "should"],
     "by": "facts.gun_crowd",
     "replies": [
       {
@@ -1363,13 +1196,8 @@
   },
   "facts.gun_most": {
     "when": "Asks which of all the guns hits hardest, fires fastest, holds most or reaches furthest.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.gun_most",
     "replies": [
       {
@@ -1412,14 +1240,8 @@
   },
   "facts.blade_damage": {
     "when": "Asks how hard a blade hits, or which blade is best.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact", "think"],
     "by": "facts.blade_damage",
     "replies": [
       {
@@ -1457,14 +1279,8 @@
   },
   "facts.armor_worth": {
     "when": "Asks what a vest or a helm gives.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact", "think"],
     "by": "facts.armor_worth",
     "replies": [
       {
@@ -1502,13 +1318,8 @@
   },
   "facts.part_worth": {
     "when": "Asks what an attachment does for a gun.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.part_worth",
     "replies": [
       {
@@ -1544,14 +1355,8 @@
   },
   "facts.price_gun": {
     "when": "Asks what a gun costs.",
-    "after": [
-      "job",
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_gun",
     "replies": [
       {
@@ -1592,15 +1397,8 @@
   },
   "facts.price_armor": {
     "when": "Asks what armor costs: a vest, a helm.",
-    "after": [
-      "job",
-      "gear",
-      "facts.price_gun",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "gear", "facts.price_gun", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_armor",
     "replies": [
       {
@@ -1642,14 +1440,8 @@
   },
   "facts.price_recruit": {
     "when": "Asks what a recruit costs.",
-    "after": [
-      "job",
-      "after",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "after", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_recruit",
     "replies": [
       {
@@ -1689,14 +1481,8 @@
   },
   "facts.price_item": {
     "when": "Asks what a supply or a piece of kit costs.",
-    "after": [
-      "job",
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_item",
     "replies": [
       {
@@ -1737,14 +1523,8 @@
   },
   "facts.price_union": {
     "when": "Asks what founding a Union or its frigate costs.",
-    "after": [
-      "job",
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "war", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_union",
     "replies": [
       {
@@ -1785,14 +1565,8 @@
   },
   "facts.price_looks": {
     "when": "Asks what outfits, glyphs or finishes cost.",
-    "after": [
-      "job",
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "gear", "facts"],
+    "wants": ["fact"],
     "by": "facts.price_looks",
     "replies": [
       {
@@ -1833,13 +1607,8 @@
   },
   "facts.pay": {
     "when": "Asks what a mission pays.",
-    "after": [
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "facts"],
+    "wants": ["fact"],
     "by": "facts.pay",
     "replies": [
       {
@@ -1879,14 +1648,8 @@
   },
   "facts.pay_runs": {
     "when": "Asks how many missions it takes to afford something.",
-    "after": [
-      "job",
-      "facts.pay",
-      "facts.price_gun"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "facts.pay", "facts.price_gun"],
+    "wants": ["fact"],
     "by": "facts.pay_runs",
     "replies": [
       {
@@ -1932,14 +1695,8 @@
   },
   "facts.alloy_found": {
     "when": "Asks how much Alloy or how many Shards a mission gives.",
-    "after": [
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "after": ["job", "facts"],
+    "wants": ["fact", "how"],
     "by": "facts.alloy_found",
     "replies": [
       {
@@ -1980,14 +1737,8 @@
   },
   "facts.rare_odds": {
     "when": "Asks the odds of finding a good gun.",
-    "after": [
-      "gear",
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "job", "facts"],
+    "wants": ["fact"],
     "by": "facts.rare_odds",
     "replies": [
       {
@@ -2028,13 +1779,8 @@
   },
   "facts.harder": {
     "when": "Asks what a difficulty changes, or how two of them differ.",
-    "after": [
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "facts"],
+    "wants": ["fact"],
     "by": "facts.harder",
     "replies": [
       {
@@ -2075,13 +1821,8 @@
   },
   "facts.level_open": {
     "when": "Asks what level a difficulty opens at.",
-    "after": [
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "facts"],
+    "wants": ["fact"],
     "by": "facts.level_open",
     "replies": [
       {
@@ -2119,14 +1860,8 @@
   },
   "facts.level_need": {
     "when": "Asks how much experience a commander level takes.",
-    "after": [
-      "job",
-      "facts.level_open",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["job", "facts.level_open", "facts"],
+    "wants": ["fact"],
     "by": "facts.level_need",
     "replies": [
       {
@@ -2170,14 +1905,8 @@
   },
   "facts.rank_points": {
     "when": "Asks what service points a soldier's rank takes.",
-    "after": [
-      "after",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "after": ["after", "facts"],
+    "wants": ["fact", "how"],
     "by": "facts.rank_points",
     "replies": [
       {
@@ -2219,13 +1948,8 @@
   },
   "facts.heal_time": {
     "when": "Asks how long an injured soldier is out.",
-    "after": [
-      "after",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["after", "facts"],
+    "wants": ["fact"],
     "by": "facts.heal_time",
     "replies": [
       {
@@ -2269,14 +1993,8 @@
   },
   "facts.death_odds": {
     "when": "Asks the odds that a downed or left behind soldier dies.",
-    "after": [
-      "after",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "after": ["after", "facts"],
+    "wants": ["fact", "sure"],
     "by": "facts.death_odds",
     "replies": [
       {
@@ -2318,14 +2036,8 @@
   },
   "facts.squad_size": {
     "when": "Asks how many can go on a mission together.",
-    "after": [
-      "war",
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "job", "facts"],
+    "wants": ["fact"],
     "by": "facts.squad_size",
     "replies": [
       {
@@ -2365,14 +2077,8 @@
   },
   "facts.carry_count": {
     "when": "Asks how many Medpatches, grenades or the like each soldier carries.",
-    "after": [
-      "gear",
-      "job",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["gear", "job", "facts"],
+    "wants": ["fact"],
     "by": "facts.carry_count",
     "replies": [
       {
@@ -2416,14 +2122,8 @@
   },
   "facts.perk_count": {
     "when": "Asks how many perks a gun has or when they wake.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact", "how"],
     "by": "facts.perk_count",
     "replies": [
       {
@@ -2464,14 +2164,8 @@
   },
   "facts.gun_level": {
     "when": "Asks what a gun's level gives, or what it takes to raise or push it.",
-    "after": [
-      "gear",
-      "facts"
-    ],
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "after": ["gear", "facts"],
+    "wants": ["fact", "how"],
     "by": "facts.gun_level",
     "replies": [
       {
@@ -2514,13 +2208,8 @@
   },
   "facts.union_size": {
     "when": "Asks how many people a Union can hold.",
-    "after": [
-      "war",
-      "facts"
-    ],
-    "wants": [
-      "fact"
-    ],
+    "after": ["war", "facts"],
+    "wants": ["fact"],
     "by": "facts.union_size",
     "replies": [
       {

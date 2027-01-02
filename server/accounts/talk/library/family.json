@@ -2,10 +2,7 @@
   "family.pregnant": {
     "when": "Tells that a baby is on the way: they, their partner or somebody close is expecting.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "worry"
-    ],
+    "wants": ["cheer", "worry"],
     "replies": [
       {
         "say": "Congratulations. There's a whole person on the way, and already somebody's fretting over them.",
@@ -64,14 +61,9 @@
   },
   "family.baby_soon": {
     "when": "A birth is close or has begun: due any day, overdue, in labor, waiting for the call.",
-    "after": [
-      "family.pregnant"
-    ],
+    "after": ["family.pregnant"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "cheer"
-    ],
+    "wants": ["luck", "cheer"],
     "replies": [
       {
         "say": "Then forget about everything here. That comes first.",
@@ -121,14 +113,9 @@
   },
   "family.baby_born": {
     "when": "A baby has just been born, to them or to somebody close.",
-    "after": [
-      "family.baby_soon",
-      "family.pregnant"
-    ],
+    "after": ["family.baby_soon", "family.pregnant"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Welcome to the small one. Go gently this week, all of you.",
@@ -180,15 +167,9 @@
   },
   "family.baby_name": {
     "when": "Cannot settle on a name for a baby, argues over it, or asks for ideas.",
-    "after": [
-      "family.pregnant",
-      "family.baby_soon"
-    ],
+    "after": ["family.pregnant", "family.baby_soon"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Shout each one across a field. Cross off any that make you feel silly.",
@@ -238,10 +219,7 @@
   "family.kids_maybe": {
     "when": "Is thinking about whether to have children, or another one, and is not sure.",
     "feel": 0,
-    "wants": [
-      "muse",
-      "worry"
-    ],
+    "wants": ["muse", "worry"],
     "replies": [
       "No one gets to rush you on that. Family included.",
       {
@@ -288,10 +266,7 @@
   "family.baby_awake": {
     "when": "Their baby or small child will not sleep, and neither do they.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       "So sleep comes in scraps now. Take every scrap you can get.",
       {
@@ -342,9 +317,7 @@
   "family.baby_first": {
     "when": "A small child did something for the first time or learned something new.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Write down the date. You'd swear you'll remember it, and you won't.",
@@ -401,10 +374,7 @@
   "family.kid_ill": {
     "when": "Their child is ill at home: fever, throwing up, a bug from daycare, coughing.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Poor little thing. Drinking all right?",
@@ -453,9 +423,7 @@
   "family.kid_funny": {
     "when": "Retells something funny, sweet or odd that a small child said or believes.",
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "I've heard worse reasoning from officers.",
@@ -507,10 +475,7 @@
   "family.kid_mischief": {
     "when": "Their child made a mess, broke something or got up to no good.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Admire the planning, at least.",
@@ -569,9 +534,7 @@
   "family.kid_wont": {
     "when": "Their child refuses something: food, bed, shoes, brushing teeth, a bath, leaving.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "You can't out-stubborn them. They have all day and no job.",
@@ -627,9 +590,7 @@
   "family.kid_proud": {
     "when": "Their child did well or did something they are proud of.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Be as proud as you like. Be worse than that.",
@@ -680,10 +641,7 @@
   "family.kid_school": {
     "when": "Their child starts daycare, school or a new school, or goes back after a break.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "fond"
-    ],
+    "wants": ["worry", "fond"],
     "replies": [
       {
         "say": "Harder on the one at the gate, I've always thought.",
@@ -729,10 +687,7 @@
   "family.kid_here": {
     "when": "A child is sitting with them, watching or helping them play, or wants to say hello.",
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Welcome to the new crew member. I hope they're being paid in cookies.",
@@ -785,9 +740,7 @@
   "family.teen": {
     "when": "Their teenager is hard to live with: silent, moody, rude, always in their room or on the phone.",
     "feel": 0,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Word is they come back. Taller, and wanting to borrow something.",
@@ -845,10 +798,7 @@
   "family.kid_leaving": {
     "when": "Their child is growing up and leaving home, or has just left: college, a flat, the army, another city.",
     "feel": 0,
-    "wants": [
-      "comfort",
-      "fond"
-    ],
+    "wants": ["comfort", "fond"],
     "replies": [
       {
         "say": "You can be proud and hate it at the same time.",
@@ -898,9 +848,7 @@
   "family.kids_asleep": {
     "when": "The children are asleep or out of the way at last, and they have time to themselves.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "A whole house and nobody shouting your name. Try not to panic.",
@@ -952,19 +900,14 @@
       },
       {
         "say": "No hurry with the launch. Sit down first.",
-        "if": [
-          "party"
-        ]
+        "if": ["party"]
       }
     ]
   },
   "family.kids_tiring": {
     "when": "Is worn out by looking after children, by tantrums, noise and never having a moment.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "Wanting a break from them isn't the same as not loving them.",
@@ -1013,9 +956,7 @@
   "family.kids_away": {
     "when": "The children are not with them now: with the other parent, at camp, with grandparents, and it feels odd.",
     "feel": 0,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "A loud kind of quiet, that one.",
@@ -1063,14 +1004,9 @@
   },
   "family.new_partner": {
     "when": "Has begun seeing somebody, a date went well, or they are newly in love.",
-    "after": [
-      "family.date_coming"
-    ],
+    "after": ["family.date_coming"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Now that's a good way to start a conversation.",
@@ -1117,10 +1053,7 @@
   "family.date_coming": {
     "when": "Has a date ahead and is nervous, excited or asks what to do.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Ask about something they love, then actually listen. That's most of it.",
@@ -1171,15 +1104,9 @@
   },
   "family.date_bad": {
     "when": "A date went badly, they were stood up, or somebody they were seeing went silent.",
-    "after": [
-      "family.date_coming",
-      "family.new_partner"
-    ],
+    "after": ["family.date_coming", "family.new_partner"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "loss"
-    ],
+    "wants": ["groan", "loss"],
     "replies": [
       {
         "say": "Ouch. That's a rotten way for it to go.",
@@ -1229,14 +1156,9 @@
   },
   "family.breakup": {
     "when": "A relationship ended: they were left, they left, or they are getting divorced.",
-    "after": [
-      "family.partner_fight"
-    ],
+    "after": ["family.partner_fight"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "I'm sorry. That takes the floor out from under you.",
@@ -1284,10 +1206,7 @@
   "family.partner_fight": {
     "when": "Has quarreled with their partner, or the partner is angry with them.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "confess"
-    ],
+    "wants": ["comfort", "confess"],
     "replies": [
       {
         "say": "Which bothers you more, what it was about or how it went?",
@@ -1335,10 +1254,7 @@
   "family.partner_grumble": {
     "when": "Grumbles in good humor about a habit of their partner's.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "And yet you keep them. Noble of you.",
@@ -1398,9 +1314,7 @@
   "family.partner_sweet": {
     "when": "Tells of something kind their partner did, or how much they love them.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Good people, both of you, from the sound of it.",
@@ -1445,10 +1359,7 @@
   "family.partner_away": {
     "when": "Their partner is far away: traveling, deployed or in a long distance relationship, and they miss them.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "fond"
-    ],
+    "wants": ["comfort", "fond"],
     "replies": [
       {
         "say": "You notice how much noise one person makes once they stop making it.",
@@ -1493,10 +1404,7 @@
   "family.propose": {
     "when": "Means to propose, or asks how to do it, or is waiting for the right moment.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "That's a brave sort of thing to carry in a pocket.",
@@ -1544,13 +1452,9 @@
   },
   "family.engaged": {
     "when": "Has just become engaged, or somebody close has.",
-    "after": [
-      "family.propose"
-    ],
+    "after": ["family.propose"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Congratulations. Somebody ought to be opening something with bubbles in it.",
@@ -1596,14 +1500,9 @@
   },
   "family.wedding_coming": {
     "when": "A wedding is coming, theirs or somebody else's, and there is planning, stress or excitement.",
-    "after": [
-      "family.engaged"
-    ],
+    "after": ["family.engaged"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "cheer"
-    ],
+    "wants": ["groan", "cheer"],
     "replies": [
       {
         "say": "By the end you could plan a landing. It's the same job with worse food.",
@@ -1652,15 +1551,9 @@
   },
   "family.wedding_was": {
     "when": "The wedding was held: they got married, or come from somebody's wedding.",
-    "after": [
-      "family.wedding_coming",
-      "family.wedding_guest"
-    ],
+    "after": ["family.wedding_coming", "family.wedding_guest"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Lovely. I wish I could have heard the noise of it.",
@@ -1706,10 +1599,7 @@
   "family.wedding_guest": {
     "when": "Is going to somebody's wedding as a guest: clothes, travel, whom they will meet, not wanting to go.",
     "feel": 0,
-    "wants": [
-      "told",
-      "worry"
-    ],
+    "wants": ["told", "worry"],
     "replies": [
       {
         "say": "Find the table nearest the kitchen. You'll be fed first all night.",
@@ -1754,10 +1644,7 @@
   "family.anniversary": {
     "when": "It is, or soon will be, an anniversary of theirs: years married or together.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Congratulations. That doesn't happen by accident.",
@@ -1803,13 +1690,9 @@
   },
   "family.my_birthday": {
     "when": "It is their own birthday today or soon, or they have just turned an age.",
-    "after": [
-      "family.birthday_soon"
-    ],
+    "after": ["family.birthday_soon"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Happy birthday. I hope somebody makes a fuss, and not too much of one.",
@@ -1855,18 +1738,14 @@
       },
       {
         "say": "We've flown together enough for me to mean this. Happy birthday.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "family.birthday_alone": {
     "when": "Their birthday is or was sad: alone, forgotten, or a day they never like.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "Well, I know now. Happy birthday. I mean it.",
@@ -1909,19 +1788,14 @@
       },
       {
         "say": "We've been through some bad skies, you and I. Happy birthday. I mean it.",
-        "if": [
-          "bonded"
-        ]
+        "if": ["bonded"]
       }
     ]
   },
   "family.birthday_theirs": {
     "when": "It is, or soon will be, the birthday of somebody in the family, with a party, a cake or plans.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "Wish them a good one from me. Say it's from a friend with a ship.",
@@ -1974,10 +1848,7 @@
   "family.gift_idea": {
     "when": "Needs a present for somebody in the family and does not know what, or asks for ideas.",
     "feel": 0,
-    "wants": [
-      "how",
-      "want"
-    ],
+    "wants": ["how", "want"],
     "replies": [
       {
         "say": "What do they grumble about?",
@@ -2017,9 +1888,7 @@
   "family.forgot_day": {
     "when": "Forgot somebody's birthday, an anniversary or another family day, and feels bad or wants to fix it.",
     "feel": -1,
-    "wants": [
-      "confess"
-    ],
+    "wants": ["confess"],
     "replies": [
       {
         "say": "Own it, in one sentence, with no reasons. Then do something about it.",
@@ -2067,10 +1936,7 @@
   "family.birthday_soon": {
     "when": "Their own birthday is coming up in the next days or weeks.",
     "feel": 0,
-    "wants": [
-      "cheer",
-      "told"
-    ],
+    "wants": ["cheer", "told"],
     "replies": [
       {
         "say": "You've still got time to deny it.",
@@ -2114,10 +1980,7 @@
   "family.visit_coming": {
     "when": "Family or in-laws are coming to visit or stay, and they dread it, prepare or look forward to it.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "One drawer for everything you don't want seen. It's an honored tradition.",
@@ -2169,10 +2032,7 @@
   "family.visit_going": {
     "when": "Is going to see family: a trip to their parents, a holiday with relatives, a dinner.",
     "feel": 0,
-    "wants": [
-      "told",
-      "cheer"
-    ],
+    "wants": ["told", "cheer"],
     "replies": [
       {
         "say": "Have a good time of it. I hope there's someone good at the stove.",
@@ -2218,15 +2078,9 @@
   },
   "family.visit_good": {
     "when": "Had a good time with family: a visit, a dinner, a day together.",
-    "after": [
-      "family.visit_coming",
-      "family.visit_going"
-    ],
+    "after": ["family.visit_coming", "family.visit_going"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "cheer"
-    ],
+    "wants": ["fond", "cheer"],
     "replies": [
       {
         "say": "Good. Keep that one somewhere you can reach it.",
@@ -2272,15 +2126,9 @@
   },
   "family.family_fight": {
     "when": "Quarreled with a parent, brother, sister or other relative, or a family gathering went wrong.",
-    "after": [
-      "family.visit_coming",
-      "family.visit_going"
-    ],
+    "after": ["family.visit_coming", "family.visit_going"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "Family knows exactly where to press. They were there when it was fitted.",
@@ -2326,9 +2174,7 @@
   "family.no_contact": {
     "when": "Has little or no contact with a parent, sibling or child: years of silence, a cut-off, a father who left.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a lot of history to have in the room with you.",
@@ -2373,10 +2219,7 @@
   "family.pressure": {
     "when": "Parents or relatives press them: when they will marry, have children, get a better job, lose weight, be like a cousin.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "It's your life they're planning there. They keep forgetting to ask the owner.",
@@ -2423,9 +2266,7 @@
   "family.not_allowed": {
     "when": "Lives with parents who set rules: grounded, screen time, bedtime, not allowed out.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Your parents outrank me. I checked.",
@@ -2470,10 +2311,7 @@
   "family.relative_ill": {
     "when": "Somebody in the family is ill, hurt, in hospital or facing an operation.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "That's a hard thing to have hanging over you. I'm sorry.",
@@ -2524,22 +2362,15 @@
       "I hope {who} can rest tonight. You too, after.",
       {
         "say": "One of mine is laid up too. Asking about {soldier} every hour changes nothing. I still ask.",
-        "if": [
-          "hurt"
-        ]
+        "if": ["hurt"]
       }
     ]
   },
   "family.ill_better": {
     "when": "Somebody in the family is getting better, came through an operation or is home from hospital.",
-    "after": [
-      "family.relative_ill",
-      "family.kid_ill"
-    ],
+    "after": ["family.relative_ill", "family.kid_ill"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Oh, that's good. That's very good.",
@@ -2584,10 +2415,7 @@
   "family.parents_old": {
     "when": "Looks after an aging parent or grandparent, or watches them get older or forget.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "An odd thing, turning into the one who holds the handrail.",
@@ -2640,10 +2468,7 @@
   "family.miss_family": {
     "when": "Misses their family because they live far away or have not seen them for long.",
     "feel": -1,
-    "wants": [
-      "comfort",
-      "fond"
-    ],
+    "wants": ["comfort", "fond"],
     "replies": [
       {
         "say": "Far is far. Knowing they're well doesn't make it nearer.",
@@ -2690,10 +2515,7 @@
   "family.grandparents": {
     "when": "Tells of a grandparent or older relative who is a character: their stories, habits, cooking, sayings.",
     "feel": 1,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "I like the sound of that one.",
@@ -2745,10 +2567,7 @@
   "family.parents_tech": {
     "when": "Helps a parent or older relative with a computer, a phone or the internet, and it is a trial.",
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Hero's work, and not one song about it.",
@@ -2793,14 +2612,9 @@
   },
   "family.call_ought": {
     "when": "Ought to ring a parent or relative, keeps putting it off, or wonders whether to do it now.",
-    "after": [
-      "family.miss_family"
-    ],
+    "after": ["family.miss_family"],
     "feel": 0,
-    "wants": [
-      "confess",
-      "should"
-    ],
+    "wants": ["confess", "should"],
     "replies": [
       {
         "say": "Don't count the days. Just ring.",
@@ -2845,14 +2659,9 @@
   },
   "family.call_had": {
     "when": "Has been on the phone with a parent or relative, or tells how they are on the phone.",
-    "after": [
-      "family.call_ought"
-    ],
+    "after": ["family.call_ought"],
     "feel": 0,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "Every family has one who runs the news desk.",
@@ -2897,9 +2706,7 @@
   "family.parents_split": {
     "when": "Their own parents are separating, divorced or fighting, and it weighs on them.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That shakes the floor, whatever age you are.",
@@ -2939,9 +2746,7 @@
   "family.sibling_annoy": {
     "when": "A brother, sister or cousin gets on their nerves: borrowing, noise, teasing, hogging things.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "They practice on you so they're ready for the world.",
@@ -2996,9 +2801,7 @@
   "family.about": {
     "when": "Tells who is in their family: brothers and sisters, children, married, only child, the youngest.",
     "feel": 0,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       "Good to know who's at your back.",
       {
@@ -3040,9 +2843,7 @@
   "family.proud_of": {
     "when": "A grown relative did something great or is admired: a parent, brother, sister or partner.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Well, be proud, then. Be loud about it.",
@@ -3093,10 +2894,7 @@
   "family.plays_too": {
     "when": "Somebody in the family plays this game too, or they play together.",
     "feel": 1,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Then you've got someone to blame within reach.",
@@ -3147,9 +2945,7 @@
   "family.game_view": {
     "when": "Passes on what somebody at home says about them and their gaming: teasing, puzzled or complaining.",
     "feel": 0,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "I want that written on the side of the ship.",
@@ -3202,9 +2998,7 @@
   "family.you_have": {
     "when": "Asks the commander whether they have a family: parents, children, a partner, brothers or sisters.",
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       "Afraid not. I'm an AI, so there was never a family to begin with.",
       "None. I'm an AI. Four soldiers and a ship is as near as I come.",
@@ -3242,9 +3036,7 @@
       "It's one of the things an AI goes without. I like hearing about other people's.",
       {
         "say": "No. I'm an AI. But I've lost {lost}, and that left a gap I still fly around.",
-        "if": [
-          "lost"
-        ],
+        "if": ["lost"],
         "why": "I don't know if it's what you'd feel. I know that I changed how I fly because of it."
       },
       "Not a one, being an AI. I've got {soldier} and the rest of the crew to worry about instead."
@@ -3253,9 +3045,7 @@
   "family.kid_bullied": {
     "when": "Other children are cruel to their child, or the child has no friends or was left out.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That hurts worse than if it were you, I'd guess.",
@@ -3304,10 +3094,7 @@
   "family.kid_trouble": {
     "when": "Their child is in trouble at school or falling behind: bad marks, skipping, fights, calls from the teacher.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Ask what happened before you say what you think of it.",
@@ -3355,10 +3142,7 @@
   "family.kid_homework": {
     "when": "Is helping a child with homework or studying, and finds it hard or trying.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "There's a teacher laughing at you both, somewhere.",
@@ -3408,10 +3192,7 @@
   "family.kid_project": {
     "when": "Is making or building something for or with a child: a costume, a school project, a cake, a fort.",
     "feel": 0,
-    "wants": [
-      "told",
-      "laugh"
-    ],
+    "wants": ["told", "laugh"],
     "replies": [
       {
         "say": "Every one of these jobs starts with somebody saying it'll be quick.",
@@ -3460,14 +3241,9 @@
   },
   "family.labor_now": {
     "when": "The birth is happening right now or tonight: in labor, at the hospital, in the waiting room.",
-    "after": [
-      "family.baby_soon"
-    ],
+    "after": ["family.baby_soon"],
     "feel": 0,
-    "wants": [
-      "worry",
-      "luck"
-    ],
+    "wants": ["worry", "luck"],
     "replies": [
       {
         "say": "Go. Everything here can be finished without you.",
@@ -3515,9 +3291,7 @@
   "family.baby_trying": {
     "when": "They are trying for a baby and it is slow or hard: negative tests, treatment, waiting.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a lot of hoping to do on a schedule.",
@@ -3556,13 +3330,9 @@
   },
   "family.baby_name_idea": {
     "when": "Asks the commander for a name for a baby, or what they think is a good one.",
-    "after": [
-      "family.baby_name"
-    ],
+    "after": ["family.baby_name"],
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Juniper for a girl. There's a planet called that, all forest and rain. Castor for a boy.",
@@ -3604,9 +3374,7 @@
   "family.baby_love": {
     "when": "Tells how much they love their baby or child, or enjoys a quiet sweet moment with them.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Don't move, then. Nothing I've got is worth waking that up for.",
@@ -3642,13 +3410,9 @@
   },
   "family.kid_how": {
     "when": "Asks how to get a child to do something: eat, sleep, dress, tidy, brush teeth, listen.",
-    "after": [
-      "family.kid_wont"
-    ],
+    "after": ["family.kid_wont"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Offer two choices, both fine by you. They'll fight over which, and not over whether.",
@@ -3693,9 +3457,7 @@
   "family.kids_fight": {
     "when": "Their children fight with each other, or one is jealous of a new baby.",
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Four factions and one war, and they still keep better order than that.",
@@ -3735,13 +3497,9 @@
   },
   "family.kid_hello": {
     "when": "A child, or somebody else beside them, says hello to the commander, or the player asks them to greet the child.",
-    "after": [
-      "family.kid_here"
-    ],
+    "after": ["family.kid_here"],
     "feel": 1,
-    "wants": [
-      "back"
-    ],
+    "wants": ["back"],
     "replies": [
       {
         "say": "Hello over there. Good to have you aboard.",
@@ -3782,14 +3540,9 @@
   },
   "family.kid_asks": {
     "when": "A child beside them wants to know something about the commander: who they are, their ship, how they look.",
-    "after": [
-      "family.kid_here",
-      "family.kid_hello"
-    ],
+    "after": ["family.kid_here", "family.kid_hello"],
     "feel": 0,
-    "wants": [
-      "you"
-    ],
+    "wants": ["you"],
     "replies": [
       {
         "say": "Tell them I'm a computer with a ship and a crew. I'm on their side.",
@@ -3828,14 +3581,9 @@
   },
   "family.kid_scared": {
     "when": "A child is scared: of monsters in the game, the dark, something under the bed, a storm.",
-    "after": [
-      "family.kid_here"
-    ],
+    "after": ["family.kid_here"],
     "feel": -1,
-    "wants": [
-      "told",
-      "worry"
-    ],
+    "wants": ["told", "worry"],
     "replies": [
       {
         "say": "Tell them a commander says they're safe where they are. I don't say it lightly.",
@@ -3882,14 +3630,9 @@
   },
   "family.kid_game_ok": {
     "when": "Asks whether this game is all right for a child, or thinks about letting a child play.",
-    "after": [
-      "family.kid_here"
-    ],
+    "after": ["family.kid_here"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "should"
-    ],
+    "wants": ["sure", "should"],
     "replies": [
       {
         "say": "There's shooting, people die, and some of the creatures are nasty. You know your kid. I don't.",
@@ -3925,15 +3668,9 @@
   },
   "family.parent_guilt": {
     "when": "Feels they are a bad parent, or feels guilty about working, missing things or not doing enough.",
-    "after": [
-      "family.kids_tiring",
-      "family.kid_trouble"
-    ],
+    "after": ["family.kids_tiring", "family.kid_trouble"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "sure"
-    ],
+    "wants": ["comfort", "sure"],
     "replies": [
       {
         "say": "The bad ones don't sit up worrying about it. You're all right.",
@@ -3974,13 +3711,9 @@
   },
   "family.date_plan": {
     "when": "Asks what to wear, where to go, whether to bring something or how to greet somebody on a date.",
-    "after": [
-      "family.date_coming"
-    ],
+    "after": ["family.date_coming"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Simple beats clever. You want to be thinking about them, and not about the plan.",
@@ -4020,14 +3753,9 @@
   },
   "family.date_talk": {
     "when": "Worries about what to say on a date: silence, talking too much, going blank.",
-    "after": [
-      "family.date_coming"
-    ],
+    "after": ["family.date_coming"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "how"
-    ],
+    "wants": ["luck", "how"],
     "replies": [
       {
         "say": "Ask about something they love, then ask one more thing about that. That's most of it.",
@@ -4068,10 +3796,7 @@
   "family.meet_parents": {
     "when": "Is about to meet a partner's family for the first time, or brings a partner home to meet theirs.",
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Feed people first, ask questions after. It works from either side of the table.",
@@ -4111,13 +3836,9 @@
   },
   "family.visit_glad": {
     "when": "Somebody in the family is coming to visit and they are looking forward to it.",
-    "after": [
-      "family.visit_coming"
-    ],
+    "after": ["family.visit_coming"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Leave the dusting and be at the door.",
@@ -4155,14 +3876,9 @@
   },
   "family.gift_kid": {
     "when": "Needs a present for a child or a teenager and does not know what.",
-    "after": [
-      "family.gift_idea"
-    ],
+    "after": ["family.gift_idea"],
     "feel": 0,
-    "wants": [
-      "how",
-      "want"
-    ],
+    "wants": ["how", "want"],
     "replies": [
       {
         "say": "Something they can take apart. They will anyway.",
@@ -4200,13 +3916,9 @@
   },
   "family.party_plan": {
     "when": "Asks for ideas for a child's or family party: theme, games, cake, how to run it.",
-    "after": [
-      "family.birthday_theirs"
-    ],
+    "after": ["family.birthday_theirs"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Keep it short. End it while they still want more.",
@@ -4243,10 +3955,7 @@
   "family.relative_hurt": {
     "when": "Somebody in the family had an accident or an injury that will mend: a broken arm, stitches, a fall, a bad back.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Ouch. I hope it mends fast and itches as little as possible.",
@@ -4284,13 +3993,9 @@
   },
   "family.results_wait": {
     "when": "Somebody in the family is waiting for test results or to learn what is wrong with them.",
-    "after": [
-      "family.relative_ill"
-    ],
+    "after": ["family.relative_ill"],
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Not knowing is its own kind of awful.",
@@ -4327,13 +4032,9 @@
   },
   "family.forgetting": {
     "when": "A parent or grandparent is losing their memory: forgets names, repeats questions, does not know them.",
-    "after": [
-      "family.parents_old"
-    ],
+    "after": ["family.parents_old"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's losing somebody in very small pieces. I'm sorry.",
@@ -4373,14 +4074,9 @@
   },
   "family.scammed": {
     "when": "Somebody in the family was scammed or nearly was: a fake call, text or website.",
-    "after": [
-      "family.parents_tech"
-    ],
+    "after": ["family.parents_tech"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "If any money went, ring the bank first. Use the number on the card.",
@@ -4423,13 +4119,9 @@
   },
   "family.game_complaint": {
     "when": "Somebody at home complains that they play too much, or asks them to stop or choose.",
-    "after": [
-      "family.game_view"
-    ],
+    "after": ["family.game_view"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "If somebody at home wants the evening, give them the evening. We'll manage.",
@@ -4468,9 +4160,7 @@
   "family.relative_drinks": {
     "when": "Somebody in the family drinks too much, uses drugs, gambles or has gone back to it.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "You didn't cause it, and you can't do the stopping for them.",
@@ -4510,10 +4200,7 @@
     "when": "Somebody at home hits, threatens or frightens them, or a family member is being hurt.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "comfort",
-      "worry"
-    ],
+    "wants": ["comfort", "worry"],
     "replies": [
       {
         "say": "That isn't all right, and it isn't your fault.",
@@ -4547,9 +4234,7 @@
   "family.sib_leaving": {
     "when": "A brother, sister or cousin moves out or away, and the house or the days feel different.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "The noise is what you miss first. Even the annoying noise.",
@@ -4589,10 +4274,7 @@
   "family.tell_family": {
     "when": "Has to tell their family something difficult, hides something from them, or asks how to say it.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "how"
-    ],
+    "wants": ["worry", "how"],
     "replies": [
       {
         "say": "Pick a quiet hour and say it in the first sentence. The run up is the worst part.",
@@ -4628,10 +4310,7 @@
   "family.partner_doubt": {
     "when": "Is unsure about their relationship: drifting apart, falling out of love, wondering whether to leave.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Have you told them any of that?",
@@ -4668,9 +4347,7 @@
   "family.partner_cheat": {
     "when": "Their partner cheated or they suspect it, or they did it themselves.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a rotten thing to have in your head. I'm sorry.",
@@ -4708,10 +4385,7 @@
   "family.stepfamily": {
     "when": "Stepchildren, a stepparent or a parent's new partner, and getting used to one another.",
     "feel": 0,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "It takes years, people say. Nobody puts that on the card.",
@@ -4748,10 +4422,7 @@
   "family.relative_odd": {
     "when": "A relative has done something surprising: a strange purchase, a new love, a sudden plan or a secret.",
     "feel": 0,
-    "wants": [
-      "odd",
-      "laugh"
-    ],
+    "wants": ["odd", "laugh"],
     "replies": [
       {
         "say": "Good for them, I think. Is it good for them?",
@@ -4792,9 +4463,7 @@
   "family.marriage_view": {
     "when": "Asks the commander what they think of marriage, love that lasts, or what makes a couple work.",
     "feel": 0,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "I've only watched from outside. The good pairs seem to be kind when they're tired.",
@@ -4834,14 +4503,9 @@
   },
   "family.step_good": {
     "when": "Something good with a stepchild, stepparent or adopted family: accepted, adopted, closer than blood.",
-    "after": [
-      "family.stepfamily"
-    ],
+    "after": ["family.stepfamily"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "That wasn't handed out for free. You earned each other.",
@@ -4879,9 +4543,7 @@
   "family.parent_cold": {
     "when": "A parent is distant or never shows love: no praise, no interest, only talks about themselves.",
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "That's a long time to stand at a door with the light on.",
@@ -4921,9 +4583,7 @@
   "family.tradition": {
     "when": "Tells of something the family always does: a weekly dinner, a game, a holiday habit, a silly ritual.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Keep doing that one. It holds more up than it looks.",
@@ -4959,15 +4619,9 @@
   },
   "family.kid_jealous": {
     "when": "An older child is jealous of a new baby or a brother or sister, or acts up since the baby came.",
-    "after": [
-      "family.baby_born",
-      "family.kids_fight"
-    ],
+    "after": ["family.baby_born", "family.kids_fight"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Ten minutes a day that are only theirs. Door shut, no baby.",

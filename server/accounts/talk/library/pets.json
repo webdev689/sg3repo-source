@@ -2,10 +2,7 @@
   "pets.ill": {
     "when": "Says an animal seems ill, hurt or not itself, and worries.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Poor thing. Ring a vet, even if it's only to be told not to worry.",
@@ -64,16 +61,9 @@
   },
   "pets.off_food": {
     "when": "Says an animal has stopped eating or drinking.",
-    "after": [
-      "pets.old",
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.old", "pets.named", "pets.have"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Has {who} had any water at all?",
@@ -126,15 +116,9 @@
   },
   "pets.sick_up": {
     "when": "Says an animal is throwing up or has the runs.",
-    "after": [
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.have"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "Keep water close. Ring a vet if it goes on, or if there's blood in it.",
@@ -181,16 +165,9 @@
   },
   "pets.hurt": {
     "when": "Says an animal has hurt a leg, a paw, a wing or the like: limping, cut, sore.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.walk"
-    ],
+    "after": ["pets.named", "pets.have", "pets.walk"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Will {who} let you look at it?",
@@ -238,15 +215,9 @@
   },
   "pets.distracting": {
     "when": "Is slow, distracted or keeps getting up because of an animal, and says so.",
-    "after": [
-      "hello",
-      "pets"
-    ],
+    "after": ["hello", "pets"],
     "feel": 0,
-    "wants": [
-      "away",
-      "sorry"
-    ],
+    "wants": ["away", "sorry"],
     "replies": [
       {
         "say": "No hurry. You've got somebody more important to answer.",
@@ -292,15 +263,9 @@
   },
   "pets.vet_ask": {
     "when": "Asks whether an animal needs a vet, or whether it can wait until later.",
-    "after": [
-      "pets.ill",
-      "pets.vet_soon"
-    ],
+    "after": ["pets.ill", "pets.vet_soon"],
     "feel": -1,
-    "wants": [
-      "should",
-      "sure"
-    ],
+    "wants": ["should", "sure"],
     "replies": [
       {
         "say": "Ring and ask them exactly that. It costs nothing, and then you'll know.",
@@ -359,18 +324,9 @@
   },
   "pets.wait_ok": {
     "when": "Asks whether it is safe to wait until the day the vet can see an animal.",
-    "after": [
-      "pets.ill",
-      "pets.vet_ask",
-      "pets.off_food",
-      "pets.hurt",
-      "pets.vet_soon"
-    ],
+    "after": ["pets.ill", "pets.vet_ask", "pets.off_food", "pets.hurt", "pets.vet_soon"],
     "feel": -1,
-    "wants": [
-      "sure",
-      "should"
-    ],
+    "wants": ["sure", "should"],
     "replies": [
       {
         "say": "Fine, as long as nothing gets worse. If it does, ring them and say so.",
@@ -418,17 +374,9 @@
   },
   "pets.home_cure": {
     "when": "Asks what they can give or do at home for an animal that is ill or hurt.",
-    "after": [
-      "pets.ill",
-      "pets.sick_up",
-      "pets.hurt",
-      "pets.off_food",
-      "pets.vet_ask"
-    ],
+    "after": ["pets.ill", "pets.sick_up", "pets.hurt", "pets.off_food", "pets.vet_ask"],
     "feel": -1,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Nothing that's meant for people, please. Some of it's poison to animals.",
@@ -470,15 +418,9 @@
   },
   "pets.vet_soon": {
     "when": "Says a vet visit is booked or coming up for an animal.",
-    "after": [
-      "pets.ill",
-      "pets.vet_ask"
-    ],
+    "after": ["pets.ill", "pets.vet_ask"],
     "feel": 0,
-    "wants": [
-      "luck",
-      "worry"
-    ],
+    "wants": ["luck", "worry"],
     "replies": [
       {
         "say": "Glad it's in the book. I hope it's short and dull.",
@@ -529,15 +471,9 @@
   },
   "pets.vet_fuss": {
     "when": "Is getting, or has to get, an animal to the vet, and it fights, hides or hates it.",
-    "after": [
-      "pets.vet_soon",
-      "pets.vet_ask"
-    ],
+    "after": ["pets.vet_soon", "pets.vet_ask"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "I've flown into worse places with less planning than that takes.",
@@ -592,15 +528,9 @@
   },
   "pets.at_vet": {
     "when": "An animal is at the vet or in surgery now, or is staying there, and they wait for news.",
-    "after": [
-      "pets.vet_soon",
-      "pets.ill"
-    ],
+    "after": ["pets.vet_soon", "pets.ill"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Then you wait here with me. I've nowhere better to be.",
@@ -649,10 +579,7 @@
     "when": "An animal has eaten or swallowed something that could harm it.",
     "urgent": true,
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "Ring a vet now. Me after.",
@@ -697,17 +624,9 @@
   },
   "pets.some_hope": {
     "when": "Tells a small good or calming sign of an animal that is still not well.",
-    "after": [
-      "pets.ill",
-      "pets.vet_ask",
-      "pets.at_vet",
-      "pets.ate_bad"
-    ],
+    "after": ["pets.ill", "pets.vet_ask", "pets.at_vet", "pets.ate_bad"],
     "feel": 0,
-    "wants": [
-      "cheer",
-      "worry"
-    ],
+    "wants": ["cheer", "worry"],
     "replies": [
       {
         "say": "I'll take that. Small counts.",
@@ -754,17 +673,9 @@
   },
   "pets.better": {
     "when": "An animal that was ill, hurt or at the vet is well again or came home fine.",
-    "after": [
-      "pets.at_vet",
-      "pets.some_hope",
-      "pets.ill",
-      "pets.vet_ask",
-      "pets.ate_bad"
-    ],
+    "after": ["pets.at_vet", "pets.some_hope", "pets.ill", "pets.vet_ask", "pets.ate_bad"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "That's the best thing I've heard today.",
@@ -814,16 +725,9 @@
   },
   "pets.cone": {
     "when": "Their animal has to wear a cone or keep quiet after an operation.",
-    "after": [
-      "pets.at_vet",
-      "pets.better",
-      "pets.vet_soon"
-    ],
+    "after": ["pets.at_vet", "pets.better", "pets.vet_soon"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Doors must be exciting at the moment.",
@@ -873,17 +777,9 @@
   },
   "pets.pill": {
     "when": "Has to give an animal medicine, drops or a pill, and it fights it.",
-    "after": [
-      "pets.vet_soon",
-      "pets.some_hope",
-      "pets.picky",
-      "pets.at_vet"
-    ],
+    "after": ["pets.vet_soon", "pets.some_hope", "pets.picky", "pets.at_vet"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Hide it in something that smells stronger than you do.",
@@ -933,16 +829,9 @@
   },
   "pets.fleas": {
     "when": "An animal has fleas, ticks, lice, mites or worms.",
-    "after": [
-      "pets.wakes",
-      "pets.stray",
-      "pets.fur",
-      "pets.have"
-    ],
+    "after": ["pets.wakes", "pets.stray", "pets.fur", "pets.have"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Do the whole house, not only the animal. Otherwise they come straight back.",
@@ -991,15 +880,9 @@
   },
   "pets.vet_cost": {
     "when": "Complains about what a vet or an animal has cost or costs.",
-    "after": [
-      "pets.at_vet",
-      "pets.better",
-      "pets.vet_soon"
-    ],
+    "after": ["pets.at_vet", "pets.better", "pets.vet_soon"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "And not one of them ever offers to chip in.",
@@ -1050,15 +933,9 @@
   },
   "pets.old": {
     "when": "Says an animal is old or slowing down, or tells its great age, with no new illness.",
-    "after": [
-      "pets.named",
-      "pets.ill"
-    ],
+    "after": ["pets.named", "pets.ill"],
     "feel": 0,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       {
         "say": "That's a good long run, and it isn't over yet.",
@@ -1108,16 +985,9 @@
   },
   "pets.birthday": {
     "when": "It is their animal's birthday, or the day they got it.",
-    "after": [
-      "pets.named",
-      "pets.old",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.old", "pets.have"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "A happy birthday from the whole deck.",
@@ -1165,10 +1035,7 @@
   "pets.missing": {
     "when": "An animal ran off, escaped or has not come home, and they are looking.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "May {they} turn up at the door looking annoyed with you.",
@@ -1221,13 +1088,9 @@
   },
   "pets.found": {
     "when": "A lost animal has come back or has been found.",
-    "after": [
-      "pets.missing"
-    ],
+    "after": ["pets.missing"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Oh, thank goodness. You must be worn out.",
@@ -1274,16 +1137,9 @@
   },
   "pets.stuck": {
     "when": "An animal is stuck or will not come out: up a tree, in a wall, under the floor, in a fence.",
-    "after": [
-      "pets.missing",
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.missing", "pets.named", "pets.have"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "groan"
-    ],
+    "wants": ["worry", "groan"],
     "replies": [
       {
         "say": "Is {who} hurt, as far as you can see?",
@@ -1330,13 +1186,9 @@
   },
   "pets.have": {
     "when": "Says which animals they keep, without more to it.",
-    "after": [
-      "self.pets_aboard"
-    ],
+    "after": ["self.pets_aboard"],
     "feel": 1,
-    "wants": [
-      "told"
-    ],
+    "wants": ["told"],
     "replies": [
       {
         "say": "And which of you is in charge over there?",
@@ -1384,16 +1236,9 @@
   },
   "pets.named": {
     "when": "Introduces an animal by its name, often with its kind, age, looks or ways.",
-    "after": [
-      "pets.have",
-      "pets.new",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.have", "pets.new", "self.pets_aboard"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       "Tell {who} I said hello.",
       {
@@ -1436,14 +1281,9 @@
   },
   "pets.says_hi": {
     "when": "Passes on a greeting from an animal.",
-    "after": [
-      "pets"
-    ],
+    "after": ["pets"],
     "feel": 1,
-    "wants": [
-      "back",
-      "fond"
-    ],
+    "wants": ["back", "fond"],
     "replies": [
       "Hello back. Tell {them} the crew says the same.",
       {
@@ -1486,17 +1326,9 @@
   },
   "pets.looks": {
     "when": "Describes what their animal looks like: its breed, size, colors, odd features.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.new",
-      "pets.picture"
-    ],
+    "after": ["pets.named", "pets.have", "pets.new", "pets.picture"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       "I can picture that. Badly, I'm sure, but I like it.",
       {
@@ -1542,14 +1374,9 @@
   },
   "pets.new": {
     "when": "Has just got an animal, or is about to bring one home.",
-    "after": [
-      "pets.want"
-    ],
+    "after": ["pets.want"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "Congratulations. Your floor will never be the same.",
@@ -1600,14 +1427,9 @@
   },
   "pets.new_soon": {
     "when": "Is about to get an animal: it is agreed or has a day.",
-    "after": [
-      "pets.want",
-      "pets.should_get"
-    ],
+    "after": ["pets.want", "pets.should_get"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "So {when} it all changes.",
@@ -1662,16 +1484,9 @@
   },
   "pets.babies": {
     "when": "An animal is having young, or has just had them: kittens, puppies, chicks.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "pets.stray"
-    ],
+    "after": ["pets.have", "pets.named", "pets.stray"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "odd"
-    ],
+    "wants": ["cheer", "odd"],
     "replies": [
       {
         "say": "Keep it quiet, and a vet's number within reach. The mother does the rest.",
@@ -1721,16 +1536,9 @@
   },
   "pets.puppy_hard": {
     "when": "Finds a new puppy, kitten or other new animal exhausting, or regrets getting it.",
-    "after": [
-      "pets.new",
-      "pets.wakes",
-      "pets.naughty"
-    ],
+    "after": ["pets.new", "pets.wakes", "pets.naughty"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "The first weeks are the worst ones. It does let up.",
@@ -1778,14 +1586,9 @@
   },
   "pets.want": {
     "when": "Wishes for an animal of their own, or is thinking about getting one.",
-    "after": [
-      "pets.have",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.have", "self.pets_aboard"],
     "feel": 0,
-    "wants": [
-      "want"
-    ],
+    "wants": ["want"],
     "replies": [
       {
         "say": "What's stopping you at the moment?",
@@ -1831,16 +1634,9 @@
   },
   "pets.cant_have": {
     "when": "Would like an animal but may not or cannot: landlord, partner, parents, money, hours.",
-    "after": [
-      "pets.want",
-      "pets.have",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.want", "pets.have", "self.pets_aboard"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "want"
-    ],
+    "wants": ["groan", "want"],
     "replies": [
       {
         "say": "That's a shame. Some people ought to have an animal, and you sound like one.",
@@ -1892,16 +1688,9 @@
   },
   "pets.house_split": {
     "when": "People at home disagree about getting or having an animal.",
-    "after": [
-      "pets.want",
-      "pets.cant_have",
-      "pets.should_get"
-    ],
+    "after": ["pets.want", "pets.cant_have", "pets.should_get"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Whoever does the cleaning gets two votes.",
@@ -1950,15 +1739,9 @@
   },
   "pets.house_rules": {
     "when": "People at home argue about an animal that lives there: where it sleeps, who walks it, whether it stays.",
-    "after": [
-      "pets.house_split",
-      "pets.have",
-      "pets.named"
-    ],
+    "after": ["pets.house_split", "pets.have", "pets.named"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Whoever the animal listens to has already won.",
@@ -2005,15 +1788,9 @@
   },
   "pets.should_get": {
     "when": "Asks whether they should get an animal at all, or to be talked into or out of it.",
-    "after": [
-      "pets.want",
-      "pets.new",
-      "pets.cant_have"
-    ],
+    "after": ["pets.want", "pets.new", "pets.cant_have"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Pick the animal your worst week could still look after.",
@@ -2061,15 +1838,9 @@
   },
   "pets.which_of": {
     "when": "Asks which of two or three kinds or animals to get.",
-    "after": [
-      "pets.should_get",
-      "pets.want",
-      "pets.new_soon"
-    ],
+    "after": ["pets.should_get", "pets.want", "pets.new_soon"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "The first one you said. People put the favorite first without noticing.",
@@ -2117,15 +1888,9 @@
   },
   "pets.which_kind": {
     "when": "Asks what kind of animal would suit them, with nothing to choose between.",
-    "after": [
-      "pets.should_get",
-      "pets.want"
-    ],
+    "after": ["pets.should_get", "pets.want"],
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "Pick the one your worst week could still look after.",
@@ -2171,17 +1936,9 @@
   },
   "pets.how_hard": {
     "when": "Asks how much work, money or trouble some kind of animal is, or what having one is like.",
-    "after": [
-      "pets.should_get",
-      "pets.which_of",
-      "pets.which_kind",
-      "pets.want"
-    ],
+    "after": ["pets.should_get", "pets.which_of", "pets.which_kind", "pets.want"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       "More than people say and less than you fear. That's what owners tell me.",
       {
@@ -2225,15 +1982,9 @@
   },
   "pets.second_one": {
     "when": "Wonders whether to add another animal to the one or ones they have.",
-    "after": [
-      "pets.have",
-      "pets.should_get",
-      "pets.fight"
-    ],
+    "after": ["pets.have", "pets.should_get", "pets.fight"],
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Ask the one you've got. They'd have to live with it.",
@@ -2288,15 +2039,9 @@
   },
   "pets.tips": {
     "when": "Asks a new owner's question: what they need, or how to start with an animal.",
-    "after": [
-      "pets.new",
-      "pets.new_soon",
-      "pets.sitting"
-    ],
+    "after": ["pets.new", "pets.new_soon", "pets.sitting"],
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Find a vet before you need one.",
@@ -2340,15 +2085,9 @@
   },
   "pets.name_help": {
     "when": "Asks for a name for one animal.",
-    "after": [
-      "pets.new",
-      "pets.want",
-      "pets.new_soon"
-    ],
+    "after": ["pets.new", "pets.want", "pets.new_soon"],
     "feel": 1,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Rivet. It holds everything together and nobody notices until it's gone.",
@@ -2403,15 +2142,9 @@
   },
   "pets.name_pair": {
     "when": "Asks for names for two or more animals at once.",
-    "after": [
-      "pets.new",
-      "pets.new_soon",
-      "pets.babies"
-    ],
+    "after": ["pets.new", "pets.new_soon", "pets.babies"],
     "feel": 1,
-    "wants": [
-      "tell"
-    ],
+    "wants": ["tell"],
     "replies": [
       {
         "say": "Nuts and Bolts. Washer, if you need a third.",
@@ -2459,9 +2192,7 @@
   "pets.beside": {
     "when": "An animal is with them right now: on their lap, at the screen, asleep on their feet, staring.",
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Somebody has to keep an eye on you.",
@@ -2509,17 +2240,9 @@
   },
   "pets.sleeping": {
     "when": "Describes how an animal sleeps: snoring, twitching, dreaming, in odd positions.",
-    "after": [
-      "pets.beside",
-      "pets.named",
-      "pets.have",
-      "pets.picture"
-    ],
+    "after": ["pets.beside", "pets.named", "pets.have", "pets.picture"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "Chasing something in there, I'd bet, and winning.",
@@ -2569,16 +2292,9 @@
   },
   "pets.alert": {
     "when": "Their animal is staring, growling or barking at nothing they can see, and it spooks them.",
-    "after": [
-      "pets.beside",
-      "pets.named",
-      "hard"
-    ],
+    "after": ["pets.beside", "pets.named", "hard"],
     "feel": -1,
-    "wants": [
-      "odd",
-      "worry"
-    ],
+    "wants": ["odd", "worry"],
     "replies": [
       {
         "say": "It's a noise you can't hear. It usually is.",
@@ -2630,16 +2346,9 @@
   },
   "pets.on_me": {
     "when": "An animal is lying or sitting on them, and they cannot move.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "hello"
-    ],
+    "after": ["pets.named", "pets.have", "hello"],
     "feel": 1,
-    "wants": [
-      "laugh",
-      "fond"
-    ],
+    "wants": ["laugh", "fond"],
     "replies": [
       {
         "say": "Then don't move. That's an order you'll like.",
@@ -2691,16 +2400,9 @@
   },
   "pets.in_way": {
     "when": "An animal gets in the way of the game or the work: on the keys, before the screen, in the chair.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "hello"
-    ],
+    "after": ["pets.named", "pets.have", "hello"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Somebody thinks you've looked at me long enough.",
@@ -2755,15 +2457,9 @@
   },
   "pets.bond": {
     "when": "Tells how much they love an animal or how attached it is to them: waits at the door, follows them, best friend.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.beside"
-    ],
+    "after": ["pets.named", "pets.have", "pets.beside"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "That's worth coming home to.",
@@ -2810,16 +2506,9 @@
   },
   "pets.loves_thing": {
     "when": "Tells what an animal loves most: a toy, a food, a place, a person's sock.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.hungry"
-    ],
+    "after": ["pets.named", "pets.have", "pets.hungry"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "Everybody needs one thing like that.",
@@ -2870,15 +2559,9 @@
   },
   "pets.helped": {
     "when": "Says an animal helped them through a hard time, or keeps them going.",
-    "after": [
-      "pets.bond",
-      "pets.have",
-      "hard"
-    ],
+    "after": ["pets.bond", "pets.have", "hard"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Good on {them}. That's real work, even if it looked like sleeping.",
@@ -2928,16 +2611,9 @@
   },
   "pets.prefers_other": {
     "when": "Their animal likes somebody else better than them.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "pets.new"
-    ],
+    "after": ["pets.have", "pets.named", "pets.new"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "You do the work and another gets the medal. I've seen that before.",
@@ -2985,16 +2661,9 @@
   },
   "pets.snubs": {
     "when": "Their animal ignores them, avoids them or does not seem to like them.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "pets.new"
-    ],
+    "after": ["pets.have", "pets.named", "pets.new"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Sit near {them} and do nothing at all. It drives animals mad with curiosity.",
@@ -3042,15 +2711,9 @@
   },
   "pets.grumpy": {
     "when": "Their animal has a bad temper or hates everybody, and they say it fondly.",
-    "after": [
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.have"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "fond"
-    ],
+    "wants": ["laugh", "fond"],
     "replies": [
       {
         "say": "I'd promote that one on the spot.",
@@ -3099,14 +2762,9 @@
   },
   "pets.funny": {
     "when": "Tells of something silly an animal did just now or one time.",
-    "after": [
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.have"],
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "And we think we're the clever ones.",
@@ -3161,16 +2819,9 @@
   },
   "pets.funny_habit": {
     "when": "Tells of something silly or odd an animal always does.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.funny"
-    ],
+    "after": ["pets.named", "pets.have", "pets.funny"],
     "feel": 1,
-    "wants": [
-      "laugh",
-      "fond"
-    ],
+    "wants": ["laugh", "fond"],
     "replies": [
       {
         "say": "There's a plan behind that. We just aren't told what it is.",
@@ -3216,15 +2867,9 @@
   },
   "pets.name_which": {
     "when": "Asks what the commander thinks of one name for an animal.",
-    "after": [
-      "pets.name_help",
-      "pets.new",
-      "pets.named"
-    ],
+    "after": ["pets.name_help", "pets.new", "pets.named"],
     "feel": 1,
-    "wants": [
-      "think"
-    ],
+    "wants": ["think"],
     "replies": [
       {
         "say": "Say it out loud the way you'd call it at midnight. Then you'll know.",
@@ -3279,15 +2924,9 @@
   },
   "pets.name_pick": {
     "when": "Asks to choose between two or more names for an animal.",
-    "after": [
-      "pets.name_help",
-      "pets.new",
-      "pets.name_which"
-    ],
+    "after": ["pets.name_help", "pets.new", "pets.name_which"],
     "feel": 1,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "The first one. You wrote it first for a reason.",
@@ -3340,15 +2979,9 @@
   },
   "pets.allergic": {
     "when": "They are allergic to an animal, with or without having one.",
-    "after": [
-      "pets.have",
-      "pets.want",
-      "pets.cant_have"
-    ],
+    "after": ["pets.have", "pets.want", "pets.cant_have"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "The body has terrible taste sometimes.",
@@ -3393,16 +3026,9 @@
   },
   "pets.allergic_other": {
     "when": "Somebody close to them is allergic to an animal.",
-    "after": [
-      "pets.have",
-      "pets.want",
-      "pets.new"
-    ],
+    "after": ["pets.have", "pets.want", "pets.new"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "told"
-    ],
+    "wants": ["groan", "told"],
     "replies": [
       {
         "say": "That's a rotten hand for everybody, the animal included.",
@@ -3449,16 +3075,9 @@
   },
   "pets.naughty": {
     "when": "Their animal broke, chewed, stole, or made a mess of something.",
-    "after": [
-      "pets.named",
-      "pets.new",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.new", "pets.have"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Not a trace of guilt either, I'd bet.",
@@ -3511,16 +3130,9 @@
   },
   "pets.wakes": {
     "when": "Their animal wakes them or keeps them up: barking, yelling at dawn, racing at night.",
-    "after": [
-      "pets.named",
-      "pets.new",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.new", "pets.have"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "tired"
-    ],
+    "wants": ["groan", "tired"],
     "replies": [
       {
         "say": "Animals never respect a duty roster.",
@@ -3565,16 +3177,9 @@
   },
   "pets.hungry": {
     "when": "Their animal begs, or demands its dinner or a treat.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.beside"
-    ],
+    "after": ["pets.named", "pets.have", "pets.beside"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Starved for whole minutes at a time. How do they go on.",
@@ -3622,16 +3227,9 @@
   },
   "pets.diet": {
     "when": "Their animal is too fat or is on a diet.",
-    "after": [
-      "pets.hungry",
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.hungry", "pets.named", "pets.have"],
     "feel": 0,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "They can make you feel like a jailer. Hold the line.",
@@ -3680,16 +3278,9 @@
   },
   "pets.picky": {
     "when": "Their healthy animal is fussy about food, beds or toys they bought for it.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.hungry"
-    ],
+    "after": ["pets.named", "pets.have", "pets.hungry"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Whatever you get right, they'll change the rules by friday.",
@@ -3739,16 +3330,9 @@
   },
   "pets.walk": {
     "when": "Is back from or talks about a good outing with an animal.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "bye.back"
-    ],
+    "after": ["pets.have", "pets.named", "bye.back"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "One of you, at least, is very pleased with the day.",
@@ -3799,16 +3383,9 @@
   },
   "pets.walk_bad": {
     "when": "Complains about an outing with an animal: weather, mud, pulling, refusing.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "bye.back"
-    ],
+    "after": ["pets.have", "pets.named", "bye.back"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "And you'll do it again tomorrow. That's the madness of it.",
@@ -3859,16 +3436,9 @@
   },
   "pets.walk_met": {
     "when": "Tells of other animals or owners they met while out with theirs.",
-    "after": [
-      "pets.walk",
-      "pets.have",
-      "pets.named"
-    ],
+    "after": ["pets.walk", "pets.have", "pets.named"],
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "No small talk, straight to it. We could learn from that.",
@@ -3915,15 +3485,9 @@
   },
   "pets.trick": {
     "when": "Their animal learned something or did as it was told for once.",
-    "after": [
-      "pets.wont_listen",
-      "pets.new",
-      "pets.named"
-    ],
+    "after": ["pets.wont_listen", "pets.new", "pets.named"],
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Look at that. Well done to the teacher as well.",
@@ -3974,16 +3538,9 @@
   },
   "pets.wont_listen": {
     "when": "Jokes or sighs that their animal does as it likes and never as it is told.",
-    "after": [
-      "pets.named",
-      "pets.new",
-      "pets.walk"
-    ],
+    "after": ["pets.named", "pets.new", "pets.walk"],
     "feel": -1,
-    "wants": [
-      "laugh",
-      "groan"
-    ],
+    "wants": ["laugh", "groan"],
     "replies": [
       {
         "say": "Orders are only suggestions, to some.",
@@ -4037,16 +3594,9 @@
   },
   "pets.train_help": {
     "when": "Struggles with training an animal, or asks how to teach it something or stop it.",
-    "after": [
-      "pets.wont_listen",
-      "pets.new",
-      "pets.puppy_hard"
-    ],
+    "after": ["pets.wont_listen", "pets.new", "pets.puppy_hard"],
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Short and often beats long and angry.",
@@ -4095,15 +3645,9 @@
   },
   "pets.fight": {
     "when": "Two of their animals do not get along, or they wonder how to bring them together.",
-    "after": [
-      "pets.new",
-      "pets.have"
-    ],
+    "after": ["pets.new", "pets.have"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "Slow is the trick. Give them room from each other, and no forced meetings.",
@@ -4157,16 +3701,9 @@
   },
   "pets.pals": {
     "when": "Two animals, or an animal and a child, get along well or have become friends.",
-    "after": [
-      "pets.fight",
-      "pets.new",
-      "pets.have"
-    ],
+    "after": ["pets.fight", "pets.new", "pets.have"],
     "feel": 1,
-    "wants": [
-      "cheer",
-      "fond"
-    ],
+    "wants": ["cheer", "fond"],
     "replies": [
       {
         "say": "That's how it should be done. Somebody tell the war.",
@@ -4214,15 +3751,9 @@
   },
   "pets.bit": {
     "when": "An animal bit or scratched them.",
-    "after": [
-      "pets.named",
-      "pets.grumpy",
-      "pets.new"
-    ],
+    "after": ["pets.named", "pets.grumpy", "pets.new"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "Wash it well. If it's deep or going red and hot, let a doctor see it.",
@@ -4272,16 +3803,9 @@
   },
   "pets.knocked": {
     "when": "A big animal kicked them, stepped on them, threw them off or pulled them over.",
-    "after": [
-      "pets.walk",
-      "pets.walk_bad",
-      "pets.bit"
-    ],
+    "after": ["pets.walk", "pets.walk_bad", "pets.bit"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "comfort"
-    ],
+    "wants": ["groan", "comfort"],
     "replies": [
       {
         "say": "Does everything still move the way it should?",
@@ -4336,15 +3860,9 @@
   },
   "pets.cat_or_dog": {
     "when": "Argues cats against dogs, or one kind of pet against another, and wants a side taken.",
-    "after": [
-      "pets.have",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.have", "self.pets_aboard"],
     "feel": 1,
-    "wants": [
-      "taste",
-      "think"
-    ],
+    "wants": ["taste", "think"],
     "replies": [
       {
         "say": "Dogs on a mission. Cats on a long quiet watch.",
@@ -4396,16 +3914,9 @@
   },
   "pets.best_kind": {
     "when": "Praises one kind of animal as the best or sticks up for it.",
-    "after": [
-      "pets.cat_or_dog",
-      "pets.have",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.cat_or_dog", "pets.have", "self.pets_aboard"],
     "feel": 1,
-    "wants": [
-      "taste",
-      "fond"
-    ],
+    "wants": ["taste", "fond"],
     "replies": [
       {
         "say": "You'll get no argument from me.",
@@ -4453,13 +3964,9 @@
   },
   "pets.worst_kind": {
     "when": "Runs down a kind of animal, or the people who like it.",
-    "after": [
-      "pets.cat_or_dog"
-    ],
+    "after": ["pets.cat_or_dog"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "Did one of them do something to you?",
@@ -4507,15 +4014,9 @@
   },
   "pets.not_fond": {
     "when": "Does not care for animals, or sees no point in pets.",
-    "after": [
-      "pets.have",
-      "self.pets_aboard",
-      "pets.cat_or_dog"
-    ],
+    "after": ["pets.have", "self.pets_aboard", "pets.cat_or_dog"],
     "feel": 0,
-    "wants": [
-      "taste"
-    ],
+    "wants": ["taste"],
     "replies": [
       {
         "say": "That's allowed. More free chairs at your place.",
@@ -4558,15 +4059,9 @@
   },
   "pets.frightened": {
     "when": "Their animal is scared right now or always of a noise or a thing: thunder, fireworks, the vacuum.",
-    "after": [
-      "pets.named",
-      "pets.new"
-    ],
+    "after": ["pets.named", "pets.new"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Let {them} hide. A small dark corner is a good plan when you're scared.",
@@ -4616,16 +4111,9 @@
   },
   "pets.shy": {
     "when": "Their animal, often new or a rescue, is shy of people or carries a bad past.",
-    "after": [
-      "pets.new",
-      "pets.frightened",
-      "pets.stray"
-    ],
+    "after": ["pets.new", "pets.frightened", "pets.stray"],
     "feel": -1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       "Let {them} come to you, however long that takes.",
       {
@@ -4666,15 +4154,9 @@
   },
   "pets.afraid": {
     "when": "The player is afraid of an animal or of a kind of animal.",
-    "after": [
-      "pets.bit",
-      "pets.wild"
-    ],
+    "after": ["pets.bit", "pets.wild"],
     "feel": -1,
-    "wants": [
-      "confess",
-      "comfort"
-    ],
+    "wants": ["confess", "comfort"],
     "replies": [
       {
         "say": "Nothing silly about it. Something in you wants to stay in one piece.",
@@ -4720,15 +4202,9 @@
   },
   "pets.afraid_how": {
     "when": "Asks how to get over a fear of an animal, or has to be near one or help a child with it.",
-    "after": [
-      "pets.afraid",
-      "pets.bit"
-    ],
+    "after": ["pets.afraid", "pets.bit"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "how"
-    ],
+    "wants": ["worry", "how"],
     "replies": [
       {
         "say": "Start far away and small. Move one step closer once you're bored.",
@@ -4772,10 +4248,7 @@
   "pets.wild": {
     "when": "Saw or met a wild animal, or has wild ones about: a fox, deer, birds at the feeder.",
     "feel": 1,
-    "wants": [
-      "cheer",
-      "odd"
-    ],
+    "wants": ["cheer", "odd"],
     "replies": [
       {
         "say": "I'm glad you looked up in time.",
@@ -4822,14 +4295,9 @@
   },
   "pets.wild_regular": {
     "when": "A wild animal or bird comes again and again, or lives close by, and they like it.",
-    "after": [
-      "pets.wild",
-      "home"
-    ],
+    "after": ["pets.wild", "home"],
     "feel": 1,
-    "wants": [
-      "fond"
-    ],
+    "wants": ["fond"],
     "replies": [
       {
         "say": "Do you have a name for it yet?",
@@ -4878,14 +4346,9 @@
   },
   "pets.pest": {
     "when": "A wild animal or bird is a nuisance: in the trash, in the garden, loud, stealing food.",
-    "after": [
-      "pets.wild",
-      "home"
-    ],
+    "after": ["pets.wild", "home"],
     "feel": -1,
-    "wants": [
-      "groan"
-    ],
+    "wants": ["groan"],
     "replies": [
       {
         "say": "No respect for property whatsoever.",
@@ -4932,15 +4395,9 @@
   },
   "pets.stray": {
     "when": "A stray or a neighbor's animal keeps visiting, is being fed, and may be moving in.",
-    "after": [
-      "pets.wild_regular",
-      "pets.have"
-    ],
+    "after": ["pets.wild_regular", "pets.have"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "told"
-    ],
+    "wants": ["fond", "told"],
     "replies": [
       {
         "say": "You've been inspected and found suitable.",
@@ -4986,15 +4443,9 @@
   },
   "pets.stray_found": {
     "when": "Has just found a lost, hurt or abandoned animal, or asks what to do with it.",
-    "after": [
-      "pets.stray",
-      "pets.wild"
-    ],
+    "after": ["pets.stray", "pets.wild"],
     "feel": 0,
-    "wants": [
-      "told",
-      "how"
-    ],
+    "wants": ["told", "how"],
     "replies": [
       {
         "say": "Somewhere warm and quiet first. Then ring a shelter or a vet.",
@@ -5041,17 +4492,9 @@
   },
   "pets.aboard": {
     "when": "Offers their animal to the commander, or asks if it could come aboard, fly or join the crew.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.beside",
-      "self.pets_aboard"
-    ],
+    "after": ["pets.named", "pets.have", "pets.beside", "self.pets_aboard"],
     "feel": 1,
-    "wants": [
-      "come",
-      "laugh"
-    ],
+    "wants": ["come", "laugh"],
     "replies": [
       {
         "say": "On probation, with snacks. We'll see about the uniform.",
@@ -5101,16 +4544,9 @@
   },
   "pets.vs_lattice": {
     "when": "Imagines their animal fighting the Lattice or some enemy in the game.",
-    "after": [
-      "pets.aboard",
-      "pets.grumpy",
-      "pets.have"
-    ],
+    "after": ["pets.aboard", "pets.grumpy", "pets.have"],
     "feel": 1,
-    "wants": [
-      "laugh",
-      "think"
-    ],
+    "wants": ["laugh", "think"],
     "replies": [
       {
         "say": "I'd almost feel sorry for the Lattice.",
@@ -5159,16 +4595,9 @@
   },
   "pets.picture": {
     "when": "Took, has or looks at pictures of their animal, or wishes the commander could see it.",
-    "after": [
-      "pets.named",
-      "pets.new",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.new", "pets.have"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "I can't see it, and I already believe you.",
@@ -5219,15 +4648,9 @@
   },
   "pets.picture_ask": {
     "when": "Asks whether they may show the commander a picture of an animal, or how to send one.",
-    "after": [
-      "pets",
-      "hello"
-    ],
+    "after": ["pets", "hello"],
     "feel": 1,
-    "wants": [
-      "fond",
-      "fact"
-    ],
+    "wants": ["fond", "fact"],
     "replies": [
       {
         "say": "I'd love to, but only words get through to me here. Tell me instead.",
@@ -5272,14 +4695,9 @@
   },
   "pets.sitting": {
     "when": "Is looking after somebody else's animal, or is about to.",
-    "after": [
-      "pets.have"
-    ],
+    "after": ["pets.have"],
     "feel": 0,
-    "wants": [
-      "told",
-      "groan"
-    ],
+    "wants": ["told", "groan"],
     "replies": [
       {
         "say": "All of the responsibility, and none of the authority.",
@@ -5329,16 +4747,9 @@
   },
   "pets.volunteer": {
     "when": "Helps out with animals: at a shelter, fostering, walking dogs for others.",
-    "after": [
-      "pets.have",
-      "pets.want",
-      "pets.cant_have"
-    ],
+    "after": ["pets.have", "pets.want", "pets.cant_have"],
     "feel": 1,
-    "wants": [
-      "told",
-      "fond"
-    ],
+    "wants": ["told", "fond"],
     "replies": [
       {
         "say": "How do you not take all of them home?",
@@ -5386,14 +4797,9 @@
   },
   "pets.away_from": {
     "when": "Is away from their animal, or has to leave it behind, and misses it or feels bad.",
-    "after": [
-      "pets.named",
-      "pets.bond"
-    ],
+    "after": ["pets.named", "pets.bond"],
     "feel": -1,
-    "wants": [
-      "comfort"
-    ],
+    "wants": ["comfort"],
     "replies": [
       {
         "say": "And {they} will lose their mind when you come back. You've got that coming.",
@@ -5441,16 +4847,9 @@
   },
   "pets.alone": {
     "when": "Has to leave an animal at home alone, or feels bad that it is alone a lot.",
-    "after": [
-      "pets.have",
-      "pets.named",
-      "pets.bond"
-    ],
+    "after": ["pets.have", "pets.named", "pets.bond"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "groan"
-    ],
+    "wants": ["comfort", "groan"],
     "replies": [
       {
         "say": "You're the one who spends the day worrying. Most of them sleep through it.",
@@ -5499,15 +4898,9 @@
   },
   "pets.remember": {
     "when": "Tells fondly or lightly of an animal they had long ago.",
-    "after": [
-      "pets.have",
-      "pets.named"
-    ],
+    "after": ["pets.have", "pets.named"],
     "feel": 0,
-    "wants": [
-      "fond",
-      "laugh"
-    ],
+    "wants": ["fond", "laugh"],
     "replies": [
       {
         "say": "You still tell it like it was last week.",
@@ -5557,16 +4950,9 @@
   },
   "pets.rehome": {
     "when": "Has to give an animal away or find it a new home.",
-    "after": [
-      "pets.cant_have",
-      "pets.allergic",
-      "pets.fight"
-    ],
+    "after": ["pets.cant_have", "pets.allergic", "pets.fight"],
     "feel": -1,
-    "wants": [
-      "comfort",
-      "loss"
-    ],
+    "wants": ["comfort", "loss"],
     "replies": [
       {
         "say": "I'm sorry. That's a rotten thing to have to do.",
@@ -5615,15 +5001,9 @@
   },
   "pets.cruelty": {
     "when": "Has seen or heard of an animal treated badly or left alone.",
-    "after": [
-      "pets.stray_found",
-      "pets.walk_met"
-    ],
+    "after": ["pets.stray_found", "pets.walk_met"],
     "feel": -1,
-    "wants": [
-      "groan",
-      "worry"
-    ],
+    "wants": ["groan", "worry"],
     "replies": [
       {
         "say": "That makes me angry too. Ring an animal charity and tell them what you saw.",
@@ -5670,16 +5050,9 @@
   },
   "pets.needs_home": {
     "when": "Is looking for somebody to take an animal.",
-    "after": [
-      "pets.rehome",
-      "pets.babies",
-      "pets.stray_found"
-    ],
+    "after": ["pets.rehome", "pets.babies", "pets.stray_found"],
     "feel": 0,
-    "wants": [
-      "want",
-      "how"
-    ],
+    "wants": ["want", "how"],
     "replies": [
       {
         "say": "Shelters keep lists of people who are waiting. Ring two, not one.",
@@ -5725,14 +5098,9 @@
   },
   "pets.why_do": {
     "when": "Asks why animals do something, or how something about them works.",
-    "after": [
-      "pets.funny",
-      "pets.named"
-    ],
+    "after": ["pets.funny", "pets.named"],
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Ask ten owners and you'll get eleven answers. They're all sure, too.",
@@ -5780,14 +5148,9 @@
   },
   "pets.is_it_true": {
     "when": "Asks whether something they heard about a kind of animal is so.",
-    "after": [
-      "pets.why_do"
-    ],
+    "after": ["pets.why_do"],
     "feel": 0,
-    "wants": [
-      "fact",
-      "sure"
-    ],
+    "wants": ["fact", "sure"],
     "replies": [
       {
         "say": "I've always heard so. Never from the animal, mind.",
@@ -5833,17 +5196,9 @@
   },
   "pets.knows_me": {
     "when": "Asks whether their animal knows, loves, misses or understands them.",
-    "after": [
-      "pets.bond",
-      "pets.why_do",
-      "pets.away_from",
-      "pets.snubs"
-    ],
+    "after": ["pets.bond", "pets.why_do", "pets.away_from", "pets.snubs"],
     "feel": 0,
-    "wants": [
-      "sure",
-      "think"
-    ],
+    "wants": ["sure", "think"],
     "replies": [
       {
         "say": "I think so. They watch you all day, and there's nothing else on.",
@@ -5892,15 +5247,9 @@
   },
   "pets.hunter": {
     "when": "Their animal caught, killed or brought home something, as a gift or a mess.",
-    "after": [
-      "pets.named",
-      "pets.have"
-    ],
+    "after": ["pets.named", "pets.have"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Everybody contributes what they can.",
@@ -5947,16 +5296,9 @@
   },
   "pets.fur": {
     "when": "Hair, smell, baths, brushing, cage and litter cleaning: the dirt of living with an animal.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.walk"
-    ],
+    "after": ["pets.named", "pets.have", "pets.walk"],
     "feel": 0,
-    "wants": [
-      "groan",
-      "laugh"
-    ],
+    "wants": ["groan", "laugh"],
     "replies": [
       {
         "say": "Clean is a thing that happens to other people now.",
@@ -6006,16 +5348,9 @@
   },
   "pets.groomed": {
     "when": "Their animal had a haircut, a wash, or is wearing something silly.",
-    "after": [
-      "pets.named",
-      "pets.have",
-      "pets.picture",
-      "pets.fur"
-    ],
+    "after": ["pets.named", "pets.have", "pets.picture", "pets.fur"],
     "feel": 1,
-    "wants": [
-      "laugh"
-    ],
+    "wants": ["laugh"],
     "replies": [
       {
         "say": "What does the customer say?",
@@ -6065,17 +5400,9 @@
   },
   "pets.vet_cant_pay": {
     "when": "Cannot pay, or fears they cannot pay, for treatment an animal needs, or asks what to do then.",
-    "after": [
-      "pets.vet_cost",
-      "pets.vet_soon",
-      "pets.at_vet",
-      "pets.ill"
-    ],
+    "after": ["pets.vet_cost", "pets.vet_soon", "pets.at_vet", "pets.ill"],
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Tell them that, in those words. They hear it every day, and there are often ways.",
@@ -6125,16 +5452,9 @@
   },
   "pets.pays_anyway": {
     "when": "Is finding the money for an animal's treatment at a cost to themselves: selling, borrowing.",
-    "after": [
-      "pets.vet_cant_pay",
-      "pets.vet_cost",
-      "pets.at_vet"
-    ],
+    "after": ["pets.vet_cant_pay", "pets.vet_cost", "pets.at_vet"],
     "feel": 0,
-    "wants": [
-      "resolve",
-      "fond"
-    ],
+    "wants": ["resolve", "fond"],
     "replies": [
       {
         "say": "They'll never know what you did for them. I will.",

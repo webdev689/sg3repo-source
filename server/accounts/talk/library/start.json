@@ -2,9 +2,7 @@
   "start.first": {
     "when": "Is new and asks what to do first, or what to do now that the opening is over.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Go see your Foundry's envoy in Sol Court and hire somebody. Then fly one Easy mission together.",
@@ -65,10 +63,7 @@
   "start.who_talk": {
     "when": "Asks whom to talk to in Sol Court, or who the people there are.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Your Foundry's envoy, at the counter in your faction hall. The rest are mostly passing the time.",
@@ -119,10 +114,7 @@
   "start.lost_court": {
     "when": "Cannot find their way in Sol Court, or asks where the hall, the envoy or a shop is.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Press Tab for the city directory. Pick the place and a pin walks you there.",
@@ -171,10 +163,7 @@
   "start.broke": {
     "when": "Complains that they have no Credits or never have enough, and wants to know why.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Mostly it comes down to getting out. A finished mission with nobody home pays a quarter.",
@@ -233,9 +222,7 @@
   "start.amount": {
     "when": "Names how many Credits they have and asks whether that is bad, normal or good for where they are.",
     "feel": 0,
-    "wants": [
-      "sure"
-    ],
+    "wants": ["sure"],
     "replies": [
       {
         "say": "There's no right number. Early on it goes out as fast as it comes in.",
@@ -293,9 +280,7 @@
   "start.get_credits": {
     "when": "Asks how to earn Credits, or how to earn them faster.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Win and get out. That's the whole trade, and Easy pays eighty a time.",
@@ -347,10 +332,7 @@
   "start.buy_first": {
     "when": "Asks what to spend their first Credits on, or what is worth buying early.",
     "feel": 0,
-    "wants": [
-      "should",
-      "how"
-    ],
+    "wants": ["should", "how"],
     "replies": [
       {
         "say": "People, until four of you can go. After that, the Medpatch case.",
@@ -403,9 +385,7 @@
   "start.buy_or_go": {
     "when": "Asks whether to buy or prepare something before the first missions, or just go.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Hire if you can pay for it, then just go. The kit you have is fine for Easy.",
@@ -460,9 +440,7 @@
   "start.envoy": {
     "when": "Asks who or what an envoy is, or what an envoy does for them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       "An envoy runs a faction's counter in Sol Court. They hire out people, sell gear and buy your spares.",
       {
@@ -502,10 +480,7 @@
   "start.save_up": {
     "when": "Wonders whether to save their Credits or spend them, or has decided to hold on to them.",
     "feel": 0,
-    "wants": [
-      "should",
-      "resolve"
-    ],
+    "wants": ["should", "resolve"],
     "replies": [
       {
         "say": "Keep a hundred back, always. The rest is yours to spend.",
@@ -555,9 +530,7 @@
   "start.free_kit": {
     "when": "Asks whether basic gear is free, what they start with, or whether they need to pay for it again.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The basics are free. Medpatches, Frags and a blade come with every soldier, every mission.",
@@ -596,10 +569,7 @@
   "start.lend": {
     "when": "Asks the commander to lend or give them Credits or gear.",
     "feel": 0,
-    "wants": [
-      "want",
-      "come"
-    ],
+    "wants": ["want", "come"],
     "replies": [
       {
         "say": "Can't, I'm afraid. What's in my hold stays with my ship, and yours with yours.",
@@ -649,9 +619,7 @@
   "start.pay_real": {
     "when": "Asks whether they must pay real money, or whether others buy their way ahead.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Credits come from missions, and so do the guns. No card needed.",
@@ -698,9 +666,7 @@
   "start.where_hire": {
     "when": "Asks how or where to hire soldiers, or when new ones turn up.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "At your own faction's hall in Sol Court. The envoy has six candidates up, a hundred Credits each.",
@@ -742,9 +708,7 @@
   "start.pick_recruit": {
     "when": "Asks how to choose a recruit, or what to look for in one.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Read the traits, not the face. First Responder gets you up faster, and that's worth a hundred.",
@@ -796,9 +760,7 @@
   "start.compare_recruits": {
     "when": "Names or describes two particular recruits and asks which to take.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Whichever one gets you off the ground faster. If neither does, take the tougher.",
@@ -851,10 +813,7 @@
   "start.how_many": {
     "when": "Asks how many soldiers they should or can have.",
     "feel": 0,
-    "wants": [
-      "should",
-      "fact"
-    ],
+    "wants": ["should", "fact"],
     "replies": [
       {
         "say": "Four who can fly, to begin with. After that, one or two spare.",
@@ -898,9 +857,7 @@
   "start.traits_what": {
     "when": "Asks what traits are in general, how they work or where to read about them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "A trait is a small habit that helps or costs a soldier a little. Their card says how much.",
@@ -944,10 +901,7 @@
   "start.trait_bad": {
     "when": "Worries that a soldier's trait or nature is a bad one.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "worry"
-    ],
+    "wants": ["sure", "worry"],
     "replies": [
       {
         "say": "Not bad, just a tilt. Use them where it helps and you'll forget the rest.",
@@ -998,9 +952,7 @@
   "start.trait_train": {
     "when": "Asks whether traits can be changed, trained away, added or improved.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Traits are for life. What grows is their rank, and a Corporal can learn a drill.",
@@ -1052,10 +1004,7 @@
   "start.one_recruit": {
     "when": "Describes one particular recruit and asks whether to hire them.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "I'd take them. You sound half sold already, and nothing there puts me off.",
@@ -1106,9 +1055,7 @@
   "start.new_faces": {
     "when": "Asks when new recruits show up, or why the list of recruits is the same or so short.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Two of the six change each midnight, by UTC. Nobody good today, look again tomorrow.",
@@ -1156,9 +1103,7 @@
   "start.train": {
     "when": "Asks how their soldiers get better: ranks, drills, mentors.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Take them along and bring them back. Every mission they survive moves them up a little.",
@@ -1207,9 +1152,7 @@
   "start.hired": {
     "when": "Tells that they have hired somebody, or how their first soldiers are doing.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. Now you've got somebody to come home for.",
@@ -1258,9 +1201,7 @@
   "start.equip": {
     "when": "Asks how to put gear on a soldier, or where the thing they bought has gone.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "The crew screen, in the passage aboard your ship. Pick the soldier, pick the slot.",
@@ -1304,9 +1245,7 @@
   "start.alone": {
     "when": "Asks whether anybody goes with them on missions, or whether other players must.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "You can go alone, but hired soldiers come with you and fight. I'd bring some.",
@@ -1357,9 +1296,7 @@
   "start.play_as": {
     "when": "Asks whom they play as on the ground, or what a Starfarer and a commander are.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "On the ground you're one of your soldiers, a Starfarer. Your commander stays on the ship.",
@@ -1405,9 +1342,7 @@
   "start.can_die": {
     "when": "Asks whether their commander can die for good, or whether it is ever game over.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Your commander can't die. Your soldiers can, and the dead stay dead.",
@@ -1448,9 +1383,7 @@
   "start.afraid_lose": {
     "when": "Is afraid to risk their soldiers on a mission.",
     "feel": -1,
-    "wants": [
-      "worry"
-    ],
+    "wants": ["worry"],
     "replies": [
       {
         "say": "Go on Easy until it feels better. Most people come home from Easy.",
@@ -1503,9 +1436,7 @@
   "start.pick_faction": {
     "when": "Has to choose a faction and asks which one, or which is best.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "None is stronger, so go by the guns. Dorset's are plain bullets, which is a gentle start.",
@@ -1564,9 +1495,7 @@
   "start.faction_diff": {
     "when": "Asks how the factions differ.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The guns, mostly. Crimson vents, Jovian builds pressure, Saturnian beams, Dorset shoots plain bullets.",
@@ -1611,10 +1540,7 @@
   "start.crimson": {
     "when": "Asks about the Crimson Foundry or is thinking of joining it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Order, discipline and guns that never need a magazine. They vent heat instead of reloading.",
@@ -1665,10 +1591,7 @@
   "start.jovian": {
     "when": "Asks about the Jovian Syndicate or is thinking of joining it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Traders and fuel people from Jupiter. Their guns reward you for pausing between shots.",
@@ -1718,10 +1641,7 @@
   "start.saturnian": {
     "when": "Asks about the Saturnian Collective or is thinking of joining it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Farmers with beam guns. Their orbital farms fed the old solar system once.",
@@ -1772,10 +1692,7 @@
   "start.dorset": {
     "when": "Asks about the Dorset Consortium or is thinking of joining it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "think"
-    ],
+    "wants": ["fact", "think"],
     "replies": [
       {
         "say": "Plain bullets, straight talk, and a deep suspicion of everybody. Easy guns to learn on.",
@@ -1823,10 +1740,7 @@
   "start.change_faction": {
     "when": "Asks whether a faction can be changed later.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "A pledge is for life, for that commander. A second commander can choose another.",
@@ -1877,10 +1791,7 @@
   "start.regret_faction": {
     "when": "Thinks they picked the wrong faction, or is unhappy with theirs.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "confess"
-    ],
+    "wants": ["groan", "confess"],
     "replies": [
       {
         "say": "Give it a week of missions first. Most people hate a gun right up until it clicks.",
@@ -1929,9 +1840,7 @@
   "start.faction_guns": {
     "when": "Asks how the guns of one faction work, or how the factions' guns differ.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Crimson vents heat and Jovian wants a pause. Saturnian beams want one target, and Dorset is bullets.",
@@ -1979,9 +1888,7 @@
   "start.friend_faction": {
     "when": "Has friends in another faction and asks whether they can still play together.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Against the Lattice, anybody can fight together. Only Conquest wants you all on the same side.",
@@ -2030,10 +1937,7 @@
   "start.picked_faction": {
     "when": "Says which faction they chose, or that they have made up their mind.",
     "feel": 1,
-    "wants": [
-      "resolve",
-      "cheer"
-    ],
+    "wants": ["resolve", "cheer"],
     "replies": [
       {
         "say": "Good. That's the hard part over. Go and see your hall, they'll want to look at you.",
@@ -2088,9 +1992,7 @@
   "start.faction_money": {
     "when": "Has heard that one faction earns more, pays less or gets extra, and asks whether it is true.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Everybody earns the same for the same mission, whatever they wear.",
@@ -2137,9 +2039,7 @@
   "start.no_pledge": {
     "when": "Asks whether they must join a faction, or about Terra, Deep Reach or staying neutral.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Four to choose from, and that's all. Without a pledge you can fight the Lattice, but never hire.",
@@ -2189,10 +2089,7 @@
   "start.second_commander": {
     "when": "Asks about making a second commander, or what it would share with the first.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "should"
-    ],
+    "wants": ["fact", "should"],
     "replies": [
       {
         "say": "You have four slots, and each holds its own commander, crew and pledge. They share nothing but you.",
@@ -2240,9 +2137,7 @@
   "start.which_planet": {
     "when": "Asks which planet to go to, mostly for a first time.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Anywhere with an open front. Juniper's close to home and all old farms and rain, if it has one.",
@@ -2294,10 +2189,7 @@
   "start.planet_danger": {
     "when": "Asks whether one planet or kind of planet is more dangerous than another.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "You set the danger yourself, with the difficulty. The planet mostly changes the ground and the weather.",
@@ -2348,9 +2240,7 @@
   "start.how_land": {
     "when": "Asks how to start a mission or get down to a planet from the ship.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Bridge, map table, E. Warp somewhere, plan a mission there, lock it in, then take a pad.",
@@ -2399,10 +2289,7 @@
   "start.cant_land": {
     "when": "Cannot land or start a mission somewhere, and asks why.",
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Two usual reasons. Either there's no fight in that region, or no mission's locked in yet.",
@@ -2453,9 +2340,7 @@
   "start.go_back": {
     "when": "Asks whether they can change planet or come back after going somewhere, or are stuck there.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Nobody's ever stuck. Open the map table and warp somewhere else whenever you like.",
@@ -2506,9 +2391,7 @@
   "start.to_court": {
     "when": "Asks how to get to Sol Court from the ship, or back aboard the ship.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Hold N, either way. From the ship it only works while you're at Raum.",
@@ -2558,9 +2441,7 @@
   "start.intel": {
     "when": "Asks what Intel is or what it is for.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Intel is what we know about a planet before you go. Landing sites, weather, who's fighting.",
@@ -2609,9 +2490,7 @@
   "start.currencies": {
     "when": "Asks what Credits, Alloy or Shards are for, or how they differ.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Credits buy people and gear. Alloy is for the ship and its ordnance. Shards only buy looks.",
@@ -2659,9 +2538,7 @@
   "start.word_other": {
     "when": "Does not know a word or sign on the screen and asks what it means.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Copy it if it's a word, or tell me what it looks like. Which one is it?",
@@ -2706,10 +2583,7 @@
   "start.tutorial": {
     "when": "Asks about the tutorial: whether there is one, how to see it again or skip it.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "There's a tour called First Watch. Open Pause, then Settings, then Gameplay, and start it there.",
@@ -2760,9 +2634,7 @@
   "start.keys_move": {
     "when": "Asks which key runs, jumps, climbs, crouches or slides.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Shift to run, Space to jump or climb, C to crouch. Press C at a run and you slide.",
@@ -2810,9 +2682,7 @@
   "start.keys_fight": {
     "when": "Asks which key reloads, throws, strikes, draws the blade or uses a Medpatch.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "R reloads, G throws, V strikes. F uses your patch, or whatever's in that slot.",
@@ -2860,9 +2730,7 @@
   "start.keys_menu": {
     "when": "Asks how to open the map, the Codex, orders, strikes, chat or other menus on a mission.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "M opens the Codex with your map. T gives orders, Q calls down strikes, Y opens chat.",
@@ -2910,9 +2778,7 @@
   "start.keys_change": {
     "when": "Asks how to see or change the controls, or for settings that make playing easier.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Pause, then Settings. Every key can be moved there, and aim assistance switched on.",
@@ -2960,10 +2826,7 @@
   "start.overwhelmed": {
     "when": "Feels lost or buried because there is too much to take in.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Ignore nearly all of it. Hire somebody, fly an Easy mission, and leave the rest for another day.",
@@ -3016,10 +2879,7 @@
   "start.feel_dumb": {
     "when": "Apologizes for asking basic questions, or calls themselves dumb or slow for being new.",
     "feel": -1,
-    "wants": [
-      "sorry",
-      "confess"
-    ],
+    "wants": ["sorry", "confess"],
     "replies": [
       {
         "say": "Ask away. The ones who don't ask are the ones we end up carrying.",
@@ -3068,10 +2928,7 @@
   "start.hold_back": {
     "when": "Fears being bad in front of others: letting a squad down, being yelled at or kicked.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "Stay close, revive whoever falls, and nobody will care how you shoot.",
@@ -3123,9 +2980,7 @@
   "start.find_team": {
     "when": "Asks how to get friends, or people they know, into one squad or Company.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Open Social and invite them. That makes a Company, up to four, and whoever leads picks the mission.",
@@ -3177,9 +3032,7 @@
   "start.device": {
     "when": "Asks whether it plays with a controller, on a phone, a tablet or another machine.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It takes keyboard, controller or touch. Use whatever your hands already know.",
@@ -3228,10 +3081,7 @@
   "start.teach_me": {
     "when": "Asks the commander to show them how, help them or come along while they learn.",
     "feel": 0,
-    "wants": [
-      "how",
-      "come"
-    ],
+    "wants": ["how", "come"],
     "replies": [
       {
         "say": "Gladly. An Easy one, you lead, and I'll say something when it matters.",
@@ -3284,9 +3134,7 @@
   "start.tips": {
     "when": "Asks for general advice as a beginner, or what others wish they had known.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "The job isn't done until you're in the ring. More people lose it on the way home than on the way in.",
@@ -3343,9 +3191,7 @@
   "start.new_friend": {
     "when": "Is bringing somebody new to the game and asks how to make it go well.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Easy, and let them do the important bit. People come back for the part they did themselves.",
@@ -3399,9 +3245,7 @@
   "start.point": {
     "when": "Asks what the game is about, what the goal is or whom they fight.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "People lost one home already. The Axis wants to remake this one, and we're in its way.",
@@ -3451,9 +3295,7 @@
   "start.pvp": {
     "when": "Asks whether other players can attack them or whether they fight other players.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Players never fight each other here. Whatever shoots at you belongs to the war.",
@@ -3505,10 +3347,7 @@
   "start.no_pay": {
     "when": "Got little or nothing for a mission they flew and asks why.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "A finished job with nobody home pays a quarter.",
@@ -3553,9 +3392,7 @@
   "start.kill_pay": {
     "when": "Asks whether killing enemies pays, or why it does not.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Hardly. About one in a hundred drops five Credits, and the mission pays the rest.",
@@ -3598,10 +3435,7 @@
   "start.side_pay": {
     "when": "Asks for a way to get Credits other than missions: something daily, without fighting, selling or trading.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "Selling is the only other way. Envoys buy the spare gear and trinkets you bring back.",
@@ -3646,9 +3480,7 @@
   "start.reserve": {
     "when": "Asks whether to keep some Credits back for a bad day, and how much.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "A hundred, always. That's one recruit, and one recruit gets you going again.",
@@ -3691,10 +3523,7 @@
   "start.start_zero": {
     "when": "Is surprised that a new commander starts with no Credits, or asks how to begin with nothing.",
     "feel": -1,
-    "wants": [
-      "groan",
-      "how"
-    ],
+    "wants": ["groan", "how"],
     "replies": [
       {
         "say": "Everybody does. Fly one on Easy with the soldier you have, and that pays eighty.",
@@ -3737,10 +3566,7 @@
   "start.enough_people": {
     "when": "Asks whether the one, two or three people they have are enough to fly with.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "should"
-    ],
+    "wants": ["sure", "should"],
     "replies": [
       {
         "say": "Two is plenty for Easy. Stay within reach of each other and you'll be fine.",
@@ -3785,9 +3611,7 @@
   "start.recruit_kit": {
     "when": "Asks whether a recruit brings a gun and gear, or has to be given them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They come with a gun and gear, all in the hundred. You can take them down the same night.",
@@ -3827,9 +3651,7 @@
   "start.refill": {
     "when": "Asks whether Medpatches, grenades or ammo must be bought again once they are used.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They fill up again for every mission. Use them, that's what they're for.",
@@ -3872,9 +3694,7 @@
   "start.envoy_named": {
     "when": "Names one of the four envoys and asks who that is or whose they are.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "One of the four envoys. Kade is Crimson, Ishii Jovian, Solis Saturnian and Vale Dorset.",
@@ -3920,9 +3740,7 @@
   "start.hire_other": {
     "when": "Asks whether they can hire from a faction that is not their own, or why they cannot.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Only your own hall hires to you. The other three will sell you gear all day.",
@@ -3965,10 +3783,7 @@
   "start.recruit_wait": {
     "when": "Likes a recruit but cannot hire them yet, and asks whether they will still be there.",
     "feel": 0,
-    "wants": [
-      "worry",
-      "fact"
-    ],
+    "wants": ["worry", "fact"],
     "replies": [
       {
         "say": "Pin them. Then your own refresh can't send them away while you earn the rest.",
@@ -4013,10 +3828,7 @@
   "start.best_trait": {
     "when": "Asks which traits are good, or whether one named trait is worth looking for.",
     "feel": 0,
-    "wants": [
-      "should",
-      "think"
-    ],
+    "wants": ["should", "think"],
     "replies": [
       {
         "say": "First Responder, for my money. Ten percent off every revive, for life.",
@@ -4063,9 +3875,7 @@
   "start.crew_limit": {
     "when": "Asks how many soldiers they can have at most, or whether the ship holds more.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Eight. The one who came out of the wreck with you, and seven you hire.",
@@ -4109,9 +3919,7 @@
   "start.spares": {
     "when": "Asks whether to hire more people once four can fly, or why anybody would.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "One spare, at least. Somebody always gets hurt, and hurt means an hour off.",
@@ -4153,9 +3961,7 @@
   "start.trait_responder": {
     "when": "Asks what the trait First Responder does or how much it helps.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They get a downed squadmate up in ten percent less time. It's the one I'd hire for.",
@@ -4198,9 +4004,7 @@
   "start.trait_bearer": {
     "when": "Asks what the trait Bearer does or whether it helps.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They carry a downed squadmate without slowing so much. A quarter less, to be exact.",
@@ -4243,9 +4047,7 @@
   "start.trait_sturdy": {
     "when": "Asks what the trait Sturdy does or whether it is good.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Ten more health and five less stamina. A good trade for most people.",
@@ -4289,9 +4091,7 @@
   "start.trait_wind": {
     "when": "Asks what the trait Second Wind does or whether it is good.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Below half health, they mend by themselves if they stay quiet for eight seconds.",
@@ -4333,9 +4133,7 @@
   "start.trait_named": {
     "when": "Names some other trait and asks what it does.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "The card has it in one line. Select the soldier, open their ID, and read under the name.",
@@ -4376,10 +4174,7 @@
   "start.personality": {
     "when": "Asks about or worries over a soldier's personality: loner, joker, daredevil, stubborn and the like.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "That's only temper. It changes how they talk aboard, not how they fight.",
@@ -4423,10 +4218,7 @@
   "start.soldier_out": {
     "when": "Cannot pick or use a soldier, and asks why or when they can go again.",
     "feel": -1,
-    "wants": [
-      "fact",
-      "groan"
-    ],
+    "wants": ["fact", "groan"],
     "replies": [
       {
         "say": "They're hurt, so they sit out an hour. Every mission the others fly takes some of that off.",
@@ -4470,10 +4262,7 @@
   "start.fire_soldier": {
     "when": "Wants to get rid of a soldier, or asks whether they can.",
     "feel": 0,
-    "wants": [
-      "how",
-      "want"
-    ],
+    "wants": ["how", "want"],
     "replies": [
       {
         "say": "I've never found a way. Once they sign on, they're yours.",
@@ -4516,9 +4305,7 @@
   "start.soldiers_die": {
     "when": "Asks whether their soldiers can die for good or come back.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "They can, and the dead stay dead. Down isn't dead, though, so get them out.",
@@ -4562,10 +4349,7 @@
   "start.lose_all": {
     "when": "Asks what dying or losing costs: the ship, Credits, guns, the save, starting over.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "Ship, Credits and everything in your hold are safe. Only what went down can be lost.",
@@ -4610,9 +4394,7 @@
   "start.faction_popular": {
     "when": "Asks which faction most people are in, or wants to join whichever is biggest or winning.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It shifts from week to week, and the pledge doesn't. Pick one you'd like while it's losing.",
@@ -4658,9 +4440,7 @@
   "start.factions_what": {
     "when": "Asks who the factions are and what they believe: their story, not their guns.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Four powers that got out when the old solar system died. Mars, Jupiter, Saturn, and Mercury with Venus.",
@@ -4706,9 +4486,7 @@
   "start.faction_strong": {
     "when": "Has heard or asks whether one faction is stronger, weaker or has an advantage in a fight.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Not by a hair. Same soldiers, same base damage, different ways of firing.",
@@ -4755,9 +4533,7 @@
   "start.old_foundries": {
     "when": "Asks about joining Terra or Deep Reach, or why those cannot be picked.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Deep Reach can't take you. Their ships turned up with nobody aboard.",
@@ -4799,9 +4575,7 @@
   "start.guns_suit": {
     "when": "Describes how they like to shoot, or wants the easiest guns, and asks which faction that means.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Dorset if you want it simple. Bullets, aim, reload, nothing else to mind.",
@@ -4849,9 +4623,7 @@
   "start.new_slot": {
     "when": "Asks how or where to make another commander, or whether the story must be played again for it.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Your four slots are at the title screen. Pick the one you want and it begins.",
@@ -4896,9 +4668,7 @@
   "start.shards_what": {
     "when": "Asks what Shards are for, or how one gets them.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Looks, and only looks. Coats, banners and paint for your guns.",
@@ -4944,9 +4714,7 @@
   "start.alloy_what": {
     "when": "Asks what Alloy is or what it is used for.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It's for your ship. Modules and ordnance, at the Operations screen aboard.",
@@ -4989,10 +4757,7 @@
   "start.skip_intro": {
     "when": "Asks whether the opening can be skipped or replayed, or how long it is.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "Everybody does that part once, and alone. After it you get your ship and your friends.",
@@ -5039,9 +4804,7 @@
   "start.download": {
     "when": "Asks whether there is an app or a download, or whether their old or weak machine can run it.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Nothing to install, it runs in your browser. Open the page and you're in.",
@@ -5087,9 +4850,7 @@
   "start.saved": {
     "when": "Asks whether the game saves, or whether their commander is there on another device.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It saves by itself. Take a username and a password, and you can sign in from anywhere.",
@@ -5136,10 +4897,7 @@
   "start.mic": {
     "when": "Asks whether there is voice chat or whether they need a microphone.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "how"
-    ],
+    "wants": ["fact", "how"],
     "replies": [
       {
         "say": "No mic needed. It's all typed here, on Y.",
@@ -5183,9 +4941,7 @@
   "start.offline": {
     "when": "Asks what happens to their crew, ship or progress while they are not playing, or whether they must play daily.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Your ship and your crew sit tight. Nothing of yours is lost by staying away.",
@@ -5231,10 +4987,7 @@
   "start.too_late": {
     "when": "Thinks it is too late to start because everybody else is ahead.",
     "feel": -1,
-    "wants": [
-      "worry",
-      "comfort"
-    ],
+    "wants": ["worry", "comfort"],
     "replies": [
       {
         "say": "You haven't missed it. The war's still here, and it needs people who can hold a door.",
@@ -5280,10 +5033,7 @@
   "start.is_hard": {
     "when": "Asks whether the game is hard to learn, or suits somebody like them: no shooters, a child, older, bad at games.",
     "feel": 0,
-    "wants": [
-      "sure",
-      "fact"
-    ],
+    "wants": ["sure", "fact"],
     "replies": [
       {
         "say": "Hard at the top, gentle at the bottom. Easy is honestly easy.",
@@ -5328,9 +5078,7 @@
   "start.next_after": {
     "when": "Has hired a crew or flown a first few missions and asks what comes next.",
     "feel": 0,
-    "wants": [
-      "should"
-    ],
+    "wants": ["should"],
     "replies": [
       {
         "say": "Try Normal difficulty. Same jobs, a bit more trouble, and a hundred Credits instead of eighty.",
@@ -5376,9 +5124,7 @@
   "start.what_else": {
     "when": "Asks what there is to do in the game besides missions.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "Wander round Sol Court. The four halls and the memorial are worth an evening.",
@@ -5421,9 +5167,7 @@
   "start.level_up": {
     "when": "Asks what their own commander level does or how it goes up.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "It opens the harder missions. Hard at five, Brutal at nine, Grim at twelve.",
@@ -5470,9 +5214,7 @@
   "start.change_look": {
     "when": "Asks how to change how their commander or ship looks or what it is called.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "Yourself under Pause, on your commander's ID. The ship at the Operations screen aboard.",
@@ -5518,9 +5260,7 @@
   "start.found_it": {
     "when": "Tells that they found the place, screen or button they were looking for, or got a thing to work.",
     "feel": 1,
-    "wants": [
-      "cheer"
-    ],
+    "wants": ["cheer"],
     "replies": [
       {
         "say": "Good. You won't lose it twice.",
@@ -5559,10 +5299,7 @@
   "start.still_stuck": {
     "when": "Followed the advice and it does not work, or still cannot find the thing.",
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Right. Tell me what you see in front of you, and we'll go from there.",
@@ -5609,10 +5346,7 @@
   "start.want_pvp": {
     "when": "Wants to fight, duel or raid other players and asks how.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "want"
-    ],
+    "wants": ["fact", "want"],
     "replies": [
       {
         "say": "Not here. Players never fight each other, whatever color they wear.",
@@ -5658,10 +5392,7 @@
   "start.find_squad": {
     "when": "Has nobody to play with, or wants strangers or a group to fly with.",
     "feel": 0,
-    "wants": [
-      "how",
-      "want"
-    ],
+    "wants": ["how", "want"],
     "replies": [
       {
         "say": "Group Finder, on any Sol Relay screen. Say what you want to fly and see who bites.",
@@ -5707,10 +5438,7 @@
   "start.runs_slow": {
     "when": "Complains that the game runs slowly, stutters, heats the machine or eats the battery.",
     "feel": -1,
-    "wants": [
-      "how",
-      "groan"
-    ],
+    "wants": ["how", "groan"],
     "replies": [
       {
         "say": "Settings, then Display. The frame limit in there takes a lot off an old machine.",
@@ -5752,9 +5480,7 @@
   "start.shards_get": {
     "when": "Asks where Shards come from or how to get more of them.",
     "feel": 0,
-    "wants": [
-      "how"
-    ],
+    "wants": ["how"],
     "replies": [
       {
         "say": "They're hidden on missions, about one in four. Look in the corners nobody has a reason to visit.",
@@ -5798,10 +5524,7 @@
   "start.down_or_dead": {
     "when": "Asks whether a soldier who went down is dead, or what decides whether they live.",
     "feel": 0,
-    "wants": [
-      "fact",
-      "worry"
-    ],
+    "wants": ["fact", "worry"],
     "replies": [
       {
         "say": "Down isn't dead. Carried out, nine in ten live, and left behind it's about half.",
@@ -5849,10 +5572,7 @@
   "start.replay_intro": {
     "when": "Wants to play or see the opening again.",
     "feel": 0,
-    "wants": [
-      "how",
-      "want"
-    ],
+    "wants": ["how", "want"],
     "replies": [
       {
         "say": "Start another commander in an empty slot. It always begins in the wreck.",
@@ -5899,10 +5619,7 @@
   "start.delete_commander": {
     "when": "Asks how to delete a commander or start over from nothing, or whether that can be undone.",
     "feel": 0,
-    "wants": [
-      "how",
-      "fact"
-    ],
+    "wants": ["how", "fact"],
     "replies": [
       {
         "say": "At the title screen, hold Delete on that commander. There's no bringing them back after.",
@@ -5950,9 +5667,7 @@
   "start.for_kids": {
     "when": "Asks whether the game suits a child, or how bloody or frightening it is.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "There's shooting, and the creatures are nasty to look at. You can switch the blood off in Settings.",
@@ -5999,9 +5714,7 @@
   "start.ending": {
     "when": "Asks whether the game or the war can be finished or won.",
     "feel": 0,
-    "wants": [
-      "fact"
-    ],
+    "wants": ["fact"],
     "replies": [
       {
         "say": "No last page that I know of. The map keeps changing hands, and we keep turning up.",
