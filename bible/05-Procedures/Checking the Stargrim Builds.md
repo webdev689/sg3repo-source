@@ -71,7 +71,7 @@ cargo xtask schema
 cargo xtask wasm
 python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 \
   brand audio-v3 mission armory coded-guns master aftermath motion vehicle husk skitterling field-utilities keel conquest \
-  opening opening-pixel mastiff score-r5 ordnance-film mastiff-film weapon-audio-r1
+  opening opening-pixel mastiff score-r5 ordnance-film mastiff-film weapon-audio-r1 sfx-01
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -88,6 +88,18 @@ The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer 
 world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
 just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run
 `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only bridge`.
+
+The `sfx-01` pack is volume 26. Intake joins the 7 parts from the pinned commit on `assets/sfx-01`
+and verifies the complete archive. Keep that branch available and separate from main. To rebuild just
+the approved effects and ambience, choose a new directory for the stage and run
+
+```sh
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only sfx-01 --stage ../sg3-sfx
+python3 -B tools/stargrim/derive.py ../sg3-sfx --only sfx
+```
+
+The file `derived/sfx/bank.bin` must match `sfx-01/bank` in the art table. Keep the original audio
+available for the eleven retained sounds and for fallback.
 
 For the navigation table, run `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only chart`.
 Use the same Conquest v3 pack and stage `audio-v15` for the inventory’s Barlow Condensed, Space
