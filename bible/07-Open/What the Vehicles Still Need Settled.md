@@ -36,4 +36,4 @@ Still to be measured: what one costs to draw on a real phone ([[Performance]]), 
 finger.
 
 Links: [[The Meerkat Comes in Three Types, One for Each Gun]], [[Vehicles Come Down From Orbit as the Meerkat Does]],
-[[Vehicles Are Only Seen From Outside]], [[Ordnance Takes Its Numbers From Helldivers 2]]
+[[First Person in Every Vehicle]], [[Ordnance Takes Its Numbers From Helldivers 2]]

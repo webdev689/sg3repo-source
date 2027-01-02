@@ -431,3 +431,55 @@ test('only catalogue layers enter a charter and a raised sigil is shared, never 
   assert.deepEqual(view(state, member.id).union?.sigil, sigil);
   assert.equal(leader.credits, balance);
 });
+test('a deleted callsign leaves the logs only where it named the commander', () => {
+  const state = createRegistry(0);
+  charter(state, 'Mariner', 'LUNA');
+  board(state, 'Mariner');
+  for (const id of ['Ash', 'ColdAsh']) join(state, id, 'LUNA');
+  act(state, 'Mariner', { type: 'promote', id: 'Ash' });
+  act(state, 'Mariner', { type: 'demote', id: 'Ash' });
+  act(state, 'Mariner', { type: 'transfer', id: 'Ash' });
+  act(state, 'Ash', { type: 'transfer', id: 'Mariner' });
+  fight(state, 'squad', ['Mariner', 'Ash', 'ColdAsh'], true, 1);
+  add(state, 'Ember');
+  act(state, 'Ember', { type: 'apply' });
+  act(state, 'Ember', { type: 'found', tag: 'EMBR', name: 'Ash Company', sigil });
+  act(state, 'Ember', { type: 'ally', tag: 'LUNA' });
+  const { log, annals } = state.unions['LUNA']!;
+  const words = () => [...log, ...annals].map((row) => row.text);
+  const before = words();
+  // None of these is in a Union, and each is a word or a part of a word in the lines.
+  for (const id of ['the', 'joined', 'founded', 'Explorers', 'Cold', 'Company', 'Watch', 'rescued']) {
+    add(state, id);
+    erase(state, id);
+  }
+  assert.deepEqual(words(), before);
+  erase(state, 'Ash');
+  const after = words();
+  assert.ok(after.includes('ColdAsh joined the watch.'));
+  assert.ok(after.includes('Ash Company proposed an alliance.'));
+  assert.ok(after.includes('Retired pilot joined the watch.'));
+  assert.ok(after.includes('Mariner appointed Retired pilot as Officer.'));
+  assert.ok(after.includes('Mariner returned Retired pilot to member rank.'));
+  assert.ok(after.includes('Retired pilot took command from Mariner by appointment.'));
+  assert.ok(after.includes('Mariner took command from Retired pilot by appointment.'));
+  assert.ok(after.some((line) => line.startsWith('Mariner, Retired pilot, ColdAsh won on ')));
+  const named = after.filter((line) => /(?<![\w-])Ash(?![\w-])/.test(line));
+  assert.deepEqual(named, ['Ash Company proposed an alliance.']);
+});
+test('a treaty that would change nothing is refused and leaves no line in the other log', () => {
+  const state = createRegistry(0);
+  charter(state, 'Ada', 'LUNA');
+  charter(state, 'Beck', 'MARE');
+  refused(state, 'Beck', { type: 'truce', tag: 'LUNA' });
+  act(state, 'Beck', { type: 'rival', tag: 'LUNA' });
+  refused(state, 'Beck', { type: 'rival', tag: 'LUNA' });
+  act(state, 'Ada', { type: 'truce', tag: 'MARE' });
+  // A proposal is turned down by whoever has it, and taken back by whoever made it.
+  for (const id of ['Ada', 'Beck']) {
+    act(state, 'Beck', { type: 'ally', tag: 'LUNA' });
+    act(state, id, { type: 'truce', tag: id === 'Ada' ? 'MARE' : 'LUNA' });
+    assert.deepEqual(state.unions['LUNA']!.requests, []);
+  }
+  refused(state, 'Ada', { type: 'truce', tag: 'MARE' });
+});

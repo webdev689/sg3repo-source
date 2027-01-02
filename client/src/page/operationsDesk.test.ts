@@ -45,7 +45,7 @@ function open(menu = MENU, crew: () => Pick<Storage, 'getItem' | 'setItem'> = no
         },
         ...{ setAttribute() {}, removeAttribute() {}, contains: () => false },
         addEventListener(type: string, heard: (event: unknown) => void) {
-          if (id === 'opView' && type === 'click') made['press'] = heard;
+          if (id === 'opView') made[type === 'click' ? 'press' : type] = heard;
         },
         ...{ querySelector: () => null, matches: (asked: string) => asked.includes('#' + id) },
         getBoundingClientRect: () => ({ width: 1000, height: 300 }),
@@ -109,6 +109,29 @@ test('the button buys once it is held to its end, once a hold, and answers when 
   assert.deepEqual(asked(), [{ kind: 'module', module: 0, level: 1 }]);
   desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } });
   assert.equal(said(), 'Bays I is fitted.');
+});
+
+test('a key held on the button buys, and one a Mac never says was let go does not', () => {
+  const down = { key: 'Enter', type: 'keydown' },
+    command = { key: 'Meta', type: 'keydown', metaKey: true };
+  for (const [keys, bought] of [
+    [[down], 1],
+    [[down, { ...down, type: 'keyup' }], 0],
+    [[down, command], 0],
+    [[{ ...down, metaKey: true }], 0],
+  ] as const) {
+    const { desk, asked, part } = open();
+    desk.turn(-1);
+    let kept = 0;
+    for (const key of keys)
+      (part('opView')[key.type] as (event: unknown) => void)({
+        ...{ ...key, repeat: false, preventDefault: () => kept++ },
+        target: { closest: () => part('opBuy') },
+      });
+    for (const now of [0, BUY_MS, BUY_MS + 16]) desk.frame(now, false, false);
+    assert.equal(asked().length, bought, JSON.stringify(keys));
+    assert.equal(kept, keys.filter((key) => key.key === 'Enter').length, 'no press of its own follows');
+  }
 });
 
 test('a press kept down buys one rank, however soon the game answers', () => {

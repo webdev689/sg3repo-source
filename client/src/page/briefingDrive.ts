@@ -79,6 +79,8 @@ export function landingDrive(over: Over) {
       start(STEP);
     },
     release: (way: string) => void down.delete(way),
+    /** Whether a key moves it. */
+    keyed: () => down.size > 0,
     /** Whether it moves faster. */
     hurry: (faster: boolean) => void (fast = faster),
     push(x: number, y: number) {

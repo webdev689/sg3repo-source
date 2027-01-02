@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AccountSaid } from '../platform/accountMessages.ts';
-import { accountRows } from './accountPart.ts';
+import { AccountPart, accountRows } from './accountPart.ts';
 import { recordKeys } from './menuKeys.ts';
 import { pausedCard } from './menuPauseText.ts';
+import type { Choice } from '../platform/messages.ts';
 import { freshPrefs } from '../platform/preferences.ts';
 import { pausedAt } from './pausedForTests.ts';
 
@@ -59,4 +60,27 @@ test("in Settings' password every letter is typed, and Escape still leaves", () 
   press('Escape', 'password');
   press('q', 'button');
   assert.deepEqual(done, ['resume', 'tab']);
+});
+
+test('an account is deleted by a key held to the end, never by one a Mac does not say was let go', () => {
+  const press = { key: 'Enter' },
+    command = { key: 'Meta', metaKey: true };
+  for (const [keys, deleted] of [
+    [[press], 1],
+    [[press, command], 0],
+    [[{ ...press, metaKey: true }], 0],
+  ] as const) {
+    const asked: Choice[] = [];
+    const page = { activeElement: null, getElementById: () => null };
+    const button: Record<string, unknown> = { ownerDocument: page, style: { setProperty() {} } };
+    const part = {
+      ...{ ownerDocument: page, contains: () => false, innerHTML: '', insertAdjacentHTML() {} },
+      querySelector: (query: string) => ({ '#acDelete': button, '#acSaid': { toggleAttribute() {} } })[query] ?? null,
+    };
+    const account = new AccountPart(part as unknown as HTMLElement, (choice) => asked.push(choice));
+    account.heard({ username: null, discord: true, hasPassword: false, asksPassword: false }, '');
+    for (const key of keys) (button['onkeydown'] as (event: unknown) => void)(key);
+    for (let now = 0; now < 3000; now += 100) account.frame(now, false);
+    assert.equal(asked.length, deleted, JSON.stringify(keys));
+  }
 });

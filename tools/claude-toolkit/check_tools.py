@@ -1312,8 +1312,9 @@ def _():
         open(tmp + '/bin/cargo', 'w').write('#!/bin/sh\necho "cargo $* [git_dir=$GIT_DIR]" >> "$LOG"\n'
                                             'case "cargo $*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 3;; esac\nexit 0\n')
         os.chmod(tmp + '/bin/cargo', 0o755)
-        open(tmp + '/bin/npm', 'w').write('#!/bin/sh\necho "npm $*" >> "$LOG"\nexit 0\n')   # a stand-in npm, logged
-        os.chmod(tmp + '/bin/npm', 0o755)
+        for tool in ('npm', 'node'):                  # stand-ins, logged
+            open(f'{tmp}/bin/{tool}', 'w').write(f'#!/bin/sh\necho "{tool} $*" >> "$LOG"\nexit 0\n')
+            os.chmod(f'{tmp}/bin/{tool}', 0o755)
         os.makedirs(w + '/node_modules')
         env = {'PATH': tmp + '/bin:' + os.environ['PATH'], 'LOG': tmp + '/log', 'CLAUDECODE': '', 'FAIL_ON': ''}
         open(w + '/a.txt', 'w').write('a\n')
@@ -1363,8 +1364,9 @@ def _():
         'fmt refusal names cargo fmt --all': fmt[0] and 'Run `cargo fmt --all`' in fmt[1],
         'clippy refusal': clip[0] and 'clippy' in clip[1],
         'Cargo.lock: fmt and clippy': lock[0] == 0 and 'clippy' in lock[2],
-        'shared/: Prettier, ESLint and the type check': shared[0] == 0 and 'npm run -s format:check' in shared[2]
-        and 'npm run -s lint' in shared[2] and 'npm run -s check:types' in shared[2],
+        "shared/: Prettier, ESLint, the type check and the sound's stamp": shared[0] == 0
+        and all(step in shared[2] for step in ('npm run -s format:check', 'npm run -s lint', 'npm run -s check:types',
+                                               'node --test tools/sound/figures.test.ts')),
         'a script in any folder: Prettier, ESLint and the type check': all(
             f'npm run -s {step}' in ran for step in ('format:check', 'lint', 'check:types') for ran in scripts),
         'a stylesheet: Prettier alone': 'format:check' in sheet[2] and 'lint' not in sheet[2],
@@ -1376,8 +1378,8 @@ def _():
     bad = [k for k, v in checks.items() if not v]
     out('FAIL' if bad else 'PASS', 'push guard gates', f'wrong: {bad}; {(repo[1] + fmt[1] + clip[1] + o_old)[-200:]}' if bad
         else 'runs `cargo xtask repo` on every push, rustfmt and clippy when Rust, its config or a schema changed, and '
-        'Prettier, ESLint and the type check when a script in any folder changed; refuses a push of a commit '
-        'that is not HEAD; a refusal names the fixing command')
+        "Prettier, ESLint, the type check and the sound's stamp when a script in any folder changed; refuses a push of "
+        'a commit that is not HEAD; a refusal names the fixing command')
 
 fails = [r for r in results if r[0] == 'FAIL']
 warns = [r for r in results if r[0] == 'WARN']

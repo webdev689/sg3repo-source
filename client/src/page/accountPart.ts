@@ -213,7 +213,9 @@ export class AccountPart {
     button.onpointerup = button.onpointerleave = button.onpointercancel = button.onblur = button.onkeyup = letGo;
     button.oncontextmenu = (event) => event.preventDefault();
     button.onkeydown = (event) => {
-      if (['Enter', ' '].includes(event.key)) this.holding.add('key');
+      // A Mac says nothing of a key let go while Command is down.
+      if (event.metaKey) this.holding.delete('key');
+      else if (['Enter', ' '].includes(event.key)) this.holding.add('key');
     };
   }
 }

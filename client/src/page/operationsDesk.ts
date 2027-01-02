@@ -404,11 +404,13 @@ export class OperationsDesk {
     view.addEventListener('contextmenu', (event) => aimed(event) && event.preventDefault());
     for (const type of ['keydown', 'keyup'] as const)
       view.addEventListener(type, (event) => {
+        // A Mac says nothing of a key let go while Command is down.
+        if (event.metaKey) this.holding.delete('key');
         if (event.key !== 'Enter' && event.key !== ' ') return;
         if (type === 'keyup') this.holding.delete('key');
         if (!aimed(event)) return;
         event.preventDefault();
-        if (type === 'keydown' && !event.repeat) this.holding.add('key');
+        if (type === 'keydown' && !event.repeat && !event.metaKey) this.holding.add('key');
       });
     view.addEventListener('focusout', () => this.holding.delete('key'));
   }

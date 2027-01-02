@@ -75,7 +75,8 @@ async function onCommand(context: BotContext, interaction: Interaction): Promise
   return privateReply(`Your birthday is kept as ${day} ${MONTHS[month - 1] ?? ''}.`);
 }
 
-/** Wish one member well: the message, then the day's role. Whether Discord answered for the message. */
+/** Wish one member well: the day's role, then the message. Whether Discord answered for both. The role goes first, as
+ *  it can be given again the next minute, where a message would be sent twice. */
 async function wish(
   context: BotContext,
   guildId: string,
@@ -83,6 +84,11 @@ async function wish(
   config: Record<string, unknown>,
   member: unknown,
 ): Promise<boolean> {
+  if (config.role) {
+    const path = `/guilds/${guildId}/members/${userId}/roles/${textOf(config.role)}`;
+    const given = await context.rest.put(path, undefined, { reason: 'Birthday' });
+    if (!given.ok && given.down) return false;
+  }
   const found = recordOf(recordOf(member).user);
   const user = found.id ? found : { id: userId };
   const vars = await slotsFor(context, guildId, user, config.message);
@@ -102,10 +108,6 @@ async function wish(
       if (!sent.ok && sent.down) return false;
     }
   }
-  if (config.role)
-    await context.rest.put(`/guilds/${guildId}/members/${userId}/roles/${textOf(config.role)}`, undefined, {
-      reason: 'Birthday',
-    });
   return true;
 }
 
@@ -118,12 +120,14 @@ async function minute(context: BotContext): Promise<void> {
     const config = (await context.config(guildId, 'birthdays'))?.config;
     if (!config) continue;
     const ended = await context.database
-      .prepare('SELECT user_id FROM birthdays WHERE guild_id = ? AND role_on > 0 AND role_on < ?')
+      .prepare('SELECT user_id, role_id FROM birthdays WHERE guild_id = ? AND role_on > 0 AND role_on < ?')
       .bind(guildId, today)
-      .all<{ user_id: string }>();
+      .all<{ user_id: string; role_id: string }>();
     for (const row of ended.results) {
-      if (config.role) {
-        const taken = await context.rest.del(`/guilds/${guildId}/members/${row.user_id}/roles/${textOf(config.role)}`, {
+      // the role that was given, whichever the settings name by now
+      const role = row.role_id || textOf(config.role ?? '');
+      if (role) {
+        const taken = await context.rest.del(`/guilds/${guildId}/members/${row.user_id}/roles/${role}`, {
           reason: 'Birthday over',
         });
         // left for the next minute while Discord does not answer
@@ -154,8 +158,8 @@ async function minute(context: BotContext): Promise<void> {
         // left for the next minute while Discord does not answer; a member it does not know has left
         if (!member.ok && member.down) continue;
         await context.database
-          .prepare('UPDATE birthdays SET told_year = ?, role_on = ? WHERE guild_id = ? AND user_id = ?')
-          .bind(year, config.role ? today : 0, guildId, userId)
+          .prepare('UPDATE birthdays SET told_year = ?, role_on = ?, role_id = ? WHERE guild_id = ? AND user_id = ?')
+          .bind(year, config.role ? today : 0, textOf(config.role ?? ''), guildId, userId)
           .run();
         if (member.ok && !(await wish(context, guildId, userId, config, member.json)))
           // left for the next minute too

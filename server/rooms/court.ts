@@ -1,7 +1,7 @@
 // Sol Court, or the vessel a Company is aboard, as a room its commanders share: it says ten times a second who is there
 // and where their pages last said they walk, and aboard whose vessel it is. It steps no run and keeps no file, as each
 // player's own room does both. The commander's file supplies a callsign, Foundry, level, titles and wardrobe.
-// The page chooses where they walk and which of their own outfits they wear.
+// The page chooses where they walk and which of their own headwear and outfits they wear.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import { FromRoomBody, People, Person, Vessel as Ship } from '../../generated/messages/ts/from_room.ts';
@@ -49,6 +49,8 @@ interface Visitor {
   readonly id: string | undefined;
   readonly uniform: number;
   readonly outfits: number;
+  /** The headwear they bought, a bit for each. */
+  readonly headwear: number;
   readonly granted: Set<number>;
   checkAt: number;
   /** The username of their account, by which they are asked to be friends; null for a guest. */
@@ -71,7 +73,7 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
     readonly alias?: unknown;
     readonly save?: unknown;
     readonly intro?: unknown;
-    readonly wardrobe?: { readonly outfit?: unknown };
+    readonly wardrobe?: { readonly outfit?: unknown; readonly headset?: unknown };
     readonly pledge?: unknown;
     readonly haul?: { bank?: { credits?: unknown } };
     readonly titles?: unknown;
@@ -87,6 +89,7 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
     id,
     uniform: uniformOf(file.save, file.intro),
     outfits: outfitBits(file.wardrobe?.outfit),
+    headwear: Number.isInteger(file.wardrobe?.headset) ? Number(file.wardrobe?.headset) : 0,
     granted: new Set(glyphs),
     checkAt: 0,
     account,
@@ -160,6 +163,7 @@ export function openCourtDoor(
       // The account loaded this slot's current receipts on entry. A wardrobe change in that set is immediate.
       const outfit = canonicalOutfit(here.look[6]!);
       here.look[6] = visitor.outfits & (1 << outfit) ? outfit : visitor.uniform;
+      if (!(visitor.headwear & (1 << here.look[5]!))) here.look[5] = 0;
       // A first selection after buying in this visit needs a new receipt. Keep the old grants while
       // the read is pending or fails. Founder is never a Market purchase.
       if (

@@ -23,6 +23,13 @@ function relations(state: Registry, house: House, other: House, type: 'ally' | '
       return;
     }
   }
+  // Each of these leaves a lasting line in the other Union's log, so it has to change something.
+  if (type === 'rival') check(!house.rivals.includes(other.tag), 'Already rivals.');
+  if (type === 'truce')
+    check(
+      [...house.allies, ...house.rivals, ...house.requests].includes(other.tag) || other.requests.includes(house.tag),
+      'Already on neutral terms.',
+    );
   for (const [one, two] of [
     [house, other],
     [other, house],

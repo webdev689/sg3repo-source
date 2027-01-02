@@ -67,7 +67,8 @@ export class RangeControls implements RangeTrigger {
   mode: RangeMode = 'keys';
   private mouse = false;
   private zoom = false;
-  private held = new Set<string>();
+  /** The keys held, by where each is on the keyboard: let go under Option, one says another letter. */
+  private held = new Map<string, string>();
   private fingers = new Map<number, { x: number; y: number; action: RangeAction | undefined }>();
   private previous: readonly boolean[] = [];
   private wait = false;
@@ -115,9 +116,12 @@ export class RangeControls implements RangeTrigger {
       if (event.kind === 'key') {
         this.mode = 'keys';
         const key = event.key.toLowerCase();
-        if (!event.down) this.held.delete(key);
+        const source = event.code || key;
+        // macOS sends no keyup for a key let go while Cmd is down.
+        if (!event.down && key === 'meta') this.held.clear();
+        else if (!event.down) this.held.delete(source);
         else if (!event.repeat) {
-          this.held.add(key);
+          this.held.set(source, key);
           if (key === 'j') this.tap = true;
           const action =
             key === 'escape' || key === 'p' ? 'pause' : actions.find((a) => keys[a][0].toLowerCase() === key);
@@ -184,14 +188,15 @@ export class RangeControls implements RangeTrigger {
     }
     this.previous = b;
     const fingers = Array.from(this.fingers.values());
+    const down = new Set(this.held.values());
     this.fire =
-      this.mouse || this.held.has('j') || fingers.some((finger) => finger.action === 'fire') || (!this.wait && !!b[7]);
-    this.aim = this.zoom || this.held.has('k') || fingers.some((finger) => finger.action === 'aim') || !!b[6];
+      this.mouse || down.has('j') || fingers.some((finger) => finger.action === 'fire') || (!this.wait && !!b[7]);
+    this.aim = this.zoom || down.has('k') || fingers.some((finger) => finger.action === 'aim') || !!b[6];
     const axis = (i: number) => (pad?.standard ? stick(pad.axes[i] ?? 0) : 0);
     const turn = axis(2),
       tilt = axis(3);
     if (turn || tilt) this.mode = 'pad';
-    const held = (name: string) => Number(this.held.has('arrow' + name));
+    const held = (name: string) => Number(down.has('arrow' + name));
     const gain = dt * (this.aim ? 0.52 * (prefs.adsSens ?? 1) : 1);
     this.yaw = clamp(this.yaw + 2.2 * gain * (turn * (prefs.padSens ?? 1) + held('right') - held('left')), -1.09, 0.78);
     this.pitch = clamp(

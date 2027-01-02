@@ -27,7 +27,8 @@ jobs:
       matrix:
         part: [rust, typescript, tests, pixels]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests take 14 to 20 minutes, by the machine GitHub gives them.
+    timeout-minutes: 30
     steps:
       # A pull request's own head, not the merge GitHub makes of it, so the verdict names the commit that is pushed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
