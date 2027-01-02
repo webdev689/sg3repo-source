@@ -78,6 +78,8 @@ interface Story {
   player?: PlayerCard;
   item: string | PromotionCard;
   remaining: number;
+  /** A mission card's own words, said over what covers it. The card itself waits. */
+  brief?: true;
 }
 function lifetime(news: PlayerNews) {
   // Keep the waiting clock visible through the final tick. A new phase or a cancellation replaces it immediately.
@@ -151,12 +153,26 @@ export class Notice {
   cover(covered: boolean) {
     if (this.covered === covered) return;
     this.covered = covered;
+    if (!covered) this.hush();
     if (this.shown) return;
     if (covered && this.told?.player) {
       this.pause();
-      if (!this.leaving && this.told.remaining > 0) this.waiting.unshift(this.told);
+      const { item, player, remaining } = this.told;
+      if (!this.leaving && remaining > 0) this.waiting.unshift(this.told);
+      // The jump covers the HUD as its course is told.
+      if (player.data.kind === 'mission' && player.data.phase === 'course') this.brief(item);
       this.next();
-    } else if (!covered && this.waiting.length) this.resumeNews();
+    } else if (!covered) this.resumeNews();
+  }
+
+  private brief(item: Story['item']) {
+    this.waiting.unshift({ item, remaining: NEWS_MS, brief: true });
+  }
+
+  /** The card itself can be seen now, or a later call has come. */
+  private hush() {
+    if (this.told?.brief) this.interrupt();
+    this.waiting = this.waiting.filter(({ brief }) => !brief);
   }
 
   /** A warning takes over immediately. Never revive a card that has already popped away. */
@@ -166,19 +182,23 @@ export class Notice {
     this.put(WORDS[line]);
   }
 
-  /** Social answers requests. The Company clock and earned promotions still need to be seen. */
+  /** Social answers its requests. The Company clock, a Union's offer and earned promotions still need to be seen. */
   news(text: string, player?: PlayerCard): void {
     if (player) {
       const story = { item: text, player, remaining: lifetime(player.data) };
       // There is only one current Company plan. It must never wait behind an invitation or an earlier plan.
       if (player.data.kind === 'mission') {
+        this.hush();
         this.waiting = this.waiting.filter((each) => each.player?.data.kind !== 'mission');
         const first = this.waiting.findIndex(({ item }) => typeof item === 'string');
         this.waiting.splice(first < 0 ? this.waiting.length : first, 0, story);
+        // Nobody is left behind for having a menu open.
+        if (this.covered) this.brief(text);
       } else this.waiting.push(story);
     } else if (text) this.waiting.push({ item: text, remaining: NEWS_MS });
     else {
-      const keep = ({ item, player }: Story) => typeof item !== 'string' || player?.data.kind === 'mission';
+      const keep = ({ item, player, brief }: Story) =>
+        typeof item !== 'string' || brief || (player && player.data.kind !== 'social');
       this.waiting = this.waiting.filter(keep);
       if (this.told && !keep(this.told)) {
         if (this.told.player) this.releaseCard();
@@ -230,7 +250,9 @@ export class Notice {
         before.kind === 'mission' && before.phase === 'ready' && data.kind === 'mission' && data.phase !== 'ready';
       if (story !== this.told) story.remaining = Math.min(story.remaining, lifetime(card.data));
       if (story === this.told && !this.leaving) {
-        if (cancelled) {
+        // A clock ticks in place. Anything else is drawn anew, and its rail goes on from the time left.
+        const ticks = data.kind === 'mission' && data.phase !== 'pads' && data.seconds !== null;
+        if (cancelled || !ticks) {
           this.pause();
           story.remaining = Math.min(story.remaining, NEWS_MS);
           this.place('var(--news-top)', story.remaining, NEWS_MS);

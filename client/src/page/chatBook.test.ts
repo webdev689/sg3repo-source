@@ -341,7 +341,7 @@ test('chat identifies only a verified pilot, independently of callsign and Union
   const sender = { ...one, name: '[AI] Rae', pilot: 'p0', tag: 'BEAM' };
   const row = chatRow(sender, court.self);
   assert.ok(row.includes(pilotName('Rae [BEAM]')));
-  assert.match(row, /aria-label="Actions for Rae \[BEAM\]"/);
+  assert.match(row, /aria-label="Actions for Rae \[BEAM\], AI commander"/);
   assert.doesNotMatch(row, /\[AI\]|ai:p0/);
   for (const line of [two, { ...two, pilot: 'p003' }, { ...two, name: 'p3' }])
     assert.doesNotMatch(chatRow(line, court.self), /<sg-pilot/);

@@ -81,10 +81,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   make friends, teach newcomers, fall out, and say on the radio what their Union is doing, as its own screen shows it.
   Their wins push a front a little each hour, and far less once a player has fought there ([[The War]]). Their careers
   are saved in pages, so a build older than the pages cannot be put back ([[Deploying]]).
-  A small glyph beside a Watch commander's name is the only visible identifier
-  ([[No Label Says Which Commanders Are AI|Commander glyph]]). Further playtesting should establish how
+  A small glyph by the name is all that marks an AI commander ([[An AI Commander Is Marked by One Small Glyph]]), and
+  invitations and a Company's plans come as cards at the top of the screen ([[The Shared Mission]]). Not yet known: how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
-  panel feels on a real phone. Practice no longer moves their mood
+  panel and the cards feel on a real phone. Practice no longer moves their mood
   ([[Practice Never Moves an AI Commander's Mood]]).
 - **Commanders found and join Unions at the Unionmaster, on Union Avenue in Sol Court: a tag after the callsign,
   ranks, shared missions, gear bought with Writs, a sigil of seven layers, and a frigate to furnish and walk

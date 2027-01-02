@@ -301,7 +301,7 @@ function invitation(name: string) {
   } satisfies PlayerCard;
 }
 
-function preparation(phase: 'planning' | 'locked' | 'ready', seconds: number | null = null) {
+function preparation(phase: 'course' | 'planning' | 'locked' | 'ready' | 'departing', seconds: number | null = null) {
   return {
     data: {
       kind: 'mission',
@@ -389,11 +389,16 @@ test('a withdrawal removes only the matching requests on screen or behind a prom
 
 test('a covered HUD holds requests and clock changes while ordinary lines can still speak', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { notice, line, props } = timedScene();
+  const { notice, line, props, clips } = timedScene();
   notice.cover(true);
   notice.area({ top: 105, start: 280, end: 680 });
+  notice.news('Invite', invitation('Rey'));
+  assert.equal(line.textContent, '');
+  notice.news('');
   notice.news('Planning', preparation('planning'));
+  assert.equal(line.textContent, 'Planning', 'only the words of a plan, never its card');
   t.mock.timers.tick(30_000);
+  clips.at(-1)?.onfinish?.();
   assert.equal(line.textContent, '');
   notice.news('System message');
   assert.equal(line.textContent, 'System message');
@@ -513,5 +518,67 @@ test('withdrawing one Union offer leaves the other active and queued offers inta
   notice.amend('union', null, 'LAKE');
   assert.equal(line.textContent, 'FIRE');
   notice.amend('union', null);
+  assert.equal(line.textContent, '');
+});
+
+test('a menu never hides that the Company goes: the words show over it, and the card waits for it to close', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line, clips } = timedScene();
+  notice.cover(true);
+  notice.news('Ready in 30', preparation('ready', 30));
+  assert.equal(line.textContent, 'Ready in 30');
+  notice.amend('mission', preparation('ready', 27).data);
+  assert.equal(line.textContent, 'Ready in 30', 'a tick is not told again');
+  notice.news('System message');
+  notice.news('Going', preparation('departing', 3));
+  assert.equal(line.textContent, 'Going', 'the newer call waits for neither the older nor what came between');
+  notice.cover(false);
+  assert.equal(line.textContent, 'departing3');
+  t.mock.timers.tick(NEWS_MS);
+  assert.equal(line.textContent, 'System message');
+  t.mock.timers.tick(NEWS_MS);
+  clips.at(-1)?.onfinish?.();
+  assert.equal(line.textContent, '', 'neither line of words comes back after the card');
+  notice.cover(true);
+  notice.news('Ready in 9', preparation('ready', 9));
+  notice.amend('mission', null);
+  notice.cover(false);
+  clips.at(-1)?.onfinish?.();
+  assert.equal(line.textContent, '', 'a call withdrawn under the menu leaves with it');
+});
+
+test('a course is told through the jump it explains', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  notice.news('Pike set a course for Kestrel.', preparation('course'));
+  assert.equal(line.textContent, 'course');
+  notice.cover(true);
+  assert.equal(line.textContent, 'Pike set a course for Kestrel.');
+  notice.cover(false);
+  assert.equal(line.textContent, 'course');
+});
+
+test('opening the menu keeps a Union offer nobody has seen, as only the Union hall answers it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  notice.cover(true);
+  notice.news('[LAKE] invited you', {
+    data: { kind: 'union', tag: 'LAKE' },
+    paint: (place) => (place.textContent = 'LAKE'),
+  });
+  notice.news('');
+  notice.cover(false);
+  assert.equal(line.textContent, 'LAKE');
+});
+
+test('a plan that changes on screen keeps the time it has left', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  t.mock.method(performance, 'now', () => Date.now());
+  const { notice, line, props } = timedScene();
+  notice.news('Prep', preparation('planning'));
+  t.mock.timers.tick(4000);
+  notice.amend('mission', { ...preparation('planning').data, site: 'Low Kite' });
+  assert.equal(props.get('--pr-delay'), '-4000ms');
+  t.mock.timers.tick(NEWS_MS - 4000);
   assert.equal(line.textContent, '');
 });

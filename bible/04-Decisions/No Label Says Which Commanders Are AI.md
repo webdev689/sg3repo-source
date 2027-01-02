@@ -1,24 +1,21 @@
 ---
 type: decision
 date: 2027-01-01
-status: in force
+status: replaced
 ---
 # No Label Says Which Commanders Are AI
 
+Replaced by [[An AI Commander Is Marked by One Small Glyph]].
+
 > "Also remove the visible AI details from player facing, like the lists"
 
-The owner later specified one visual distinction for the commanders run by the game's own rules.
-
-> "The only thing I want is to give them a small detailed ai glyph that sits in the top right of their name"
+Asked what should go, the owner chose "Labels and workings".
 
 ## What it settles
 
-- One small glyph at the upper right of the callsign identifies a Watch commander. Keep the name itself intact.
-  The page and the field use the same artwork in `platform/pilotGlyph.ts`. Keep human names and ordinary crew clear.
-- Use the public pilot identity or the Union register's explicit flag. Callsign matches, equipped banners and
-  temporarily automated player seats cannot establish identity.
-- Contact cards show public service details. Omit radio transcripts, suggested chat prompts, scripted conversation
-  shortcuts, and private details such as mood, tactics and trust. Keep the global radio, mute and block controls.
+- No tag, heading, button, notice or name says AI, on missions too. An AI commander reads like any other commander.
+- Their card shows their faction, level, vessel, wing, service record and radio. Their mood, tactics, discoveries,
+  campaign and trust are off it.
 - A commander whom a player asks in chat whether they are a bot still says they are an AI.
 
 ## Claude's calls

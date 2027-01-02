@@ -1,4 +1,5 @@
 import { memberDisplay, showcase } from './inspectionView.ts';
+import { pilotWords } from '../platform/pilotGlyph.ts';
 import { gearLabel } from './unionMarket.ts';
 import type { Person, Sigil, Union } from '../../../shared/union/types.ts';
 import {
@@ -264,7 +265,11 @@ export function members(desk: Desk) {
        () => {
          desk.inspectedMember = expanded ? '' : id;
        },
-       { css: 'uhInspect', more: 'aria-expanded="' + expanded + '"', label: 'Inspect ' + name },
+       {
+         css: 'uhInspect',
+         more: 'aria-expanded="' + expanded + '"',
+         label: 'Inspect ' + name + (person.ai ? ' · ' + pilotWords : ''),
+       },
      );
      return `<div class="uhRow uhPerson" data-scope="member-${text(id)}">${inspect}
  ${expanded ? memberDetails(person, own) : ''}

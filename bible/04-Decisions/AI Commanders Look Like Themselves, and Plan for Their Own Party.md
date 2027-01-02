@@ -30,4 +30,5 @@ status: in force
 | A mission the player locks in at the galaxy map comes before theirs | The vessel is the player's. |
 | A plan stands until it is flown or its front closes, then they plan the next somewhere else | A plan that changed each hour could not be followed. |
 
-Links: [[No Label Says Which Commanders Are AI]], [[Friends and Companies]], [[The Shared City]], [[The Shared Mission]]
+Links: [[An AI Commander Is Marked by One Small Glyph]], [[Friends and Companies]], [[The Shared City]],
+[[The Shared Mission]]

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
+import { activePilot } from '../squad.ts';
 import { type Frame, setFrame } from './frame.ts';
 import { equipment, fieldStrip, throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
@@ -306,6 +307,19 @@ test('rescue prompts mark the active pilot, keeping progress and removing the ma
   assert.deepEqual(squadHint(run, 'E'), ['You are down · Ash is coming']);
   Object.assign(mate, { seat: undefined });
   assert.equal(callOf(run, 2), 'Pad 3', 'a vacated reserve seat does not name the recruit');
+});
+
+test('a reserve keeps the mark once a player in Last Stand has taken their soldier and left them the fallen one', () => {
+  const company = {
+    seat: 0,
+    owners: [0, 1],
+    names: ['Harrow', 'Ash'],
+    airRoster: [null, { id: 'p43', name: 'Ash', reserve: true }],
+  } as unknown as NonNullable<Run['company']>;
+  const body = { ...sent().squad!.mates[0]!, slot: 0, seat: 1, away: true };
+  assert.equal(activePilot(company, body)?.id, 'p43');
+  assert.equal(activePilot({ ...company, names: ['Harrow', 'Ada'] }, body), undefined, 'the seat is another’s now');
+  assert.equal(activePilot(company, { ...body, away: false }), undefined, 'a player has the seat');
 });
 
 test('the squad list marks every commander’s rank, an assigned AI’s too, and leaves a recruit the plain bar', () => {

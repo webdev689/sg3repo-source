@@ -12,14 +12,13 @@ export const mateAt = ({ squad }: Pick<Run, 'squad'>, slot: number): Squadmate |
 
 /** A relief pad can change hands mid-flight. Both the nameplate and the radio follow its current occupant. */
 export function activePilot(company: Run['company'], { slot, seat, automated, away }: Squadmate) {
-  const pilot = company?.airRoster?.[slot];
+  // A reserve goes by the seat, which stays theirs when a player in Last Stand trades soldiers with them.
+  const pilot = company?.airRoster?.[seat === undefined ? slot : company.owners.indexOf(seat)];
   if (!company || !pilot || !isPilotId(pilot.id)) return;
   if (!pilot.reserve) return seat === undefined && !automated && !away ? pilot : undefined;
   if (
     seat !== undefined &&
     seat !== company.seat &&
-    company.owners[slot] === seat &&
-    automated &&
     away &&
     !company.badges?.[seat]?.account &&
     company.names[seat] === pilot.name

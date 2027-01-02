@@ -146,8 +146,8 @@ presence refresh. The saved level never changes.
 
 ## AI commanders
 
-**One small glyph identifies Watch commanders** ([[No Label Says Which Commanders Are AI|Commander glyph]]).
-The player interface uses the same design on nameplates, in chat, on cards and in mission results.
+**One small glyph marks an AI commander** ([[An AI Commander Is Marked by One Small Glyph]]), the same one on
+nameplates, in chat, on cards and in mission results (`platform/pilotGlyph.ts`).
 A reserve seat follows the current commander in the field. The debrief credits the original sender. `forPage`
 (`commandWatch.ts`) keeps their moods, tactics and trust from every page, and mutes and blocks know them by id
 (`speakerOf`). Asked in chat who they are, one gives a callsign, a role and a wing. Only one asked whether they are a

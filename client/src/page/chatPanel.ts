@@ -1,4 +1,4 @@
-import { isPilotId, pilotName } from '../platform/pilotGlyph.ts';
+import { isPilotId, pilotName, pilotWords } from '../platform/pilotGlyph.ts';
 import { unionName } from '../platform/unionTags.ts';
 import { airRequests } from '../../../shared/commandAir.ts';
 import { CHAT_LENGTH, speakerOf, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
@@ -41,7 +41,7 @@ export function chatRow(line: ChatLine, self: string) {
   const sender =
     speakerOf(line) === self
       ? `<strong>${html}</strong>`
-      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${label}">${html}</button>`;
+      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${label}${isPilotId(line.pilot) ? ', ' + pilotWords : ''}">${html}</button>`;
   return `<p><time>${clock(at)}</time><span>${sender} <bdi dir="auto">${plainText(text)}</bdi></span></p>`;
 }
 

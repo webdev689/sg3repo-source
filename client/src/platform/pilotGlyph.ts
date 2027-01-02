@@ -89,7 +89,9 @@ const insignia = stamp
       `<path fill="${ink}" d="${boxes.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}Z`).join('')}"/>`,
   )
   .join('');
-const glyph = `<svg class="sgCore" role="img" aria-label="AI commander" viewBox="0 0 16 16" shape-rendering="crispEdges">${insignia}</svg>`;
+/** The glyph in words, for a label that is read in place of the name beside it. */
+export const pilotWords = 'AI commander';
+const glyph = `<svg class="sgCore" role="img" aria-label="${pilotWords}" viewBox="0 0 16 16" shape-rendering="crispEdges">${insignia}</svg>`;
 
 /** Call with already escaped text, as with the rest of the surrounding label. */
 export function pilotName(escapedName: string): string {

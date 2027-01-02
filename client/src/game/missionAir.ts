@@ -72,7 +72,8 @@ function connect(
       continue;
     const row = activePilot(company, mate);
     const soldier = members[slot];
-    if (!row || !soldier) continue;
+    // A reserve calls only from the soldier the room moves for them, not from one a player left them in Last Stand.
+    if (!row || !soldier || (row.reserve && !mate.automated)) continue;
     const pilot = watch.deployed.find((person) => person.id === row.id);
     if (!pilot || row.name !== pilot.name || !allowed(pilot.id)) continue;
     const card = watch.contacts.find((person) => person.id === row.id);
