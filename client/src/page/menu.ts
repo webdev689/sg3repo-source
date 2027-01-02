@@ -71,7 +71,7 @@ export class Menus implements Panel {
   /** The run the open pause menu shows, which it is drawn again from. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
-  private readonly social = new SocialDesk((choice) => this.choose(choice));
+  readonly social = new SocialDesk((choice) => this.choose(choice));
   readonly crews = new CrewBooks((choice) => this.choose(choice));
   private roster: ReturnType<typeof wireSocial> | null = null;
   /** Stops the open pause menu from following the crew. */
@@ -162,6 +162,7 @@ export class Menus implements Panel {
         this.drawPortrait();
         return;
       case 'roster':
+      case 'inspection':
       case 'socialAnswer':
         return this.social.heard(said);
       case 'crew':

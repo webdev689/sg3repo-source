@@ -19,6 +19,7 @@ import {
 import type { ReadMission } from './commandMissionView.ts';
 import { chat, reportChat } from './chat.ts';
 import { commanders, deleteCommander } from './commanders.ts';
+import { freshDeck } from './commandDuty.ts';
 import { companyOf, leave } from './companies.ts';
 import { crew } from './crews.ts';
 import type { Db } from './database.ts';
@@ -88,7 +89,7 @@ async function newGuest({ deps, now }: Asked): Promise<Response> {
   const id = crypto.randomUUID();
   await deps.database.prepare('INSERT INTO accounts (id, created_at) VALUES (?1, ?2)').bind(id, now).run();
   const account = shown({ account: id, username: null, discord: false });
-  return json({ token: await newSession(deps.database, id, now), account });
+  return json({ token: await newSession(deps.database, id, now, 'guest'), account });
 }
 
 /** Whose the session is, and whether what only the account's own player may do asks its password (`proven`). */
@@ -144,11 +145,17 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');
+  // The first run of a saved sign-in arrives before its first Social read. Never
+  // treat an ordinary room reconnect or a transfer as another sign-in.
+  const arrival =
+    named === RUN && session.username !== null && asked?.['fresh'] === true
+      ? freshDeck(deps.database, session.account, now)
+      : [];
   const beside = asked?.['beside'];
   // The city's copy where their friends are; its Worker sends them to another where that one is full.
   const near =
     room === COURT && (await copyFor(deps.database, session.account, typeof beside === 'string' ? beside : null, now));
-  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now), room, ...near });
+  return json({ ticket: await newTicket(deps.database, session.hash, room, slot, now, arrival), room, ...near });
 }
 
 /** Tries that may show a password: counted together by account, so a session found open is no way to guess it. */

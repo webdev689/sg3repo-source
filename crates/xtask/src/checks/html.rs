@@ -24,10 +24,10 @@ const BRIDGE: &[&str] = &[
     "client/src/page/openingLook.ts",
     // How much of that film the browser has in hand, which only its video tells.
     "client/src/page/besideFilm.ts",
-    // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
-    // work, over a stage that holds the canvas, kept in their own markup and style.
+    // Native menu forms, tabs and the Social dialog share keyboard, pad and screen reader support with the Relay.
     "client/src/page/menu.ts",
     "client/src/page/menuForms.ts",
+    "client/src/page/socialControls.ts",
     "client/src/page/menuStage.ts",
     // Court and vessel terminals share native dialog focus, live mail announcements and a scrollable reader.
     "client/src/page/solRelay.ts",

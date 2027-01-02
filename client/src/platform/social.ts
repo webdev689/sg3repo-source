@@ -1,5 +1,6 @@
 import type { Watch } from '../../../shared/commanders.ts';
-import type { Board, PublicService } from '../../../shared/rooms/departures.ts';
+import type { Board, CommanderDisplay, PublicService } from '../../../shared/rooms/departures.ts';
+import type { Paint } from './inspection.ts';
 // A social roster contains account holders. A field soldier, NPC, spectator
 // camera or the save's currently selected recruit is never a player identity.
 export type SocialAction =
@@ -55,6 +56,7 @@ export interface SocialPlayer {
 export interface CourtSocial {
   /** Separately identified AI. Never counted as account holders or Company members. */
   readonly watch?: Watch;
+  readonly pilotDisplays?: Readonly<Record<string, CommanderDisplay>>;
   /** Locally assigned pilot IDs after room capacity, blocks and transfers, before camera culling. */
   readonly localPilots?: readonly string[];
   readonly inspectId?: string;
@@ -77,6 +79,7 @@ export interface SocialSnapshot extends CourtSocial {
 }
 export type SocialResult = { ok: true } | { ok: false; reason?: string };
 export interface SocialHost {
+  readonly paint?: Paint;
   /** Read the signed-in account's current snapshot. */
   snapshot(): SocialSnapshot;
   /** Recheck identity, membership, join policy and space on the host before acting. */
@@ -146,6 +149,7 @@ export function socialView(source: SocialSnapshot): SocialView {
     place,
     location: label(source.location),
     ...(source.watch && { watch: source.watch }),
+    ...(source.pilotDisplays && { pilotDisplays: source.pilotDisplays }),
     ...(source.localPilots && { localPilots: source.localPilots }),
     ...(source.place !== 'mission' && source.departures !== undefined && { departures: source.departures }),
     ...(source.postedBy && { postedBy: source.postedBy }),
@@ -170,14 +174,46 @@ export const playerById = (data: SocialView, id: string) =>
 const friendOf = (data: SocialView, id: string) =>
   data.friends.some((member) => member.id === id && member.friend !== false);
 
+/** Company seating is independent of Union affiliation. Neither a nearby
+ * commander nor an offer to fly counts as an attached pilot. */
+export function companySeat(data: SocialView) {
+  return (
+    data.account === 'named' &&
+    !!(
+      data.leads ||
+      data.friends.some((member) => member.company) ||
+      data.game.some((member) => member.company) ||
+      data.watch?.hosted ||
+      data.watch?.party.length
+    )
+  );
+}
+export function canInspect(data: SocialSnapshot, id: string) {
+  const rows = [...data.game, ...data.friends, ...(data.union ?? [])].filter((member) => member.id === id);
+  return !!id && id !== data.selfId && rows.length > 0 && !rows.some((member) => member.blocked || member.guest);
+}
+export function canReadService(data: SocialSnapshot, id: string) {
+  return (
+    data.account === 'named' &&
+    data.place !== 'mission' &&
+    id.startsWith('@') &&
+    canInspect(data, id) &&
+    data.game.some((member) => member.id === id && member.online)
+  );
+}
+
 /** What else may be asked of a player, past the three every player's details show: only what applies to them. */
 export function socialMore(data: SocialView, id: string): SocialAction[] {
   const player = playerById(data, id);
-  if (!player || id === data.selfId || data.account !== 'named' || player.guest) return [];
+  if (!player || data.account !== 'named' || player.guest) return [];
+  if (id === data.selfId) {
+    if (!companySeat(data)) return [];
+    if (data.watch?.deployed && !data.friends.some((member) => member.company)) return [];
+    return ['leave'];
+  }
   const { inviting, company, asking, requested, blocked } = player;
   return [
     ...(inviting ? (['decline'] as const) : []),
-    ...(company ? (['leave'] as const) : []),
     ...(company && data.leads ? (['lead', 'remove'] as const) : []),
     ...(asking || requested || friendOf(data, id) ? (['unfriend'] as const) : []),
     blocked ? 'unblock' : 'block',

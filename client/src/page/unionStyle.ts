@@ -1,3 +1,4 @@
+import { inspectionStyle } from './inspectionStyle.ts';
 import { panelInk } from './panelInk.ts';
 import { focusInk, tabInk } from './pauseStyle.ts';
 import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
@@ -99,6 +100,15 @@ export const unionStyle = `
 #unionHall .uhRow small,#unionHall .uhRecord small{overflow-wrap:anywhere}
 #unionHall .uhRow>button{flex:none}
 #unionHall .uhRow .uhActions:empty{display:none}
+#unionHall .uhRow.uhPerson{display:grid;grid-template-columns:minmax(0,1fr);gap:.55em;padding:.32em}
+#unionHall .uhPerson button.uhInspect{justify-content:start;gap:.92em;padding:.38em .68em;text-align:left;min-height:44px}
+#unionHall .uhInspect em{margin-left:auto;padding:0 .6em;font:1em var(--label)}
+#unionHall .uhInspect[aria-expanded=true]{border-color:var(--gold)}
+#unionHall .uhPerson .uhMember,#unionHall .uhPerson .uhActions{max-width:100%;margin:.25em .5em .55em;flex-wrap:wrap}
+#unionHall .uhMember .soShowcase{flex:0 0 100%;order:-1}
+${inspectionStyle}
+#unionHall .uhMember .uhInfo{flex:1 1 8em}
+#unionHall .uhMember .uhInfo:last-child{flex:2 1 14em}
 #unionHall progress{display:block;border:0;width:100%;height:.5em;appearance:none;background:var(--hard)}
 #unionHall progress::-webkit-progress-bar{background:var(--hard)}
 #unionHall progress::-webkit-progress-value{background:var(--ice)}

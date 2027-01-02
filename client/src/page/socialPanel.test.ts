@@ -208,8 +208,8 @@ test('what more can be asked of a player is only what applies, and nothing of a 
   assert.deepEqual(more({}), ['unfriend', 'block']);
   assert.deepEqual(more({ friend: false, blocked: true }), ['unblock']);
   assert.deepEqual(more({ friend: false, inviting: true }), ['decline', 'block']);
-  assert.deepEqual(more({ friend: false, company: true }), ['leave', 'block']);
-  assert.deepEqual(more({ friend: false, company: true }, { leads: true }), ['leave', 'lead', 'remove', 'block']);
+  assert.deepEqual(more({ friend: false, company: true }), ['block']);
+  assert.deepEqual(more({ friend: false, company: true }, { leads: true }), ['lead', 'remove', 'block']);
   assert.deepEqual([more({ guest: true }), more({}, { account: 'guest' })], [[], []]);
   assert.deepEqual(socialMore(socialView({ ...home, account: 'named' }), home.selfId), []);
 });
@@ -265,7 +265,10 @@ test('Sol Court exposes real open notices, volunteers and safe service details o
     },
   });
   assert.match(groupList(own, 'union'), /Close notice/);
-  const card = playerDetails(view, '@Rey', true, null, '');
+  const actions = playerDetails(view, '@Rey', true, null, '');
+  assert.match(actions, /data-profile.*Inspect/s);
+  assert.doesNotMatch(actions, /12 missions/);
+  const card = playerDetails(view, '@Rey', true, null, '', false, true);
   assert.match(card, /12 missions · 9 wins/);
   assert.match(card, /Rare &lt;Horizon&gt;/);
   assert.doesNotMatch(card, /<Horizon>/);
@@ -307,12 +310,13 @@ test('Service data is only displayed for the matching account currently in this 
   const member = { ...online, id: '@Rey', service };
   const city = { ...home, place: 'space', account: 'named', game: [member] } as const;
   for (const entry of [
-    { ...city, place: 'orbit' as const },
+    { ...city, place: 'mission' as const },
+    { ...city, friends: [{ ...member, blocked: true }] },
     { ...city, game: [], friends: [member] },
     { ...city, account: 'guest' as const },
     { ...city, game: [{ ...member, service: { ...service, name: 'Other' } }] },
   ])
-    assert.doesNotMatch(playerDetails(socialView(entry), member.id, true, null, ''), /3 missions/);
+    assert.doesNotMatch(playerDetails(socialView(entry), member.id, true, null, '', false, true), /3 missions/);
 });
 
 test('Notice controls wrap at the current unlock, send once, and recover from a lost connection', async () => {

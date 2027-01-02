@@ -89,7 +89,7 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
       'Need {} more {}.',
       'Unlock your {} in storage first.',
     ],
-    'client/src/page/menuForms.ts': ['Unable to complete this action.', 'Connection lost. Please try again.'],
+    'client/src/page/socialControls.ts': ['Unable to complete this action.', 'Connection lost. Please try again.'],
     'client/src/page/departureBoard.ts': ['Connection lost.'],
     'client/src/game/chatDesk.ts': ['This channel is unavailable here.'],
     'client/src/game/conquestFleets.ts': ['Order unavailable'],

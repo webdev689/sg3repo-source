@@ -1,3 +1,4 @@
+import type { InspectionRequest, InspectionPicture } from './inspection.ts';
 import type { UnionChoice, UnionSaid } from './union.ts';
 import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { CustomKeys, KeyPreset, OrdnanceMode } from './keyBindings.ts';
@@ -420,6 +421,7 @@ export type Choice =
   /** A returning player's sign-in, checked as registration's entry is; the accounts may refuse it. */
   | { readonly kind: 'signIn'; readonly alias: string; readonly password: string }
   | { readonly kind: 'account'; readonly ask: AccountAsk }
+  | InspectionRequest
   /** The Social tab asks something of a player, numbered for its answer (`socialAnswer`). */
   | { readonly kind: 'social'; readonly ask: number; readonly action: SocialAction; readonly id: string }
   | CrewAsk
@@ -514,6 +516,7 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | InspectionPicture
   | UnionSaid
   | CourtRequest
   | MailSaid

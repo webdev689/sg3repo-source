@@ -1,5 +1,6 @@
 /** Sessions: a random token the browser keeps, kept here only as its hash; found from a request's bearer token. */
 
+import { freshDeck } from './commandDuty.ts';
 import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
 import { hashOf, randomToken } from './secrets.ts';
@@ -35,9 +36,15 @@ export function bearerOf(request: Request): string | null {
 
 /** A new session for an account: its token, which only the browser keeps. In the same write, the account's sessions
  *  past the `SESSIONS_KEPT` it used last, this one counted, end. */
-export async function newSession(database: Db, account: string, now: number, byDiscord = false): Promise<string> {
+export async function newSession(
+  database: Db,
+  account: string,
+  now: number,
+  method: 'guest' | 'password' | 'discord' = 'password',
+): Promise<string> {
   const token = randomToken();
   await database.batch([
+    ...(method === 'guest' ? [] : freshDeck(database, account, now)),
     database
       .prepare(
         `DELETE FROM sessions WHERE account_id = ?1 AND token_hash NOT IN
@@ -46,7 +53,7 @@ export async function newSession(database: Db, account: string, now: number, byD
       .bind(account, SESSIONS_KEPT - 1),
     database
       .prepare('INSERT INTO sessions (token_hash, account_id, seen_at, by_discord) VALUES (?1, ?2, ?3, ?4)')
-      .bind(await hashOf(token), account, now, byDiscord ? 1 : 0),
+      .bind(await hashOf(token), account, now, method === 'discord' ? 1 : 0),
   ]);
   return token;
 }

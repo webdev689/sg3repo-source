@@ -10,7 +10,8 @@ const spine = 26,
   collar = 23,
   elbow = 36,
   wrist = 44,
-  boot = 64;
+  knee = 55,
+  boot = 63;
 
 /** Rounds the cloth over the body, lit from above left. `reach` is 1 at the outline. */
 const rounded = (reach: number) => (reach > 0.9 ? 2.25 : reach > 0.79 ? 1.45 : reach > 0.6 ? 0.64 : 0);
@@ -57,13 +58,21 @@ export function tailor({ width, height, data }: ImageData, mark: Sigil, bare: Ui
     const sewn = skirt(x, y);
     if (sewn) pixels[index] = sewn;
     if (sewn || !ink || own(x, y, index)) return;
-    if (abs(x) < 8 && y < 42) {
+    // The commander's metal shoulder boards stay on the slope of the smaller figure's shoulders.
+    if (y === 25 && abs(x) >= 5 && abs(x) <= 9) {
+      pixels[index] = colour(coat.boards, 5.6 - x * 0.1 - (abs(x) === 7 ? 1.5 : 0));
+    } else if (abs(x) < 8 && y < 42) {
       const tone = 4.5 - rounded(abs(x) / 9) - x * 0.1 + (y < 30 ? 0.48 : 0) - (abs(x) === 7 && y > 30 ? 1 : 0);
       pixels[index] = coat.jacket(x, y, true, tone, 0);
     } else if (abs(x) > 7 && y < sleeved) pixels[index] = arm(x, y);
     else {
       const light = ((ink & 255) + 2 * ((ink >> 8) & 255) + ((ink >> 16) & 255)) / 72;
-      pixels[index] = colour(y < boot ? coat.legs : coat.boots, min(4.6, light));
+      const tone = min(4.6, light);
+      const out = (abs(x) - 5.2) / 3.6;
+      pixels[index] =
+        y < boot
+          ? coat.trousers(Math.sign(x), y < knee ? y - 43 : y - knee, out * Math.sign(x), out, 1, y >= knee, tone)
+          : colour(coat.boots, tone);
     }
   });
 }

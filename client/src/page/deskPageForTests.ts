@@ -334,7 +334,7 @@ function state(word: string, inner?: string): Fits {
   if (word === 'not' && fits) return (one) => !fits(one);
   if (word === 'enabled') return (one) => ['button', 'input', 'select'].includes(one.tag) && !one.disabled;
   if (word === 'disabled') return ({ disabled }) => disabled;
-  if (word === 'focus-visible') return (one) => one.page.activeElement === one;
+  if (word === 'focus' || word === 'focus-visible') return (one) => one.page.activeElement === one;
   throw Error('A selector that is not read: ' + word);
 }
 
