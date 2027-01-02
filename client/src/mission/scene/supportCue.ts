@@ -33,13 +33,7 @@ export function supportCue(run: Playback) {
   const remaining = elapsed === null ? 0 : Math.max(0, duration - elapsed);
   const detail =
     elapsed === null ? 'ARMED' : elapsed < callClock.release ? 'DRAW' : elapsed < callClock.land ? 'THROWN' : 'LOCK';
-  const name = (pieceOf(slot) ?? pieceOf(1)!).name.toUpperCase();
-  const ready = Number(!!s?.available[1]) + Number(!!s?.available[2]) + Number(!!s?.available[3]);
-  const wait = Math.min(
-    s?.crate ? Infinity : (s?.cooldown[1] ?? Infinity),
-    s?.strikes ? (s.cooldown[2] ?? Infinity) : Infinity,
-  );
-  return { elapsed, slot, target, distance, danger, remaining, duration, detail, name, ready, wait };
+  return { elapsed, slot, target, danger, remaining, duration, detail };
 }
 
 /** Only the piece the rules have in reach can be picked up. */

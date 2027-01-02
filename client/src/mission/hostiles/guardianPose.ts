@@ -499,7 +499,6 @@ export function pose(
     right,
     phase,
     gait,
-    wrists: arms.map((a) => a.wrist),
     recoil,
     burst,
     shiver,

@@ -450,9 +450,6 @@ export class FieldDamage extends FieldWear {
   get broken() {
     return [...this.changed.values()].filter((h) => h.hp === 0).length;
   }
-  getScars() {
-    return [...this.changed.values()];
-  }
   get state() {
     return {
       broken: this.broken,

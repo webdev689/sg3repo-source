@@ -88,9 +88,6 @@ export function gearCount(grids: Storage): number {
   for (const { items } of Object.values(grids)) for (const item of items) if (countsAsGear(item.kind)) slots++;
   return slots;
 }
-export function excessGear(grids: Storage): number {
-  return Math.max(0, gearCount(grids) - storageLimit);
-}
 export type WeaponSlot = 'primary' | 'secondary';
 export const equippedKey = (id: string, slot: WeaponSlot = 'primary') =>
   (slot === 'secondary' ? 'equipped-secondary-' : 'equipped-') + id;

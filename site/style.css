@@ -3378,10 +3378,6 @@ input[type='range'] {
   padding-block: 10px;
   font-size: 0.8rem;
 }
-.footageNote {
-  font-size: 0.72rem;
-  color: #a8b5c9;
-}
 #flickerImage {
   max-width: 95%;
 }
@@ -3448,10 +3444,6 @@ input[type='range'] {
   }
   .views {
     gap: 7px;
-  }
-  .footageNote {
-    font-size: 0.67rem;
-    letter-spacing: 0.02em;
   }
 }
 @media (max-width: 410px) {

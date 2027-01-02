@@ -53,8 +53,6 @@ export type FoundThing = Find & {
   readonly item?: CargoSlot;
   readonly target?: boolean;
   readonly searched?: boolean;
-  /** No stock before the first search. A paper or crew vault seal can still be present. */
-  readonly stripped?: boolean;
   /** Shared authorisations. Bit 0 is the desk and bit 1 the locker. */
   readonly seals?: number;
 };
