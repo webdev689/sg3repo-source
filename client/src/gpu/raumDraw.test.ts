@@ -460,7 +460,13 @@ if (stage)
       assert.equal(localPoint(new Map(), jets(escort.id)[0]!, escort.id), null);
     }
     assert.ok(traffic.some((part) => part.id === courierName));
-    assert.ok(traffic.some((part) => part.id === 'High market / Pier tug'));
+    const tug = traffic.find((part) => part.id === 'High market / Pier tug');
+    assert.ok(tug && tug.track.length);
+    // The fitted hull stays between the local Dart routes for the full market circuit.
+    for (const [, height] of tug.track) {
+      assert.ok(height + tug.min[1] > 31);
+      assert.ok(height + tug.max[1] < 39);
+    }
     assert.equal(new Set(traffic.map((part) => part.first)).size, 1);
     assert.ok(
       traffic.every((part) => part.first === vertices.length / 12 && part.count > 0 && part.count < transfer.count / 5),

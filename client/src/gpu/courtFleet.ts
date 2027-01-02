@@ -7,6 +7,7 @@ import { drive, transferUnit } from './raumWake.ts';
 // The original editorial names identify the paths, not the meshes. The four heavy
 // lanes pass above the local traffic and retain their individual speeds and phases.
 const capitals = ['Flight / Tanker 84', 'Flight / Tanker 39', 'Flight / Tanker 21', 'Flight / Tanker 19'];
+const pierTug = 'High market / Pier tug';
 const inlay = 24; // The Keel's final group, the two double-sided registry plates.
 const carrierUnit = 19.5;
 
@@ -116,7 +117,7 @@ function flagship(city: City, part: Part, faction: number) {
 export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array[]) {
   // Kestrel 07 has its own airframe, lights and flight path in the staged scene.
   const flight = (id: string) =>
-    (id.startsWith('Flight / ') && id !== shuttleName) || id === courierName || id === 'High market / Pier tug';
+    (id.startsWith('Flight / ') && id !== shuttleName) || id === courierName || id === pierTug;
   const lanes = city.parts.filter((part) => flight(part.id));
   const carrier = city.parts.find((part) => part.id === shipName);
   if (!lanes.length && !carrier) return [];
@@ -139,6 +140,12 @@ export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array
     if (faction >= 0) {
       Object.assign(part, append(flagship(city, part, faction)));
       continue;
+    }
+    if (part.id === pierTug) {
+      // The old pier animation hovers at shop height. Lift the whole route
+      // between the two low Dart lanes so the Keel keeps its vertical motion.
+      const lift = part.track.reduce((rise, [, height]) => Math.max(rise, 33 - height), 0);
+      for (const pose of part.track) pose[1] += lift;
     }
     const transfer = part.id === incoming;
     const axis = part.id === courierName ? 0 : 2;
